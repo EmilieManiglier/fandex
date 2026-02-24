@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+set -o errexit
+set -o nounset
+set -o pipefail
+if [[ "${TRACE-0}" == "1" ]]; then
+    set -o xtrace
+fi
+
+if [[ "${1-}" =~ ^-*h(elp)?$ ]]; then
+    echo 'Usage: ./dev
+
+Starts the development server of the app.
+
+'
+    exit
+fi
+
+cd "$(dirname "$0")"
+
+main() {
+  (
+    cd ../api \
+    && rbenv install --skip-existing \
+    && bundle install \
+    && bundle exec rails db:migrate
+  )
+
+  (cd ../front && yarn install)
+
+  rubocop --version > /dev/null || gem install rubocop
+  foreman --version > /dev/null || gem install foreman
+
+  foreman start -f ../Procfile.dev
+}
+
+main "$@"

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Fandex API</title>
+
+    <% if content_for?(:meta_description) %>
+      <meta name="description" content="<%= yield(:meta_description) %>" />
+    <% end %>
+
+    <title><%= content_for?(:title) ? yield(:title) : 'Fandex API' %></title>
+
+    <%= yield :stylesheet %>
+
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="<%= yield(:body_class) %>">
+
+    <%= render partial: 'application/menu' %>
+
+    <p class="notice"><%= notice %></p>
+    <p class="alert"><%= alert %></p>
+
+    <div class="container">
+      <%= yield %>
+    </div>
+
+    <%= javascript_pack_tag 'application' %>
+    <%= yield :javascript %>
+  </body>
+</html>

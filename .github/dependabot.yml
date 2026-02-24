@@ -1,0 +1,100 @@
+version: 2
+enable-beta-ecosystems: true
+
+updates:
+  - package-ecosystem: "bundler"
+    directory: "/api/"
+    open-pull-requests-limit: 3
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "10:00"
+      timezone: "Europe/Paris"
+    groups:
+      rswag:
+        patterns:
+          - "rswag*"
+      sentry:
+        patterns:
+          - "sentry*"
+      rspec:
+        patterns:
+          - "rspec*"
+      rubocop:
+        patterns:
+          - "rubocop*"
+      sidekiq:
+        patterns:
+          - "sidekiq*"
+      simplecov:
+        patterns:
+          - "simplecov*"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    open-pull-requests-limit: 3
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "10:00"
+      timezone: "Europe/Paris"
+
+  - package-ecosystem: "docker"
+    directory: "/ci/ruby/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "10:00"
+      timezone: "Europe/Paris"
+
+  - package-ecosystem: "docker"
+    directory: "/ci/nginx/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "10:00"
+      timezone: "Europe/Paris"
+
+  - package-ecosystem: "docker"
+    directory: "/ci/redis/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "10:00"
+      timezone: "Europe/Paris"
+
+  - package-ecosystem: "npm"
+    directory: "/front/"
+    open-pull-requests-limit: 3
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "10:00"
+      timezone: "Europe/Paris"
+    groups:
+      babel:
+        patterns:
+          - "@babel/*"
+          - "babel*"
+      eslint:
+        patterns:
+          - "eslint*"
+      postcss:
+        patterns:
+          - "postcss*"
+      prettier:
+        patterns:
+          - "prettier*"
+      sentry:
+        patterns:
+          - "@sentry*"
+      stylelint:
+        patterns:
+          - "stylelint*"
+      tailwindcss:
+        patterns:
+          - "@tailwindcss/*"
+          - "tailwindcss*"
+      vuex:
+        patterns:
+          - "vuex*"

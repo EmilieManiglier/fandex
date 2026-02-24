@@ -1,0 +1,21 @@
+default: &default
+  adapter: postgresql
+  encoding: utf8
+  host: <%= ENV.fetch('POSTGRES_HOST', 'localhost') %>
+  port: <%= ENV.fetch('POSTGRESQL_PORT', '5432') %>
+  username: <%= ENV.fetch('POSTGRES_USER', 'developer') %>
+  password: <%= ENV.fetch('POSTGRES_PASSWORD', 'password') %>
+
+  pool: <%= ENV.fetch('RAILS_MAX_THREADS', 5) %>
+
+development:
+  <<: *default
+  database: <%= ENV.fetch('POSTGRES_DB', 'fandex_dev') %>
+
+test:
+  <<: *default
+  database: <%= ENV.fetch('POSTGRES_DB', 'fandex_test') %>
+
+production:
+  <<: *default
+  database: <%= ENV.fetch('POSTGRES_DB', 'fandex_production') %>

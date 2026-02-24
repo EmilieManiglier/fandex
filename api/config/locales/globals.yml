@@ -1,0 +1,7 @@
+fr:
+  date:
+    formats:
+      default: '%d/%m/%Y'
+  days:
+    one: 1 jour
+    other: '%{number} jours'

@@ -1,0 +1,22 @@
+fr:
+  active_admin:
+    custom_dashboard:
+      user_count: Utilisateurs
+    user:
+      show:
+        panel_terms:
+          title: Versions des CGU acceptées
+    menu:
+      developer: Développeur
+      leave_admin_panel: Vers l'app
+    view_file: Voir le fichier
+    toggle_dark_mode: Mode sombre
+    toggle_main_navigation_menu: Menu
+    toggle_section: Section
+    toggle_user_menu: Utilisateur
+  views:
+    pagination:
+      first: Début
+      previous: Précédent
+      next: Suivant
+      last: Fin

@@ -1,0 +1,26 @@
+fr:
+  mailer:
+    reset_password_instructions:
+      hello: Bonjour %{full_name},
+      text1: >
+        Tu as demandé la réinitialisation de ton mot de passe.
+        Tu peux cliquer sur le bouton ci-dessous ou copier/coller le lien.
+      text2: >
+        Si tu n'as pas fait cette demande, tu peux ignorer cet email.
+        Ton mot de passe ne sera modifié que si tu cliques sur le lien et rentres un nouveau mot de passe.
+      btn: Changer mon mot de passe
+    confirmation_instructions:
+      hello: Bonjour %{full_name},
+      text1: "Tu peux confirmer ton email en cliquant sur le bouton ci-dessous ou copier/coller le lien."
+      btn: Confirmer mon email
+    invitation_instructions:
+      subject: Vous avez reçu une invitation
+      hello: Bonjour %{email}
+      someone_invited_you: >
+        Tu as été invité à rejoindre %{url}, Pour accepter cette invitation, tu dois cliquer sur le bouton
+        ci-dessous ou copier/coller le lien.
+      accept: Accepter l'invitation
+      accept_until: Cette invitation sera valable jusqu'au %{due_date}.
+      ignore: >
+        Si tu ne souhaites pas accepter cette invitation, tu peux ignorer cet e-mail.<br />Ton compte ne sera
+        pas créé tant que tu n'accédera pas au lien ci-dessus et que tu aies défini ton mot de passe.

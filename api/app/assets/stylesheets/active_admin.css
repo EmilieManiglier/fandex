@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@config "../tailwind/tailwind_active_admin.config.js";
+
+@import './actiontext';
+
+/* User status tag */
+:root {
+  --invited-color: #ff9900;
+  --active-color: #08a510;
+  --disabled-color: #ff0000;
+}
+
+.status-tag {
+  color: #fff;
+
+  &[data-status='invited'] {
+    background: var(--invited-color);
+  }
+
+  &[data-status='active'] {
+    background: var(--active-color);
+  }
+
+  &[data-status='disabled'] {
+    background: var(--disabled-color);
+  }
+}
+
+.data-table-resource-actions {
+  display: block;
+}

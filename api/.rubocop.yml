@@ -1,0 +1,105 @@
+plugins:
+  - rubocop-capybara
+  - rubocop-factory_bot
+  - rubocop-performance
+  - rubocop-rails
+  - rubocop-rspec
+  - rubocop-rspec_rails
+
+AllCops:
+  Exclude:
+    - "bin/**/*"
+    - "config/routes.rb"
+    - "db/schema.rb"
+    - "node_modules/**/*"
+    - "public/**/*"
+    - "tmp/**/*"
+    - "vendor/**/*"
+  NewCops: enable
+
+Metrics/AbcSize:
+  Max: 50
+
+# For specs
+Metrics/BlockLength:
+  Max: 25
+  Exclude:
+    - "app/admin/**/*"
+    - db/schema.rb
+    - "spec/**/*"
+
+# The guiding principle of classes is SRP, SRP can't be accurately measured by LoC
+Metrics/ClassLength:
+  Max: 1500
+
+# The guiding principle of classes is SRP, SRP can't be accurately measured by LoC
+Metrics/CyclomaticComplexity:
+  Max: 11
+
+# Too short methods lead to extraction of single-use methods, which can make
+# the code easier to read (by naming things), but can also clutter the class
+Metrics/MethodLength:
+  Max: 25
+  Exclude:
+    - "**/migrate/*"
+
+# Commonly used screens these days easily fit more than 80 characters.
+Layout/LineLength:
+  Max: 120
+
+Style/AsciiComments:
+  Enabled: false
+
+Style/BlockDelimiters:
+  Exclude:
+    - "spec/**/*"
+  EnforcedStyle: line_count_based
+  FunctionalMethods:
+    - before
+    - let
+    - let!
+    - subject
+    - watch
+    - expect
+
+Style/HashSyntax:
+  EnforcedShorthandSyntax: never
+
+Style/NumericLiterals:
+  MinDigits: 6
+  Exclude:
+    - db/schema.rb
+
+Style/StringLiterals:
+  EnforcedStyle: single_quotes
+  Exclude:
+    - db/schema.rb
+
+Style/SymbolArray:
+  EnforcedStyle: brackets
+
+Style/WordArray:
+  EnforcedStyle: brackets
+
+Style/Documentation:
+  Exclude:
+    - "**/migrate/*"
+
+Style/HashTransformValues:
+  Enabled: false
+Style/HashTransformKeys:
+  Enabled: false
+Style/HashEachMethods:
+  Enabled: false
+RSpec/EmptyExampleGroup:
+  Exclude:
+    - "spec/swagger/**/*"
+RSpec/NestedGroups:
+  Max: 4
+RSpec/Output:
+  Exclude:
+    - spec/rails_helper.rb
+
+Style/SignalException:
+  Exclude:
+    - ".danger/*.rb"

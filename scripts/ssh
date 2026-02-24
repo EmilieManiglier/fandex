@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+if [[ "${TRACE-0}" == "1" ]]; then
+  set -o xtrace
+fi
+
+if [[ "${1-}" =~ ^-*h(elp)?$ ]] || [[ $# -lt 1 ]]; then
+  echo 'Usage: ./ssh [staging|production]
+
+This script will ssh into the server and open a shell to the app container
+'
+  exit 0
+fi
+
+cd "$(dirname "$0")"
+
+display_help() {
+  local environment="$1"
+
+  echo "🚀 You are now connected to the remote server through SSH
+
+View running containers : ./scripts/docker-compose.sh $environment ps
+View logs               : ./scripts/docker-compose.sh $environment logs -f api
+Rails console           : ./scripts/docker-compose.sh $environment exec api bundle exec rails console
+
+To exit the server, type \"exit\"
+"
+}
+
+main() {
+  local environment="$1"
+  local env_file="../ci/.env.$environment"
+
+  if ! [[ -f "$env_file" ]]; then
+    echo "❌ Environment file $env_file not found"
+    exit 1
+  fi
+
+  export $(grep -v '^#' $env_file | xargs) > /dev/null
+
+  printf "💫 Connecting to %s remote server...\n\n" "$environment"
+  sleep 1
+  display_help "$environment"
+
+  ssh \
+    -t \
+    "${SERVER_USER}@${SERVER_HOST}" \
+    -p "${SERVER_PORT}" \
+    "cd $REMOTE_PATH && exec \$SHELL"
+}
+
+main "$@"
+

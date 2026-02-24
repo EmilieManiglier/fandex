@@ -1,0 +1,6 @@
+<p><%= t('mailer.confirmation_instructions.hello', full_name: @resource.full_name) %></p>
+
+<p><%= t('mailer.confirmation_instructions.text1') %></p>
+
+<%= link_to t('mailer.confirmation_instructions.btn'), front_url("confirmation?token=#{@token}"), class: 'btn' %>
+<%= link_to front_url("confirmation?token=#{@token}"), front_url("confirmation?token=#{@token}") %>

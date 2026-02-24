@@ -1,0 +1,108 @@
+# frozen_string_literal: true
+
+source 'https://rubygems.org'
+git_source(:github) { |repo| "https://github.com/#{repo}.git" }
+
+ruby '4.0.1'
+
+# Assets management
+gem 'importmap-rails'
+gem 'propshaft'
+
+# Admin
+gem 'activeadmin', '4.0.0.beta19'
+
+# Dead code detector
+gem 'coverband'
+
+# Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
+gem 'rails', '~> 8.1.2'
+# Use postgresql as the database for Active Record
+gem 'pg'
+# Use Puma as the app server
+gem 'puma'
+
+# Use Redis adapter to run Action Cable in production
+# gem 'redis', '~> 4.0'
+# Use Active Model has_secure_password
+# gem 'bcrypt', '~> 3.1.7'
+
+# Use Active Storage variant
+gem 'image_processing', '~> 1.2'
+
+gem 'devise'
+gem 'devise_invitable'
+
+# Reduces boot times through caching; required in config/boot.rb
+gem 'bootsnap', require: false
+
+gem 'blueprinter'
+
+gem 'faraday'
+gem 'faraday-retry'
+
+# Mailing
+gem 'mailjet'
+
+gem 'ostruct'
+
+# used for docker/kubernetes healthchecks
+gem 'rails-healthcheck'
+
+# Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin AJAX possible
+gem 'rack-cors'
+
+# Rate limiting and throttling
+gem 'rack-attack'
+
+gem 'sentry-rails'
+gem 'sentry-ruby'
+gem 'sentry-sidekiq'
+
+gem 'sidekiq'
+gem 'sidekiq-cron'
+
+group :development, :test do
+  # Call 'byebug' anywhere in the code to stop execution and get a debugger console
+  gem 'brakeman', require: false
+  gem 'bullet'
+  gem 'byebug', platforms: [:mri, :windows]
+  gem 'dotenv-rails'
+  gem 'factory_bot_rails'
+  gem 'json-schema_builder'
+  gem 'pdf-reader'
+  gem 'pry'
+  gem 'rspec-checkstyle_formatter'
+  gem 'rspec-json_expectations'
+  gem 'rspec-rails'
+  gem 'rswag-api'
+  gem 'rswag-specs'
+  gem 'rswag-ui'
+  gem 'rubocop', require: false
+  gem 'rubocop-capybara', require: false
+  gem 'rubocop-checkstyle_formatter', require: false
+  gem 'rubocop-factory_bot', require: false
+  gem 'rubocop-performance', require: false
+  gem 'rubocop-rails', require: false
+  gem 'rubocop-rspec', require: false
+  gem 'rubocop-rspec_rails', require: false
+  gem 'tailwindcss-ruby', '~> 4.1'
+  gem 'webmock'
+end
+
+group :development do
+  gem 'letter_opener_web'
+
+  # Access an interactive console on exception pages or by calling 'console' anywhere in the code.
+  gem 'listen'
+
+  gem 'web-console'
+end
+
+group :test do
+  # Adds support for Capybara system testing and selenium driver
+  gem 'capybara'
+  gem 'rails-controller-testing'
+  gem 'simplecov', require: false
+  gem 'simplecov-html', require: false
+end

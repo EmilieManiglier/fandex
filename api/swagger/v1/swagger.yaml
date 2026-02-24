@@ -1,0 +1,220 @@
+---
+openapi: 3.0.1
+info:
+  title: API V1
+  version: v1
+consumes:
+- application/json
+produces:
+- application/json
+components:
+  schemas:
+    user:
+      type: object
+      properties:
+        firstname:
+          type: string
+        lastname:
+          type: string
+        email:
+          type: string
+        full_name:
+          type: string
+      required:
+      - email
+    invitation:
+      type: object
+      properties:
+        email:
+          type: string
+      required:
+      - email
+    update_user:
+      type: object
+      properties: {}
+    accept_invitation:
+      type: object
+      properties:
+        firstname:
+          type: string
+        lastname:
+          type: string
+        invitation_token:
+          type: string
+        password:
+          type: string
+        password_confirmation:
+          type: string
+      required:
+      - firstname
+      - lastname
+      - invitation_token
+      - password
+      - password_confirmation
+    term:
+      type: object
+      properties:
+        version:
+          type: integer
+        effective_at:
+          type: string
+          format: datetime
+        has_accepted_last_version:
+          type: boolean
+  securitySchemes:
+    cookie_auth:
+      type: apiKey
+      name: fandex_test_session
+      in: cookie
+security:
+- cookie_auth: []
+paths:
+  "/api/v1/terms":
+    get:
+      summary: last terms version
+      tags:
+      - Terms
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/term"
+  "/api/v1/user_terms":
+    post:
+      summary: accept last terms version
+      tags:
+      - Terms
+      responses:
+        '201':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+  "/api/v1/users/invitations":
+    put:
+      summary: accept invitation
+      tags:
+      - Invitations
+      operationId: acceptInvitation
+      parameters: []
+      responses:
+        '200':
+          description: successful
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/accept_invitation"
+  "/api/v1/users/password":
+    post:
+      summary: send reset password token
+      tags:
+      - Users
+      parameters: []
+      responses:
+        '201':
+          description: successful
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email:
+                      type: string
+                  required:
+                  - email
+    put:
+      summary: reset password
+      tags:
+      - Users
+      parameters: []
+      responses:
+        '204':
+          description: no content
+        '422':
+          description: unprocessable entity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    reset_password_token:
+                      type: string
+                    password:
+                      type: string
+                    password_confirmation:
+                      type: string
+                  required:
+                  - reset_password_token
+                  - password
+                  - password_confirmation
+  "/api/v1/users/profile":
+    put:
+      summary: profile
+      tags:
+      - Users
+      parameters: []
+      responses:
+        '204':
+          description: successful
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    firstname:
+                      type: string
+                    lastname:
+                      type: string
+                    signature_image:
+                      type: string
+                    current_password:
+                      type: string
+  "/api/v1/users/sign_in":
+    post:
+      summary: log in
+      tags:
+      - Users
+      parameters: []
+      responses:
+        '201':
+          description: successful
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email:
+                      type: string
+                    password:
+                      type: string
+                  required:
+                  - email
+                  - password
+servers:
+- url: http://{defaultHost}
+  variables:
+    defaultHost:
+      default: localhost:5200

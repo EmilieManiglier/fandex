@@ -1,0 +1,8 @@
+# Sidekiq docs about queues and priorities : https://github.com/sidekiq/sidekiq/wiki/Advanced-Options
+# Queues can be named by priorities : high, default and low for example but queues have to be ordered by priorities,
+# the second queue will be processed only when the first is empty
+:queues:
+  - pdf
+  - emails
+  - default
+  - logs

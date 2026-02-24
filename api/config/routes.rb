@@ -1,0 +1,57 @@
+# frozen_string_literal: true
+
+require 'sidekiq/web'
+require 'sidekiq/cron/web'
+
+# rubocop:disable Metrics/BlockLength
+Rails.application.routes.draw do
+  devise_for :admin_users, ActiveAdmin::Devise.config
+  ActiveAdmin.routes(self)
+  Healthcheck.routes(self)
+
+  mount LetterOpenerWeb::Engine, at: '/letter_opener' if Rails.env.development?
+
+  authenticate(:admin_user) do
+    mount Coverband::Reporters::Web.new, at: '/coverage'
+    mount Sidekiq::Web, at: '/sidekiq'
+  end
+
+  if Rails.env.local?
+    mount Rswag::Ui::Engine => '/api/documentation'
+    mount Rswag::Api::Engine => '/api/documentation'
+  end
+
+  devise_scope :user do
+    scope '/api/v1/users', defaults: { format: :json } do
+      post   '/sign_in',       to: 'api/v1/users/sessions#create'
+      delete '/sign_out',      to: 'api/v1/users/sessions#destroy'
+      post   '/sign_up',       to: 'api/v1/users/registrations#create'
+      put    '/profile',       to: 'api/v1/users/registrations#update'
+      patch  '/profile',       to: 'api/v1/users/registrations#update'
+      delete '',               to: 'api/v1/users/registrations#destroy'
+      put    '/password',      to: 'api/v1/users/passwords#update'
+      post   '/password',      to: 'api/v1/users/passwords#create'
+      get    '/confirmation',  to: 'api/v1/users/confirmations#show'
+      put    '/invitations',   to: 'api/v1/users/invitations#update'
+    end
+  end
+  devise_for :users, skip: :all
+
+  namespace :api, defaults: { format: :json } do
+    namespace :v1 do
+      resources :csrf_tokens, only: :index
+
+      resources :sessions, only: [:index]
+      resources :terms, only: [:index]
+      resources :user_terms, only: [:create]
+
+      if App::RunIn::DEVELOPMENT || App::RunIn::TEST || App::RunIn::JENKINS
+        namespace :test do
+          post 'factories', to: 'factories#create'
+          delete 'database', to: 'database#destroy'
+        end
+      end
+    end
+  end
+end
+# rubocop:enable Metrics/BlockLength
