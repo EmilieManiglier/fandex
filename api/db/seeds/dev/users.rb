@@ -6,5 +6,6 @@ User.create!(
   email: 'user@fandex.fr',
   password: 'password',
   password_confirmation: 'password',
-  confirmed_at: DateTime.now
+  confirmed_at: DateTime.now,
+  username: 'user_dev'
 )

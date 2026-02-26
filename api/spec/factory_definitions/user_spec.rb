@@ -6,7 +6,8 @@ RSpec.describe User do
   let(:valid_user) {
     described_class.new(
       firstname: 'Dev',
-      lastname: 'Kinoba',
+      lastname: 'User',
+      username: 'dev_user',
       email: 'dev@fandex.fr',
       password: 'password'
     )

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_12_17_141833) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_26_100534) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -64,11 +64,86 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_17_141833) do
     t.index ["reset_password_token"], name: "index_admin_users_on_reset_password_token", unique: true
   end
 
+  create_table "franchises", force: :cascade do |t|
+    t.string "banner"
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.string "name", null: false
+    t.string "poster"
+    t.string "slug", null: false
+    t.integer "tmdb_id"
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_franchises_on_slug", unique: true
+    t.index ["tmdb_id"], name: "index_franchises_on_tmdb_id", unique: true
+  end
+
+  create_table "genres", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.string "slug", null: false
+    t.integer "tmdb_id"
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_genres_on_slug", unique: true
+    t.index ["tmdb_id"], name: "index_genres_on_tmdb_id", unique: true
+  end
+
+  create_table "lists", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "is_auto_list", default: false, null: false
+    t.boolean "is_public", default: false, null: false
+    t.string "name", null: false
+    t.string "slug", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id", "slug"], name: "index_lists_on_user_id_and_slug", unique: true
+    t.index ["user_id"], name: "index_lists_on_user_id"
+  end
+
+  create_table "ratings", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.float "score", default: 0.0, null: false
+    t.bigint "season_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["season_id"], name: "index_ratings_on_season_id"
+    t.index ["user_id", "season_id"], name: "index_ratings_on_user_id_and_season_id", unique: true
+    t.index ["user_id"], name: "index_ratings_on_user_id"
+  end
+
+  create_table "seasons", force: :cascade do |t|
+    t.date "aired_at"
+    t.datetime "created_at", null: false
+    t.integer "episode_count"
+    t.boolean "is_default", default: false, null: false
+    t.integer "number", default: 1, null: false
+    t.string "poster"
+    t.text "synopsis"
+    t.string "title"
+    t.datetime "updated_at", null: false
+    t.bigint "work_id", null: false
+    t.index ["work_id", "number"], name: "index_seasons_on_work_id_and_number", unique: true
+    t.index ["work_id"], name: "index_seasons_on_work_id"
+  end
+
   create_table "terms", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "effective_at", precision: nil
     t.datetime "updated_at", null: false
     t.integer "version"
+  end
+
+  create_table "user_season_entries", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "list_id", null: false
+    t.bigint "season_id", null: false
+    t.string "status", default: "to_watch", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.datetime "watched_at"
+    t.index ["list_id"], name: "index_user_season_entries_on_list_id"
+    t.index ["season_id"], name: "index_user_season_entries_on_season_id"
+    t.index ["user_id", "season_id", "list_id"], name: "index_user_season_entries_on_user_id_and_season_id_and_list_id", unique: true
+    t.index ["user_id"], name: "index_user_season_entries_on_user_id"
   end
 
   create_table "user_terms", force: :cascade do |t|
@@ -83,6 +158,7 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_17_141833) do
 
   create_table "users", force: :cascade do |t|
     t.boolean "admin", default: false, null: false
+    t.string "avatar"
     t.datetime "confirmation_sent_at", precision: nil
     t.string "confirmation_token"
     t.datetime "confirmed_at", precision: nil
@@ -109,16 +185,61 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_17_141833) do
     t.integer "sign_in_count", default: 0, null: false
     t.string "unconfirmed_email"
     t.datetime "updated_at", null: false
+    t.string "username"
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["invitation_token"], name: "index_users_on_invitation_token", unique: true
     t.index ["invited_by_id"], name: "index_users_on_invited_by_id"
     t.index ["invited_by_type", "invited_by_id"], name: "index_users_on_invited_by"
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
+    t.index ["username"], name: "index_users_on_username", unique: true
+  end
+
+  create_table "work_genres", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "genre_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "work_id", null: false
+    t.index ["genre_id"], name: "index_work_genres_on_genre_id"
+    t.index ["work_id", "genre_id"], name: "index_work_genres_on_work_id_and_genre_id", unique: true
+    t.index ["work_id"], name: "index_work_genres_on_work_id"
+  end
+
+  create_table "works", force: :cascade do |t|
+    t.string "alternative_titles", default: [], array: true
+    t.string "banner"
+    t.datetime "created_at", null: false
+    t.bigint "franchise_id"
+    t.float "global_rating"
+    t.string "original_language"
+    t.string "poster"
+    t.date "release_date"
+    t.string "slug", null: false
+    t.string "source"
+    t.string "status"
+    t.text "synopsis"
+    t.string "title", null: false
+    t.integer "tmdb_id"
+    t.datetime "updated_at", null: false
+    t.string "work_type", null: false
+    t.index ["franchise_id"], name: "index_works_on_franchise_id"
+    t.index ["slug"], name: "index_works_on_slug", unique: true
+    t.index ["tmdb_id"], name: "index_works_on_tmdb_id"
+    t.index ["work_type"], name: "index_works_on_work_type"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "lists", "users"
+  add_foreign_key "ratings", "seasons"
+  add_foreign_key "ratings", "users"
+  add_foreign_key "seasons", "works"
+  add_foreign_key "user_season_entries", "lists"
+  add_foreign_key "user_season_entries", "seasons"
+  add_foreign_key "user_season_entries", "users"
   add_foreign_key "user_terms", "terms"
   add_foreign_key "user_terms", "users"
+  add_foreign_key "work_genres", "genres"
+  add_foreign_key "work_genres", "works"
+  add_foreign_key "works", "franchises"
 end

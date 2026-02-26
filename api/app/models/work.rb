@@ -1,0 +1,63 @@
+# frozen_string_literal: true
+
+# The Work model represents a movie, series, anime or manga. It belongs to a franchise and has many seasons.
+class Work < ApplicationRecord
+  belongs_to :franchise, optional: true
+
+  has_many :seasons, dependent: :destroy
+  has_many :work_genres, dependent: :destroy
+  has_many :genres, through: :work_genres
+
+  enum :work_type, {
+    movie: 'movie',
+    serie: 'serie',
+    anime: 'anime',
+    manga: 'manga'
+  }
+
+  enum :status, {
+    ongoing: 'ongoing',
+    finished: 'finished',
+    cancelled: 'cancelled'
+  }
+
+  enum :source, {
+    manual: 'manual',
+    tmdb: 'tmdb'
+  }
+
+  validates :title, :slug, :work_type, presence: true
+  validates :slug, uniqueness: true
+  validates :tmdb_id, uniqueness: true, allow_nil: true
+
+  before_validation :generate_slug, if: -> { slug.blank? }
+  before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
+
+  # Automatically create a default season for movies after creation
+  after_create :create_default_season, if: :movie?
+
+  private
+
+  def generate_slug
+    base_slug = title.parameterize
+    # Fallback for non-latin characters (Chinese, Japanese, etc.)
+    base_slug = "work-#{tmdb_id || SecureRandom.hex(4)}" if base_slug.blank?
+    self.slug = base_slug
+  end
+
+  def ensure_unique_slug
+    return unless Work.exists?(slug:)
+
+    # Add suffix to make slug unique
+    base_slug = slug
+    counter = 1
+    while Work.exists?(slug:)
+      self.slug = "#{base_slug}-#{counter}"
+      counter += 1
+    end
+  end
+
+  def create_default_season
+    seasons.create!(number: 1, is_default: true)
+  end
+end

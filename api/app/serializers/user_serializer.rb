@@ -6,7 +6,7 @@ class UserSerializer < ApplicationSerializer
 
   fields :email,
          :firstname,
-         :full_name,
          :lastname,
-         :status
+         :status,
+         :username
 end

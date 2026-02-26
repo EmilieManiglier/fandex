@@ -1,0 +1,12 @@
+# Sidekiq Cron Schedule
+# See https://github.com/sidekiq-cron/sidekiq-cron for syntax
+
+# TMDB Sync - Weekly on Sunday at 3:00 AM
+tmdb_weekly_sync:
+  cron: "0 3 * * 0"
+  class: "TmdbSyncJob"
+  queue: default
+  description: "Weekly sync of movies and TV shows from TMDB"
+  args:
+    media_type: "all"
+    full_sync: false

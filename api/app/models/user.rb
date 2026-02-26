@@ -9,13 +9,15 @@ class User < ApplicationRecord
 
   has_many :user_terms, dependent: :destroy
   has_many :terms, through: :user_terms
+  has_many :lists, dependent: :destroy
+  has_many :user_season_entries, dependent: :destroy
+  has_many :ratings, dependent: :destroy
 
-  validates :firstname, :lastname, presence: true
   validates :email, presence: true, uniqueness: true, format: { with: /\A[^@\s]+@([^@\s]+\.)+[^@\s]+\z/ }
-
-  def full_name
-    "#{firstname} #{lastname}"
-  end
+  validates :username, presence: true,
+                       uniqueness: true,
+                       format: { with: /\A[a-zA-Z0-9_]+\z/ },
+                       length: { minimum: 3, maximum: 30 }
 
   def to_json(_arg = nil)
     # Tell Devise to use our custom user serializer
@@ -27,6 +29,6 @@ class User < ApplicationRecord
   end
 
   def self.ransackable_attributes(_auth_object = nil)
-    ['email', 'firstname', 'lastname', 'current_sign_in_at', 'created_at']
+    ['email', 'username', 'current_sign_in_at', 'created_at']
   end
 end

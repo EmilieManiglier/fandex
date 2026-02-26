@@ -10,6 +10,7 @@ module ApiConcern
     include ActionController::MimeResponds
     include ActiveStorage::SetCurrent
     include JsonErrors
+    include Pagy::Method
 
     respond_to :json
 
@@ -25,6 +26,10 @@ module ApiConcern
         same_site: :strict,
         secure: Rails.env.production? || request.ssl?
       }
+    end
+
+    def pagy_meta(pagy, optional_keys = [])
+      pagy.data_hash(data_keys: [:page, :limit, :next, :previous, :count, *optional_keys].uniq)
     end
 
     private

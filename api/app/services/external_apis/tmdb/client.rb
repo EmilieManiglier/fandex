@@ -1,0 +1,126 @@
+# frozen_string_literal: true
+
+module ExternalApis
+  module Tmdb
+    # HTTP client for TMDB API
+    # Documentation: https://developer.themoviedb.org/reference/intro/getting-started
+    class Client
+      BASE_URL = 'https://api.themoviedb.org/3/'
+      IMAGE_BASE_URL = 'https://image.tmdb.org/t/p'
+
+      def initialize
+        @connection = build_connection
+      end
+
+      # Discover movies with optional filters
+      # @param page [Integer] Page number (default: 1)
+      # @param options [Hash] Additional filters (sort_by, year, etc.)
+      # @return [Hash] API response with results and pagination info
+      def discover_movies(page: 1, **)
+        get('discover/movie', { page: page, language: 'fr-FR', ** })
+      end
+
+      # Discover TV shows with optional filters
+      # @param page [Integer] Page number (default: 1)
+      # @param options [Hash] Additional filters (sort_by, first_air_date_year, etc.)
+      # @return [Hash] API response with results and pagination info
+      def discover_tv(page: 1, **)
+        get('discover/tv', { page: page, language: 'fr-FR', ** })
+      end
+
+      # Get movie details by TMDB ID
+      # @param tmdb_id [Integer] TMDB movie ID
+      # @return [Hash] Movie details
+      def movie_details(tmdb_id)
+        get("movie/#{tmdb_id}", { language: 'fr-FR' })
+      end
+
+      # Get TV show details by TMDB ID
+      # @param tmdb_id [Integer] TMDB TV show ID
+      # @return [Hash] TV show details
+      def tv_details(tmdb_id)
+        get("tv/#{tmdb_id}", { language: 'fr-FR' })
+      end
+
+      # Get TV season details
+      # @param tv_id [Integer] TMDB TV show ID
+      # @param season_number [Integer] Season number
+      # @return [Hash] Season details
+      def tv_season_details(tv_id, season_number)
+        get("tv/#{tv_id}/season/#{season_number}", { language: 'fr-FR' })
+      end
+
+      # Search for movies
+      # @param query [String] Search query
+      # @param page [Integer] Page number
+      # @return [Hash] Search results
+      def search_movies(query, page: 1)
+        get('search/movie', { query: query, page: page, language: 'fr-FR' })
+      end
+
+      # Search for TV shows
+      # @param query [String] Search query
+      # @param page [Integer] Page number
+      # @return [Hash] Search results
+      def search_tv(query, page: 1)
+        get('search/tv', { query: query, page: page, language: 'fr-FR' })
+      end
+
+      # Build full image URL from TMDB path
+      # @param path [String] Image path from TMDB (e.g., "/abc123.jpg")
+      # @param size [String] Image size (w500, original, etc.)
+      # @return [String, nil] Full image URL or nil if path is blank
+      def self.image_url(path, size: 'w500')
+        return nil if path.blank?
+
+        "#{IMAGE_BASE_URL}/#{size}#{path}"
+      end
+
+      private
+
+      def build_connection
+        Faraday.new(url: BASE_URL) do |conn|
+          conn.request :json
+          conn.response :json, content_type: /\bjson$/
+          conn.request :retry, {
+            max: 3,
+            interval: 0.5,
+            interval_randomness: 0.5,
+            backoff_factor: 2,
+            exceptions: [Faraday::TimeoutError, Faraday::ConnectionFailed]
+          }
+          conn.headers['Authorization'] = "Bearer #{api_token}"
+          conn.headers['Accept'] = 'application/json'
+        end
+      end
+
+      def api_token
+        ENV.fetch('TMDB_API_TOKEN') do
+          raise 'TMDB_API_TOKEN environment variable is not set'
+        end
+      end
+
+      def get(path, params = {})
+        response = @connection.get(path, params)
+        handle_response(response)
+      end
+
+      def handle_response(response)
+        case response.status
+        when 200..299
+          response.body
+        when 401
+          raise TmdbError, 'Invalid API token'
+        when 404
+          raise TmdbError, 'Resource not found'
+        when 429
+          raise TmdbError, 'Rate limit exceeded'
+        else
+          raise TmdbError, "TMDB API error: #{response.status} - #{response.body}"
+        end
+      end
+    end
+
+    class TmdbError < StandardError; end
+  end
+end
