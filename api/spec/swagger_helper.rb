@@ -42,8 +42,7 @@ RSpec.configure do |config|
             properties: {
               firstname: { type: :string },
               lastname: { type: :string },
-              email: { type: :string },
-              full_name: { type: :string }
+              email: { type: :string }
             },
             required: ['email']
           },

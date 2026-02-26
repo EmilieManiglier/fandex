@@ -11,6 +11,4 @@ ActiveRecord::Base.connection.tables.each do |table|
   ActiveRecord::Base.connection.reset_pk_sequence! table
 end
 
-load Rails.root.join('db/seeds/users.rb')
-load Rails.root.join('db/seeds/terms.rb')
-load Rails.root.join('db/seeds/admin_users.rb')
+load Rails.root.join('db/seeds/dev.rb')

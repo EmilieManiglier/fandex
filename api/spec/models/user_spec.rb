@@ -5,9 +5,10 @@ require 'rails_helper'
 RSpec.describe User do
   let(:valid_user) {
     described_class.new(
-      firstname: 'Kinoba',
-      lastname: 'Tribe',
-      email: 'tribe@fandex.fr',
+      firstname: 'User',
+      lastname: 'Test',
+      username: 'user_test',
+      email: 'user@fandex.fr',
       password: 'password'
     )
   }
@@ -20,13 +21,18 @@ RSpec.describe User do
     expect(create(:user)).to be_valid
   end
 
-  describe '#full_name' do
-    it 'returns full name' do
-      expect(valid_user.full_name).to eq('Kinoba Tribe')
+  describe 'username' do
+    it 'is required' do
+      user = valid_user
+      user.username = nil
+      expect(user).not_to be_valid
     end
 
-    it 'returns full name as a string' do
-      expect(valid_user.full_name).to be_a(String)
+    it 'is unique' do
+      create(:user, username: 'unique_username')
+      user = valid_user
+      user.username = 'unique_username'
+      expect(user).not_to be_valid
     end
   end
 

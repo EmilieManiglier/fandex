@@ -41,6 +41,9 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :csrf_tokens, only: :index
 
+      resources :franchises, only: [:index, :show]
+      resources :works, only: [:index, :show, :create]
+      resources :seasons, only: [:index, :show]
       resources :sessions, only: [:index]
       resources :terms, only: [:index]
       resources :user_terms, only: [:create]

@@ -46,6 +46,8 @@ gem 'mailjet'
 
 gem 'ostruct'
 
+gem 'pagy'
+
 # used for docker/kubernetes healthchecks
 gem 'rails-healthcheck'
 
