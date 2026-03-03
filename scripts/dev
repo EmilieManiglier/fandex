@@ -26,7 +26,7 @@ main() {
     && bundle exec rails db:migrate
   )
 
-  (cd ../front && yarn install)
+  (cd ../front && npm install)
 
   rubocop --version > /dev/null || gem install rubocop
   foreman --version > /dev/null || gem install foreman

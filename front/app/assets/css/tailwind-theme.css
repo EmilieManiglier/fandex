@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+@theme {
+  --color-primary: #2196f3;
+  --color-primary-glow: rgba(33, 150, 243, 0.8);
+  --color-primary-hover: #3f51b5;
+  --color-secondary: #9c27b0;
+  --color-description: rgba(255, 255, 255, 0.7);
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-surface-500: #101010;
+  --color-surface-700: rgba(16, 16, 26, 0.7);
+  --color-surface-800: rgba(20, 20, 35, 0.8);
+  --color-surface-900: rgba(16, 16, 26, 0.9);
+  --color-shadow: rgba(0, 0, 0, 0.3);
+  --color-text: #ffffff;
+
+  --font-content: 'Space Grotesk', sans-serif;
+}
+
+:root {
+  --neon-glow:
+    0 0 10px rgba(33, 150, 243, 0.5), 0 0 20px rgba(33, 150, 243, 0.3),
+    0 0 30px rgba(33, 150, 243, 0.1);
+  --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-medium: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  --glass-effect: saturate(180%) blur(10px);
+}

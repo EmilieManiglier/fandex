@@ -1,0 +1,12 @@
+/* Flexbox */
+@utility flex-center-center {
+  @apply flex items-center justify-center;
+}
+
+@utility flex-center-between {
+  @apply flex items-center justify-between;
+}
+
+@utility gradient-surface {
+  background: linear-gradient(135deg, #0a0a12, #151530);
+}

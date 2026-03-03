@@ -1,0 +1,19 @@
+.btn-primary {
+  background: linear-gradient(45deg, var(--color-primary), var(--color-secondary));
+  color: white;
+  border: none;
+  padding: 0.8rem 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 30px;
+
+  &:not(:disabled) {
+    transition: var(--transition-medium);
+    box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
+  }
+
+  &:not(:disabled):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(33, 150, 243, 0.6);
+  }
+}
