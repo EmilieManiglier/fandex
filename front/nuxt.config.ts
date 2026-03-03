@@ -4,5 +4,10 @@ export default defineNuxtConfig({
   components: [{ path: '~/components/ui', pathPrefix: false }, '~/components'],
   devtools: { enabled: true },
   modules: ['@nuxt/ui'],
-  css: ['@/assets/css/main.css']
+  css: ['@/assets/css/main.css'],
+  colorMode: {
+    preference: 'dark', // default mode
+    fallback: 'dark',
+    classSuffix: ''
+  }
 });

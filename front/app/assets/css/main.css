@@ -4,6 +4,12 @@
 @import './utilities.css';
 @import './components.css';
 
+/* Tailwindcss v4 use cursor default as the button default style - Override the config to keep cursor pointer */
+button:not(:disabled),
+[role='button']:not(:disabled) {
+  cursor: pointer;
+}
+
 body {
   font-family: 'Space Grotesk', sans-serif;
 }

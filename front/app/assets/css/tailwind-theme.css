@@ -6,15 +6,6 @@
   --color-primary-glow: rgba(33, 150, 243, 0.8);
   --color-primary-hover: #3f51b5;
   --color-secondary: #9c27b0;
-  --color-description: rgba(255, 255, 255, 0.7);
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-surface-500: #101010;
-  --color-surface-700: rgba(16, 16, 26, 0.7);
-  --color-surface-800: rgba(20, 20, 35, 0.8);
-  --color-surface-900: rgba(16, 16, 26, 0.9);
-  --color-shadow: rgba(0, 0, 0, 0.3);
-  --color-text: #ffffff;
-
   --font-content: 'Space Grotesk', sans-serif;
 }
 
@@ -26,4 +17,36 @@
   --transition-medium: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
   --glass-effect: saturate(180%) blur(10px);
+}
+
+/* Dark theme (default) */
+.dark {
+  --color-description: rgba(255, 255, 255, 0.7);
+  --color-border: #303e54;
+  --color-surface-500: #101010;
+  --color-surface-700: rgba(16, 16, 26, 0.7);
+  --color-surface-800: rgba(20, 20, 35, 0.8);
+  --color-surface-900: rgba(16, 16, 26, 0.9);
+  --color-shadow: rgba(0, 0, 0, 0.3);
+  --color-text: #ffffff;
+  --gradient-surface: linear-gradient(135deg, #0a0a12, #151530);
+  --color-input-bg: #222232;
+  --color-input-bg-focus: rgba(255, 255, 255, 0.15);
+  --color-input-placeholder: rgba(255, 255, 255, 0.5);
+}
+
+/* Light theme */
+.light {
+  --color-description: rgba(0, 0, 0, 0.7);
+  --color-border: #cad5e2;
+  --color-surface-500: #f5f5f5;
+  --color-surface-700: rgba(255, 255, 255, 0.85);
+  --color-surface-800: rgba(245, 245, 245, 0.9);
+  --color-surface-900: rgba(240, 240, 240, 0.95);
+  --color-shadow: rgba(0, 0, 0, 0.1);
+  --color-text: #1a1a1a;
+  --gradient-surface: linear-gradient(135deg, #ffffff, #f0f4ff);
+  --color-input-bg: rgba(255, 255, 255, 0.85);
+  --color-input-bg-focus: rgba(0, 0, 0, 0.08);
+  --color-input-placeholder: rgba(0, 0, 0, 0.4);
 }

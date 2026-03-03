@@ -1,6 +1,18 @@
 <script lang="ts" setup>
+const colorMode = useColorMode();
+
 const mobileMenuOpen = ref(false);
 const scrolledPage = ref(false);
+const searchTerm = ref('');
+
+const isDark = computed({
+  get: () => colorMode.value === 'dark',
+  set: () => (colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark')
+});
+
+const toggleTheme = () => {
+  isDark.value = !isDark.value;
+};
 
 const navLinks = [
   { to: '/films', label: 'Films', icon: 'arcticons:emoji-movie-camera' },
@@ -44,10 +56,22 @@ const closeMenu = () => {
       <NuxtLink to="/" class="logo">Fandex</NuxtLink>
 
       <div class="nav-actions">
-        <div class="relative flex items-center">
-          <input type="text" class="search-input" placeholder="Rechercher..." />
-          <UIcon name="ic:baseline-search" class="size-5 search-icon" />
-        </div>
+        <button type="button" class="theme-toggle hidden lg:flex" @click="toggleTheme">
+          <UIcon v-if="isDark" name="material-symbols:sunny-rounded" class="size-5" />
+          <UIcon v-else name="material-symbols:dark-mode-rounded" class="size-5" />
+          <span class="sr-only">
+            {{ isDark ? 'Activer le mode clair' : 'Activer le mode sombre' }}
+          </span>
+        </button>
+
+        <UForm class="relative flex items-center">
+          <UInput
+            v-model="searchTerm"
+            placeholder="Rechercher..."
+            trailing-icon="ic:baseline-search"
+            class="w-40 sm:w-60"
+          />
+        </UForm>
 
         <button type="button" class="nav-toggle" @click="handleMenuClick">
           <div class="hamburger">
@@ -64,6 +88,14 @@ const closeMenu = () => {
               {{ link.label }}
             </NuxtLink>
           </li>
+
+          <button type="button" class="theme-toggle mobile lg:hidden" @click="toggleTheme">
+            <UIcon v-if="isDark" name="material-symbols:sunny-rounded" class="size-5" />
+            <UIcon v-else name="material-symbols:dark-mode-rounded" class="size-5" />
+            <span>
+              {{ isDark ? 'Activer le mode clair' : 'Activer le mode sombre' }}
+            </span>
+          </button>
         </ul>
       </div>
     </nav>
@@ -135,6 +167,29 @@ header:has(.nav-active) + main {
   box-shadow: var(--neon-glow);
 }
 
+/* Theme toggle */
+.theme-toggle {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: 0.5rem;
+  transition: all var(--transition-medium);
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--color-primary);
+
+    .iconify {
+      text-shadow: var(--neon-glow);
+      transform: rotate(15deg);
+    }
+  }
+}
+
 /* Navigation Menu */
 .nav-actions {
   display: flex;
@@ -161,40 +216,6 @@ header:has(.nav-active) + main {
   text-shadow: var(--neon-glow);
   background: rgba(255, 255, 255, 0.05);
   transform: translateY(-2px);
-}
-
-/* Search Bar */
-.search-input {
-  padding: 0.6rem 1rem;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-text);
-  width: 180px;
-  transition: all var(--transition-medium);
-  font-size: 0.9rem;
-}
-
-.search-input:focus {
-  outline: none;
-  background: rgba(255, 255, 255, 0.15);
-  width: 240px;
-  box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.3);
-}
-
-.search-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.search-icon {
-  color: var(--color-text);
-  position: absolute;
-  right: 5px;
-  transition: var(--transition-fast);
-}
-
-.search-icon:hover {
-  color: var(--color-primary);
-  transform: scale(1.1);
 }
 
 /* Hamburger Menu */
@@ -260,7 +281,7 @@ header:has(.nav-active) + main {
 }
 
 /* Responsive Design */
-@media (max-width: 968px) {
+@media (max-width: 1023px) {
   .nav-actions {
     flex-direction: row;
   }
@@ -275,7 +296,7 @@ header:has(.nav-active) + main {
 
   .nav-menu {
     position: fixed;
-    top: 4.38rem;
+    top: 4.6rem;
     right: -100%;
     z-index: 10;
     flex-direction: column;
@@ -283,8 +304,8 @@ header:has(.nav-active) + main {
     gap: 1.5rem;
     backdrop-filter: blur(3rem);
     background-color: var(--color-surface-700);
-    width: 80%;
-    height: calc(100dvh - 4.38rem);
+    width: 60%;
+    height: calc(100dvh - 4.6rem);
     padding: 2rem;
     transition: right var(--transition-slow);
   }
@@ -301,6 +322,14 @@ header:has(.nav-active) + main {
 
   .nav-link.active {
     background: rgba(33, 150, 243, 0.15);
+  }
+
+  .theme-toggle.mobile {
+    padding: 0.5rem 1rem;
+    margin: 0 auto;
+    border-radius: 9999px;
+    font-size: 0.9rem;
+    display: flex;
   }
 }
 

@@ -8,5 +8,5 @@
 }
 
 @utility gradient-surface {
-  background: linear-gradient(135deg, #0a0a12, #151530);
+  background: var(--gradient-surface);
 }
