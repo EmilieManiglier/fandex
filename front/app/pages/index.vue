@@ -1,3 +1,5 @@
 <template>
-  <h1>Index "/"</h1>
+  <div class="">
+    <h1>Bienvenue</h1>
+  </div>
 </template>
