@@ -61,5 +61,5 @@ const countryMap: Record<string, string> = {
 } as const;
 
 export const getCountryName = (code: string): string => {
-  return countryMap[code.toLowerCase()] ?? code;
+  return countryMap[code.toLowerCase()] ?? '';
 };

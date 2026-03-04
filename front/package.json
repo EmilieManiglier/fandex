@@ -1,6 +1,7 @@
 {
   "name": "fandex-front",
   "dependencies": {
+    "@nuxt/image": "^2.0.0",
     "@nuxt/ui": "^4.5.0",
     "nuxt": "^4.3.1",
     "tailwindcss": "^4.2.1",

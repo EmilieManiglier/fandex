@@ -27,9 +27,11 @@ module Api
       private
 
       def apply_filters(works)
+        works = works.where(work_type: params[:work_type]) if params[:work_type].present?
         works = works.with_poster if params[:with_poster].present?
         works = works.with_release_date if params[:with_release_date].present?
         works = works.where.not(global_rating: nil).order(global_rating: :desc) if params[:with_top_rating].present?
+        works = works.where.not(synopsis: [nil, '']) if params[:with_synopsis].present?
         works = works.order(release_date: :desc) if params[:latest].present? && !params[:with_top_rating].present?
         works
       end

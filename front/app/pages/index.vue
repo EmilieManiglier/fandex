@@ -16,7 +16,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
 });
 
 const { data: topWorksData } = await useApiFetch<PaginatedWorks>('/works', {
-  query: { limit: 20, with_poster: true, with_top_rating: true }
+  query: { limit: 20, with_poster: true, with_top_rating: true, with_synopsis: true }
 });
 
 const carouselItems = computed<CarouselItem[]>(() => {
@@ -80,10 +80,10 @@ const features: { icon: string; title: string; description: string }[] = [
     <UCarousel
       v-slot="{ item: work }"
       :items="topWorksData?.works"
-      :ui="{ item: 'basis-1/2 sm:basis-1/3 lg:basis-1/4' }"
+      :ui="{ item: 'basis-1/2 sm:basis-1/3 md:basis-1/4' }"
       arrows
     >
-      <WorkCard :work="work" />
+      <WorkCard :work="work" poster-class="h-92" />
     </UCarousel>
   </section>
 
