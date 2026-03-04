@@ -2,15 +2,28 @@
 import type { CarouselItem } from '~/components/ui/Carousel.vue';
 import type { PaginatedWorks } from '~/types/work';
 
+useSeoMeta({
+  title: 'Fandex - Votre bibliothèque multimédia ultime',
+  ogTitle: 'Fandex - Votre bibliothèque multimédia ultime',
+  description:
+    'Découvrez une vaste collection de films, séries, animés et mangas avec Fandex. Suivez, notez et partagez vos avis sur vos médias préférés.',
+  ogDescription:
+    'Découvrez une vaste collection de films, séries, animés et mangas avec Fandex. Suivez, notez et partagez vos avis sur vos médias préférés.'
+});
+
 const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
-  query: { limit: 10, with_image: true, with_release_date: true }
+  query: { limit: 10, with_poster: true, with_release_date: true, latest: true }
+});
+
+const { data: topWorksData } = await useApiFetch<PaginatedWorks>('/works', {
+  query: { limit: 20, with_poster: true, with_top_rating: true }
 });
 
 const carouselItems = computed<CarouselItem[]>(() => {
   return (
     worksData.value?.works?.map((work) => ({
       title: work.title,
-      image: work.poster || work.banner || '',
+      image: work.poster,
       releaseDate: work.release_date || ''
     })) ?? []
   );
@@ -51,23 +64,36 @@ const features: { icon: string; title: string; description: string }[] = [
     <p class="title-md mb-12 max-w-xl mx-auto text-pretty-center leading-relaxed italic">
       Films, séries, animés, mangas - Suivez, notez et découvrez vos prochains coups de cœur
     </p>
-    <UButton class="btn-primary"> Commencer à explorer </UButton>
+    <NuxtLink to="/recherche" class="btn-primary"> Commencer à explorer </NuxtLink>
   </section>
 
   <section>
     <h2 class="title-3xl mb-12 text-balance-center max-w-xl mx-auto">
-      Découvrez les contenus populaires
+      Découvrez les contenus récents
     </h2>
     <Carousel :items="carouselItems" />
   </section>
 
+  <section class="max-w-5xl mx-auto px-6 py-32">
+    <h2 class="title-3xl text-balance-center mb-12">Les contenus les mieux notés</h2>
+
+    <UCarousel
+      v-slot="{ item: work }"
+      :items="topWorksData?.works"
+      :ui="{ item: 'basis-1/2 sm:basis-1/3 lg:basis-1/4' }"
+      arrows
+    >
+      <WorkCard :work="work" />
+    </UCarousel>
+  </section>
+
   <section class="min-h-screen max-w-5xl mx-auto px-6 py-32">
-    <h2 class="title-3xl mb-12 text-balance-center max-w-xl mx-auto">Pourquoi choisir Fandex ?</h2>
+    <h2 class="title-3xl mb-12 text-balance-center">Pourquoi choisir Fandex ?</h2>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
       <div
         v-for="(feature, index) in features"
-        :key="index"
+        :key="`feature-${index}`"
         class="bg-(--color-description)/10 rounded-xl px-6 py-12 gap-4 flex flex-col items-center text-balance-center"
       >
         <div class="rounded-full w-12 h-12 gradient-colors flex-center-center">

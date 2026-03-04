@@ -7,7 +7,6 @@ module Api
       def index
         works = Work.includes(:genres, :work_genres)
         works = apply_filters(works)
-        works = works.order(release_date: :desc)
 
         pagy, works = pagy(works, limit: params[:limit] || 20, page: params[:page] || 1)
 
@@ -28,8 +27,10 @@ module Api
       private
 
       def apply_filters(works)
-        works = works.with_image if params[:with_image].present?
+        works = works.with_poster if params[:with_poster].present?
         works = works.with_release_date if params[:with_release_date].present?
+        works = works.where.not(global_rating: nil).order(global_rating: :desc) if params[:with_top_rating].present?
+        works = works.order(release_date: :desc) if params[:latest].present? && !params[:with_top_rating].present?
         works
       end
     end

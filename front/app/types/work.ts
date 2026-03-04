@@ -1,9 +1,11 @@
 export type Work = {
+  banner: string;
+  global_rating: number;
+  original_language: string;
+  poster: string;
+  release_date: string;
   slug: string;
   title: string;
-  poster: string | null;
-  banner: string | null;
-  release_date: string | null;
 };
 
 export type PaginatedWorks = {
