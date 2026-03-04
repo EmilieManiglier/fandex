@@ -9,5 +9,10 @@ export default defineNuxtConfig({
     preference: 'dark', // default mode
     fallback: 'dark',
     classSuffix: ''
+  },
+  runtimeConfig: {
+    public: {
+      apiBaseUrl: '' // NUXT_PUBLIC_API_BASE_URL
+    }
   }
 });

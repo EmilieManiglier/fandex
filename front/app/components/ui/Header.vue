@@ -12,6 +12,7 @@ const isDark = computed({
 
 const toggleTheme = () => {
   isDark.value = !isDark.value;
+  closeMenu();
 };
 
 const navLinks = [
