@@ -30,6 +30,9 @@ class Work < ApplicationRecord
   validates :slug, uniqueness: true
   validates :tmdb_id, uniqueness: true, allow_nil: true
 
+  scope :with_image, -> { where.not(poster: [nil, '']).or(where.not(banner: [nil, ''])) }
+  scope :with_release_date, -> { where.not(release_date: nil) }
+
   before_validation :generate_slug, if: -> { slug.blank? }
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
 
