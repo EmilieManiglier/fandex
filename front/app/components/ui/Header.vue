@@ -84,7 +84,7 @@ const closeMenu = () => {
 
         <ul class="nav-menu">
           <li v-for="link in navLinks" :key="link.to" class="w-full">
-            <NuxtLink :to="link.to" class="nav-link" activeClass="active">
+            <NuxtLink :to="link.to" class="nav-link" activeClass="active" @click="closeMenu">
               <UIcon :name="link.icon" class="size-6" />
               {{ link.label }}
             </NuxtLink>

@@ -42,6 +42,13 @@ class Work < ApplicationRecord
   scope :with_release_date, -> { where.not(release_date: nil) }
   scope :with_rating, -> { where.not(global_rating: nil) }
   scope :with_synopsis, -> { where.not(synopsis: [nil, '']) }
+  scope :search, ->(term) {
+    sanitized = sanitize_sql_like(term)
+    where(
+      'title ILIKE :term OR slug ILIKE :term OR array_to_string(alternative_titles, \' \') ILIKE :term',
+      term: "%#{sanitized}%"
+    )
+  }
 
   before_validation :generate_slug, if: -> { slug.blank? }
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
