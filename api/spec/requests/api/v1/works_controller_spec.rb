@@ -34,5 +34,175 @@ RSpec.describe Api::V1::WorksController do
         expect(json_response['meta']).to eq(expected_meta.stringify_keys)
       end
     end
+
+    describe 'filters' do
+      describe 'work_type' do
+        let!(:movie) { create(:work, work_type: 'movie') }
+        let!(:serie) { create(:work, work_type: 'serie') }
+        let!(:anime) { create(:work, work_type: 'anime') }
+        let!(:manga) { create(:work, work_type: 'manga') }
+
+        before { get '/api/v1/works', params: { work_type: } }
+
+        context 'when filtering by movie' do
+          let(:work_type) { 'movie' }
+
+          it 'returns movies' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(movie.slug)
+          end
+
+          it 'does not return other types' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).not_to include(serie.slug, anime.slug, manga.slug)
+          end
+        end
+
+        context 'when filtering by serie' do
+          let(:work_type) { 'serie' }
+
+          it 'returns only series' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(serie.slug)
+          end
+
+          it 'does not return other types' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).not_to include(movie.slug, anime.slug, manga.slug)
+          end
+        end
+
+        context 'when filtering by anime' do
+          let(:work_type) { 'anime' }
+
+          it 'returns animes' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(anime.slug)
+          end
+
+          it 'does not return other types' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).not_to include(movie.slug, serie.slug, manga.slug)
+          end
+        end
+
+        context 'when filtering by manga' do
+          let(:work_type) { 'manga' }
+
+          it 'returns mangas' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(manga.slug)
+          end
+
+          it 'does not return other types' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).not_to include(movie.slug, serie.slug, anime.slug)
+          end
+        end
+      end
+
+      describe 'with_poster' do
+        let!(:work_with_poster) { create(:work, poster: 'https://example.com/poster.jpg') }
+        let!(:work_without_poster) { create(:work, poster: nil) }
+        let!(:work_with_empty_poster) { create(:work, poster: '') }
+
+        before { get '/api/v1/works', params: { with_poster: true } }
+
+        it 'returns only works with a poster' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).to include(work_with_poster.slug)
+        end
+
+        it 'does not return works without a poster' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).not_to include(work_without_poster.slug, work_with_empty_poster.slug)
+        end
+      end
+
+      describe 'with_release_date' do
+        let!(:work_with_date) { create(:work, release_date: '2024-01-01') }
+        let!(:work_without_date) { create(:work, release_date: nil) }
+
+        before { get '/api/v1/works', params: { with_release_date: true } }
+
+        it 'returns only works with a release date' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).to include(work_with_date.slug)
+        end
+
+        it 'does not return works without a release date' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).not_to include(work_without_date.slug)
+        end
+      end
+
+      describe 'with_top_rating' do
+        let!(:work_with_rating) { create(:work, global_rating: 4.5) }
+        let!(:work_with_low_rating) { create(:work, global_rating: 2.0) }
+        let!(:work_without_rating) { create(:work, global_rating: nil) }
+
+        before { get '/api/v1/works', params: { with_top_rating: true } }
+
+        it 'returns only works with a global rating' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).to include(work_with_rating.slug)
+        end
+
+        it 'does not return works without a global rating' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).not_to include(work_without_rating.slug)
+        end
+
+        it 'orders works by global_rating desc' do
+          ratings = json_response['works'].pluck('global_rating').compact
+          expect(ratings).to eq(ratings.sort.reverse)
+        end
+      end
+
+      describe 'with_synopsis' do
+        let!(:work_with_synopsis) { create(:work, synopsis: 'A great synopsis') }
+        let!(:work_without_synopsis) { create(:work, synopsis: nil) }
+        let!(:work_with_empty_synopsis) { create(:work, synopsis: '') }
+
+        before { get '/api/v1/works', params: { with_synopsis: true } }
+
+        it 'returns only works with a synopsis' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).to include(work_with_synopsis.slug)
+        end
+
+        it 'does not return works without a synopsis' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).not_to include(work_without_synopsis.slug, work_with_empty_synopsis.slug)
+        end
+      end
+
+      describe 'latest' do
+        let!(:recent_work) { create(:work, release_date: '2024-06-01') }
+        let!(:newest_work) { create(:work, release_date: '2025-01-01') }
+
+        before { get '/api/v1/works', params: { latest: true } }
+
+        it 'orders works by release_date desc' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs.index(newest_work.slug)).to be < slugs.index(recent_work.slug)
+        end
+      end
+
+      describe 'combined filters' do
+        let!(:matching_work) { create(:work, work_type: 'movie', poster: 'https://example.com/poster.jpg', global_rating: 4.0) }
+        let!(:wrong_type) { create(:work, work_type: 'serie', poster: 'https://example.com/poster.jpg', global_rating: 3.0) }
+        let!(:no_poster) { create(:work, work_type: 'movie', poster: nil, global_rating: 7.0) }
+        let!(:no_rating) { create(:work, work_type: 'movie', poster: 'https://example.com/poster.jpg', global_rating: nil) }
+
+        before { get '/api/v1/works', params: { work_type: 'movie', with_poster: true, with_top_rating: true } }
+
+        it 'applies all filters together' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).to include(matching_work.slug)
+          expect(slugs).not_to include(wrong_type.slug, no_poster.slug, no_rating.slug)
+        end
+      end
+    end
   end
 end

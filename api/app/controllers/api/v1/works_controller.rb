@@ -5,9 +5,7 @@ module Api
     # WorksController
     class WorksController < ApiController
       def index
-        works = Work.includes(:genres, :work_genres)
-        works = apply_filters(works)
-        works = works.order(release_date: :desc)
+        works = filtered_works
 
         pagy, works = pagy(works, limit: params[:limit] || 20, page: params[:page] || 1)
 
@@ -27,10 +25,38 @@ module Api
 
       private
 
+      def work_params
+        params.permit(
+          :work_type,
+          :with_poster,
+          :with_release_date,
+          :with_top_rating,
+          :with_synopsis,
+          :latest,
+          :page,
+          :limit,
+          :format
+        )
+      end
+
       def apply_filters(works)
-        works = works.with_image if params[:with_image].present?
-        works = works.with_release_date if params[:with_release_date].present?
+        works = works.by_work_type(work_params[:work_type]) if work_params[:work_type].present?
+
+        Work::FILTERABLE_SCOPES.each do |param_key, scope_name|
+          works = works.public_send(scope_name) if work_params[param_key].present?
+        end
+
         works
+      end
+
+      def filtered_works
+        order = { release_date: :desc }
+        order = { global_rating: :desc } if work_params[:with_top_rating].present?
+
+        Work.includes(:genres, :work_genres)
+            .then { |scope| apply_filters(scope) }
+            .order(order)
+            .distinct
       end
     end
   end
