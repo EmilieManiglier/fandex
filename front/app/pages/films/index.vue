@@ -28,7 +28,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
 </script>
 
 <template>
-  <section class="p-6 max-w-5xl mx-auto lg:py-12">
+  <section class="p-6 max-w-5xl mx-auto lg:py-12 xl:px-0">
     <h1 class="title-xl">Films</h1>
     <h2 class="title-md font-normal text-(--color-description)/80">
       Explorez notre collection de films

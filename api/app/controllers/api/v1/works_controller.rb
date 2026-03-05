@@ -5,8 +5,7 @@ module Api
     # WorksController
     class WorksController < ApiController
       def index
-        works = Work.includes(:genres, :work_genres)
-        works = apply_filters(works)
+        works = filtered_works
 
         pagy, works = pagy(works, limit: params[:limit] || 20, page: params[:page] || 1)
 
@@ -26,14 +25,37 @@ module Api
 
       private
 
+      def work_params
+        params.permit(
+          :work_type,
+          :with_poster,
+          :with_release_date,
+          :with_top_rating,
+          :with_synopsis,
+          :latest,
+          :page,
+          :limit,
+          :format
+        )
+      end
+
       def apply_filters(works)
-        works = works.where(work_type: params[:work_type]) if params[:work_type].present?
-        works = works.with_poster if params[:with_poster].present?
-        works = works.with_release_date if params[:with_release_date].present?
-        works = works.where.not(global_rating: nil).order(global_rating: :desc) if params[:with_top_rating].present?
-        works = works.where.not(synopsis: [nil, '']) if params[:with_synopsis].present?
-        works = works.order(release_date: :desc) if params[:latest].present? && !params[:with_top_rating].present?
+        works = works.by_work_type(work_params[:work_type]) if work_params[:work_type].present?
+
+        Work::FILTERABLE_SCOPES.each do |param_key, scope_name|
+          works = works.public_send(scope_name) if work_params[param_key].present?
+        end
+
         works
+      end
+
+      def filtered_works
+        order = work_params[:latest].present? && work_params[:with_top_rating].blank? ? { release_date: :desc } : { global_rating: :desc }
+
+        Work.includes(:genres, :work_genres)
+            .then { |scope| apply_filters(scope) }
+            .order(order)
+            .distinct
       end
     end
   end

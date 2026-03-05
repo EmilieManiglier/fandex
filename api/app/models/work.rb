@@ -26,13 +26,22 @@ class Work < ApplicationRecord
     tmdb: 'tmdb'
   }
 
+  FILTERABLE_SCOPES = {
+    with_poster: :with_poster,
+    with_release_date: :with_release_date,
+    with_top_rating: :with_rating,
+    with_synopsis: :with_synopsis
+  }.freeze
+
   validates :title, :slug, :work_type, presence: true
   validates :slug, uniqueness: true
   validates :tmdb_id, uniqueness: true, allow_nil: true
 
+  scope :by_work_type, ->(type) { where(work_type: type) }
   scope :with_poster, -> { where.not(poster: [nil, '']) }
   scope :with_release_date, -> { where.not(release_date: nil) }
   scope :with_rating, -> { where.not(global_rating: nil) }
+  scope :with_synopsis, -> { where.not(synopsis: [nil, '']) }
 
   before_validation :generate_slug, if: -> { slug.blank? }
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
