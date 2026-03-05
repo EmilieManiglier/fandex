@@ -13,17 +13,49 @@ useSeoMeta({
 const route = useRoute();
 const router = useRouter();
 
-const searchTerm = ref('');
+const searchTerm = ref((route.query.search as string) || '');
+const debouncedSearch = ref(searchTerm.value);
+let searchTimeout: ReturnType<typeof setTimeout> | null = null;
+
+watch(searchTerm, (value) => {
+  if (searchTimeout) clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => {
+    debouncedSearch.value = value;
+    currentPage.value = 1;
+  }, 300);
+});
+
 const currentPage = computed({
   get: () => Number(route.query.page) || 1,
   set: (value) => {
-    router.push({ query: { ...route.query, page: value > 1 ? value : undefined } });
+    router.push({
+      query: {
+        ...route.query,
+        page: value > 1 ? value : undefined,
+        search: debouncedSearch.value || undefined
+      }
+    });
   }
 });
 
+watch(debouncedSearch, (value) => {
+  router.push({
+    query: {
+      ...route.query,
+      search: value || undefined,
+      page: undefined
+    }
+  });
+});
+
 const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
-  query: { work_type: workTypes.MOVIE, latest: true, page: currentPage },
-  watch: [currentPage]
+  query: {
+    work_type: workTypes.MOVIE,
+    latest: true,
+    page: currentPage,
+    search: debouncedSearch
+  },
+  watch: [currentPage, debouncedSearch]
 });
 </script>
 

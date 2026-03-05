@@ -33,6 +33,7 @@ module Api
           :with_top_rating,
           :with_synopsis,
           :latest,
+          :search,
           :page,
           :limit,
           :format
@@ -41,6 +42,7 @@ module Api
 
       def apply_filters(works)
         works = works.by_work_type(work_params[:work_type]) if work_params[:work_type].present?
+        works = works.search(work_params[:search]) if work_params[:search].present?
 
         Work::FILTERABLE_SCOPES.each do |param_key, scope_name|
           works = works.public_send(scope_name) if work_params[param_key].present?

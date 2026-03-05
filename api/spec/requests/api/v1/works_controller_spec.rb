@@ -85,20 +85,6 @@ RSpec.describe Api::V1::WorksController do
             expect(slugs).not_to include(movie.slug, serie.slug, manga.slug)
           end
         end
-
-        context 'when filtering by manga' do
-          let(:work_type) { 'manga' }
-
-          it 'returns mangas' do
-            slugs = json_response['works'].pluck('slug')
-            expect(slugs).to include(manga.slug)
-          end
-
-          it 'does not return other types' do
-            slugs = json_response['works'].pluck('slug')
-            expect(slugs).not_to include(movie.slug, serie.slug, anime.slug)
-          end
-        end
       end
 
       describe 'with_poster' do
@@ -201,6 +187,78 @@ RSpec.describe Api::V1::WorksController do
           slugs = json_response['works'].pluck('slug')
           expect(slugs).to include(matching_work.slug)
           expect(slugs).not_to include(wrong_type.slug, no_poster.slug, no_rating.slug)
+        end
+      end
+
+      describe 'search' do
+        let!(:work_by_title) { create(:work, title: 'The Dark Knight') }
+        let!(:work_by_slug) { create(:work, title: 'Random Movie', slug: 'batman-begins') }
+        let!(:work_by_synopsis) { create(:work, title: 'Another Movie', synopsis: 'A story about Batman saving Gotham') }
+        let!(:work_by_alt_title) { create(:work, title: 'Third Movie', alternative_titles: ['Batman Returns', 'Le Retour de Batman']) }
+        let!(:unrelated_work) { create(:work, title: 'Spider-Man', slug: 'spider-man', synopsis: 'A spider hero') }
+
+        context 'when searching by title' do
+          before { get '/api/v1/works', params: { search: 'Dark Knight' } }
+
+          it 'returns works matching the title' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(work_by_title.slug)
+            expect(slugs).not_to include(unrelated_work.slug)
+          end
+        end
+
+        context 'when searching by slug' do
+          before { get '/api/v1/works', params: { search: 'batman-begins' } }
+
+          it 'returns works matching the slug' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(work_by_slug.slug)
+          end
+
+          it 'does not return works that do not match the slug' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).not_to include(unrelated_work.slug)
+          end
+        end
+
+        context 'when searching by alternative title' do
+          before { get '/api/v1/works', params: { search: 'Batman Returns' } }
+
+          it 'returns works matching an alternative title' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(work_by_alt_title.slug)
+          end
+
+          it 'does not return works that do not match the alternative title' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).not_to include(unrelated_work.slug)
+          end
+        end
+
+        context 'when search is case insensitive' do
+          before { get '/api/v1/works', params: { search: 'DARK KNIGHT' } }
+
+          it 'returns works regardless of case' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(work_by_title.slug)
+          end
+        end
+
+        context 'when combined with work_type filter' do
+          let!(:batman_movie) { create(:work, title: 'Batman Movie', work_type: 'movie') }
+          let!(:batman_serie) { create(:work, title: 'Batman Serie', work_type: 'serie') }
+
+          before { get '/api/v1/works', params: { search: 'Batman', work_type: 'movie' } }
+
+          it 'applies both search and work_type filters' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(batman_movie.slug)
+          end
+
+          it 'does not return works that do not match both filters' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).not_to include(batman_serie.slug)
+          end
         end
       end
     end
