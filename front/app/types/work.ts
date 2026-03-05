@@ -24,3 +24,12 @@ export type PaginatedWorks = {
     next: number | null;
   };
 };
+
+export type WorkType = 'movie' | 'serie' | 'anime' | 'manga';
+
+export const workTypes: Record<string, WorkType> = {
+  MOVIE: 'movie',
+  SERIE: 'serie',
+  ANIME: 'anime',
+  MANGA: 'manga'
+} as const;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PaginatedWorks } from '~/types/work';
+import { workTypes, type PaginatedWorks } from '~/types/work';
 
 useSeoMeta({
   title: 'Fandex - Explorez notre collection de films',
@@ -22,7 +22,7 @@ const currentPage = computed({
 });
 
 const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
-  query: { work_type: 'movie', latest: true, page: currentPage },
+  query: { work_type: workTypes.MOVIE, latest: true, page: currentPage },
   watch: [currentPage]
 });
 </script>
