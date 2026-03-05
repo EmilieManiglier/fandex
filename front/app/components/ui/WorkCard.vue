@@ -46,9 +46,14 @@ defineProps<{ work: Work; posterClass?: string }>();
     <p class="text-sm mt-2 mb-1 font-semibold line-clamp-3">{{ work.title }}</p>
 
     <p class="text-(--color-description)/80 text-xs flex items-center flex-wrap gap-1">
-      <NuxtTime :datetime="work.release_date" year="numeric" class="text-xs block" />
-      <UIcon v-if="getCountryName(work.original_language)" name="ci:dot-01-xs" />
-      <span>{{ getCountryName(work.original_language) }}</span>
+      <NuxtTime
+        v-if="work.release_date"
+        :datetime="work.release_date"
+        year="numeric"
+        class="text-xs block"
+      />
+      <UIcon v-if="getCountryName(work.original_language ?? '')" name="ci:dot-01-xs" />
+      <span>{{ getCountryName(work.original_language ?? '') }}</span>
     </p>
   </article>
 </template>

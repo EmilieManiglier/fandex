@@ -4,14 +4,14 @@ export type Genre = {
 };
 
 export type Work = {
-  banner: string;
+  banner: string | null;
   genres: Genre[];
-  global_rating: number;
-  original_language: string;
-  poster: string;
-  release_date: string;
+  global_rating: number | null;
+  original_language: string | null;
+  poster: string | null;
+  release_date: string | null;
   slug: string;
-  synopsis: string;
+  synopsis: string | null;
   title: string;
 };
 

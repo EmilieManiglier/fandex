@@ -23,7 +23,7 @@ const carouselItems = computed<CarouselItem[]>(() => {
   return (
     worksData.value?.works?.map((work) => ({
       title: work.title,
-      image: work.poster,
+      image: work.poster || '',
       releaseDate: work.release_date || ''
     })) ?? []
   );

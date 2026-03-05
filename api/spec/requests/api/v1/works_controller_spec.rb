@@ -64,6 +64,10 @@ RSpec.describe Api::V1::WorksController do
           it 'returns only series' do
             slugs = json_response['works'].pluck('slug')
             expect(slugs).to include(serie.slug)
+          end
+
+          it 'does not return other types' do
+            slugs = json_response['works'].pluck('slug')
             expect(slugs).not_to include(movie.slug, anime.slug, manga.slug)
           end
         end
@@ -134,6 +138,7 @@ RSpec.describe Api::V1::WorksController do
 
       describe 'with_top_rating' do
         let!(:work_with_rating) { create(:work, global_rating: 4.5) }
+        let!(:work_with_low_rating) { create(:work, global_rating: 2.0) }
         let!(:work_without_rating) { create(:work, global_rating: nil) }
 
         before { get '/api/v1/works', params: { with_top_rating: true } }

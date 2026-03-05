@@ -50,7 +50,8 @@ module Api
       end
 
       def filtered_works
-        order = work_params[:latest].present? && work_params[:with_top_rating].blank? ? { release_date: :desc } : { global_rating: :desc }
+        order = { release_date: :desc }
+        order = { global_rating: :desc } if work_params[:with_top_rating].present?
 
         Work.includes(:genres, :work_genres)
             .then { |scope| apply_filters(scope) }
