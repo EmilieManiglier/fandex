@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import type { BadgeProps } from '@nuxt/ui';
-import { workTypeLabels, type Work } from '~/types/work';
+import { type Work } from '~/types/work';
 
 const route = useRoute();
 
@@ -14,16 +13,13 @@ const workStatus = computed(() => {
 
   return '';
 });
-const statusBadgeColor = computed(() => {
-  if (!work.value?.status) return 'primary';
-
-  if (work.value.status === 'finished') return 'success';
-  if (work.value.status === 'cancelled') return 'danger';
-
-  return 'primary';
-});
 
 const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
+
+useSeoMeta({
+  title: work.value ? `${work.value.title} - Fandex` : 'Fandex',
+  description: `Découvrez ${work.value?.title} sur Fandex, la plateforme de référence pour les fans de films, séries, animes et mangas`
+});
 </script>
 
 <template>
@@ -47,7 +43,7 @@ const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
       <div class="hero-bg" />
     </div>
 
-    <div class="container mx-auto px-4 -mt-48 relative z-10">
+    <div class="mx-auto px-4 -mt-48 relative z-10">
       <div class="flex flex-col md:flex-row gap-8">
         <div class="shrink-0">
           <div
@@ -61,7 +57,10 @@ const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
             />
           </div>
           <div class="mt-4 flex flex-col gap-4">
-            <UButton icon="material-symbols:add-2-rounded" class="btn-primary">
+            <UButton
+              icon="material-symbols:add-2-rounded"
+              class="btn-primary flex justify-center items-center"
+            >
               Ajouter à ma liste
             </UButton>
             <UButton class="rounded-full py-3.5 px-8 justify-center" variant="outline">
@@ -70,27 +69,8 @@ const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
           </div>
         </div>
 
-        <div class="flex-1 pt-4 md:pt-16">
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <UBadge
-              v-if="work.work_type && workTypeLabels[work.work_type]"
-              class="rounded-full text-xs"
-            >
-              {{ workTypeLabels[work.work_type] }}
-            </UBadge>
-
-            <UBadge
-              v-if="workStatus"
-              class="rounded-full text-xs"
-              :color="statusBadgeColor as BadgeProps['color']"
-            >
-              {{ workStatus }}
-            </UBadge>
-          </div>
-
-          <h1 class="text-3xl md:text-4xl font-bold mb-1">
-            {{ work.title }}
-          </h1>
+        <div class="flex-1">
+          <h1 class="text-3xl md:text-4xl font-bold mb-1">{{ work.title }}</h1>
 
           <p class="text-(--color-description)/80 text-xs flex items-center flex-wrap gap-1 mb-4">
             <NuxtTime
@@ -113,17 +93,46 @@ const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
               {{ genre.name }}
             </UBadge>
           </div>
-          <p class="text-foreground/90 leading-relaxed max-w-3xl mb-8">
+          <p class="text-(--color-description)/80 leading-relaxed max-w-3xl mb-8">
             {{ work.synopsis || 'Aucun synopsis disponible pour ce contenu.' }}
           </p>
+
+          <div
+            class="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 rounded-lg bg-(--color-surface-700) border border-(--color-border) max-w-3xl mb-8"
+          >
+            <div>
+              <p class="text-xs text-(--color-description)/80">Statut</p>
+              <p class="font-medium text-sm">{{ workStatus }}</p>
+            </div>
+
+            <div v-if="work.seasons?.length === 1 && work.seasons[0]?.aired_at">
+              <p class="text-xs text-(--color-description)/80">Date de sortie</p>
+              <NuxtTime
+                v-if="work.seasons[0]?.aired_at"
+                :datetime="work.seasons[0].aired_at"
+                class="text-sm block font-medium"
+              />
+            </div>
+
+            <div v-if="work.seasons?.length === 1 && work.seasons[0]?.episode_count">
+              <p class="text-xs text-(--color-description)/80">Épisodes</p>
+              <p class="font-medium text-sm">{{ work.seasons[0]?.episode_count ?? 'N/A' }}</p>
+            </div>
+
+            <div v-if="work.seasons?.length > 1">
+              <p class="text-xs text-(--color-description)/80">Saisons</p>
+              <p class="font-medium text-sm">{{ work.seasons.length }}</p>
+            </div>
+          </div>
         </div>
       </div>
 
+      <!-- Rating section -->
       <section class="my-8 py-8 border-t border-b border-(--color-border)">
-        <h2 class="font-display text-xl font-bold mb-4">Note</h2>
+        <h2 class="text-xl font-bold mb-4">Note</h2>
         <div class="flex flex-col sm:flex-row gap-8">
           <div class="flex items-center gap-4">
-            <div class="text-4xl font-display font-bold text-primary">
+            <div class="text-4xl font-bold text-primary">
               {{ work.global_rating ? work.global_rating.toFixed(1) : 'N/A' }}
             </div>
 
@@ -131,15 +140,59 @@ const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
               <div class="flex items-center gap-0.5">
                 <UIcon name="line-md:star-filled" class="size-4 text-yellow-400" />
               </div>
-              <p class="text-xs text-muted-foreground mt-1">Note moyenne Fandex</p>
+              <p class="text-xs mt-1">Note moyenne Fandex</p>
             </div>
           </div>
 
-          <div class="border-l border-border pl-8">
-            <p class="text-sm text-muted-foreground mb-2">Ma note</p>
+          <div class="border-l border-(--color-border) pl-8">
+            <p class="text-sm mb-2">Ma note</p>
             <div class="flex items-center gap-0.5">
               <UIcon name="line-md:star-filled" class="size-4 text-yellow-400" />
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        v-if="work.franchise?.works?.length"
+        class="my-8 pt-8 border-t border-(--color-border)"
+      >
+        <h2 class="text-xl font-bold mb-1">{{ work.franchise.name }}</h2>
+        <p class="text-sm text-(--color-description)/80 mb-6">Autres médias de cette franchise</p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <WorkCard
+            v-for="franchiseWork in work.franchise.works"
+            :key="franchiseWork.slug"
+            :work="franchiseWork"
+          />
+        </div>
+      </section>
+
+      <section v-if="work.seasons?.length > 1">
+        <h2 class="text-xl font-bold mb-4">Saisons</h2>
+
+        <div v-for="(season, index) in work.seasons" :key="season.id" class="mb-12 flex gap-6">
+          <div
+            class="shrink-0 w-32 aspect-2/3 rounded-lg overflow-hidden shadow-lg shadow-primary/10 max-md:h-44"
+          >
+            <NuxtImg :src="season.poster" :alt="season.title" class="w-full h-full object-cover" />
+          </div>
+
+          <div class="flex-1 space-y-4">
+            <h3 class="font-medium">{{ season.title ?? `Saison ${index}` }}</h3>
+            <p class="text-sm text-(--color-description)">
+              {{ `${season.episode_count} ${season.episode_count === 1 ? 'épisode' : 'épisodes'}` }}
+            </p>
+
+            <p class="text-(--color-description) text-sm flex items-center gap-1">
+              <span>Diffusion :</span>
+              <NuxtTime v-if="season.aired_at" :datetime="season.aired_at" />
+            </p>
+
+            <p v-if="season.synopsis" class="text-(--color-description) text-sm">
+              {{ season.synopsis }}
+            </p>
           </div>
         </div>
       </section>

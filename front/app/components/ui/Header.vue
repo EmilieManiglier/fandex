@@ -53,10 +53,7 @@ const isLinkActive = (path: string) => route.path.startsWith(path);
 
 <template>
   <header class="fixed top-0 left-0 right-0 z-50" v-click-outside="closeMenu">
-    <nav
-      class="navbar glass-effect"
-      :class="{ scrolled: scrolledPage, 'nav-active': mobileMenuOpen }"
-    >
+    <nav class="navbar" :class="{ scrolled: scrolledPage, 'nav-active': mobileMenuOpen }">
       <NuxtLink to="/" class="logo">Fandex</NuxtLink>
 
       <div class="nav-actions">
@@ -305,7 +302,7 @@ header:has(.nav-active) + main {
 
   .nav-menu {
     position: fixed;
-    top: 4.6rem;
+    top: 3.5rem;
     right: -100%;
     z-index: 10;
     flex-direction: column;
@@ -314,7 +311,7 @@ header:has(.nav-active) + main {
     backdrop-filter: blur(3rem);
     background-color: var(--color-surface-700);
     width: 60%;
-    height: calc(100dvh - 4.6rem);
+    height: calc(100dvh - 3.5rem);
     padding: 2rem;
     transition: right var(--transition-slow);
   }

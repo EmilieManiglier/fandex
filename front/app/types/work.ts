@@ -1,15 +1,39 @@
+import type { Season } from '~/types/season';
+
 export type Genre = {
   name: string;
   slug: string;
 };
 
-export type Work = {
+export type FranchiseWork = {
   banner: string | null;
   genres: Genre[];
   global_rating: number | null;
   original_language: string | null;
   poster: string | null;
   release_date: string | null;
+  slug: string;
+  status: 'finished' | 'ongoing' | 'cancelled';
+  synopsis: string | null;
+  title: string;
+  work_type: WorkType;
+};
+
+export type Franchise = {
+  name: string;
+  slug: string;
+  works: FranchiseWork[];
+};
+
+export type Work = {
+  banner: string | null;
+  franchise: Franchise | null;
+  genres: Genre[];
+  global_rating: number | null;
+  original_language: string | null;
+  poster: string | null;
+  release_date: string | null;
+  seasons: Season[];
   slug: string;
   status: 'finished' | 'ongoing' | 'cancelled';
   synopsis: string | null;

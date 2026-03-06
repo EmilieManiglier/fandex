@@ -1,8 +1,8 @@
 <script lang="ts" setup>
-import { workTypes, type Work } from '~/types/work';
+import { workTypes, type FranchiseWork, type Work } from '~/types/work';
 import { getCountryName } from '~/utils/languageMapper';
 
-const props = defineProps<{ work: Work; posterClass?: string }>();
+const props = defineProps<{ work: Work | FranchiseWork; posterClass?: string }>();
 
 const workShowLink = computed(() => {
   switch (props.work.work_type) {
