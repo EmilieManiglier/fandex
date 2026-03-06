@@ -1,12 +1,30 @@
 <script lang="ts" setup>
-import type { Work } from '~/types/work';
+import { workTypes, type FranchiseWork, type Work } from '~/types/work';
 import { getCountryName } from '~/utils/languageMapper';
 
-defineProps<{ work: Work; posterClass?: string }>();
+const props = defineProps<{ work: Work | FranchiseWork; posterClass?: string }>();
+
+const workShowLink = computed(() => {
+  switch (props.work.work_type) {
+    case workTypes.MOVIE:
+      return `/films/${props.work.slug}`;
+    case workTypes.SERIE:
+      return `/series/${props.work.slug}`;
+    case workTypes.ANIME:
+      return `/animes/${props.work.slug}`;
+    case workTypes.MANGA:
+      return `/mangas/${props.work.slug}`;
+    default:
+      return '#';
+  }
+});
 </script>
 
 <template>
-  <article class="group card-hover">
+  <article class="group card-hover relative">
+    <NuxtLink :to="workShowLink" class="absolute opacity-0 inset-0 z-20">
+      Voir la page détail de {{ work.title }}
+    </NuxtLink>
     <div class="relative rounded-lg h-75 overflow-hidden" :class="[posterClass]">
       <NuxtImg
         v-if="work.poster"

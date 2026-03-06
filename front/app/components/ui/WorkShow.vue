@@ -1,0 +1,209 @@
+<script lang="ts" setup>
+import { type Work } from '~/types/work';
+
+const route = useRoute();
+
+const slug = computed(() => route.params.slug as string);
+const workStatus = computed(() => {
+  if (!work.value?.status) return '';
+
+  if (work.value.status === 'finished') return 'Terminé';
+  if (work.value.status === 'ongoing') return 'En cours';
+  if (work.value.status === 'cancelled') return 'Annulé';
+
+  return '';
+});
+
+const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
+
+useSeoMeta({
+  title: work.value ? `${work.value.title} - Fandex` : 'Fandex',
+  description: `Découvrez ${work.value?.title} sur Fandex, la plateforme de référence pour les fans de films, séries, animes et mangas`
+});
+</script>
+
+<template>
+  <div v-if="!work" class="p-4 min-h-dvh text-lg space-y-4 flex-center-center flex-col">
+    <div class="bg-(--color-description)/10 rounded-full w-20 h-20 flex-center-center">
+      <UIcon
+        name="streamline-freehand:server-error-404-not-found"
+        class="size-10 text-(--color-description)"
+      />
+    </div>
+    <p>Ce contenu n'existe pas</p>
+
+    <NuxtLink to="/films" class="block text-primary hover:underline hover:underline-offset-4">
+      Retour à la liste des films
+    </NuxtLink>
+  </div>
+
+  <div v-if="work" class="min-h-screen">
+    <div class="relative h-[50vh] min-h-100 overflow-hidden">
+      <NuxtImg v-if="work.banner" :src="work.banner" alt="" class="w-full h-full object-cover" />
+      <div class="hero-bg" />
+    </div>
+
+    <div class="mx-auto px-4 -mt-48 relative z-10">
+      <div class="flex flex-col md:flex-row gap-8">
+        <div class="shrink-0">
+          <div
+            class="w-48 md:w-56 aspect-2/3 rounded-lg overflow-hidden shadow-2xl shadow-primary/10 border-2 border-(--color-surface-700)"
+          >
+            <NuxtImg
+              v-if="work.poster"
+              :src="work.poster"
+              :alt="work.title"
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <div class="mt-4 flex flex-col gap-4">
+            <UButton
+              icon="material-symbols:add-2-rounded"
+              class="btn-primary flex justify-center items-center"
+            >
+              Ajouter à ma liste
+            </UButton>
+            <UButton class="rounded-full py-3.5 px-8 justify-center" variant="outline">
+              Choisir un statut
+            </UButton>
+          </div>
+        </div>
+
+        <div class="flex-1">
+          <h1 class="text-3xl md:text-4xl font-bold mb-1">{{ work.title }}</h1>
+
+          <p class="text-(--color-description)/80 text-xs flex items-center flex-wrap gap-1 mb-4">
+            <NuxtTime
+              v-if="work.release_date"
+              :datetime="work.release_date"
+              year="numeric"
+              class="text-xs block"
+            />
+            <UIcon v-if="getCountryName(work.original_language ?? '')" name="ci:dot-01-xs" />
+            <span>{{ getCountryName(work.original_language ?? '') }}</span>
+          </p>
+
+          <div class="flex flex-wrap gap-1.5 mb-6">
+            <UBadge
+              v-for="genre in work.genres"
+              :key="genre.slug"
+              color="secondary"
+              class="rounded-full text-white"
+            >
+              {{ genre.name }}
+            </UBadge>
+          </div>
+          <p class="text-(--color-description)/80 leading-relaxed max-w-3xl mb-8">
+            {{ work.synopsis || 'Aucun synopsis disponible pour ce contenu.' }}
+          </p>
+
+          <div
+            class="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 rounded-lg bg-(--color-surface-700) border border-(--color-border) max-w-3xl mb-8"
+          >
+            <div>
+              <p class="text-xs text-(--color-description)/80">Statut</p>
+              <p class="font-medium text-sm">{{ workStatus }}</p>
+            </div>
+
+            <div v-if="work.seasons?.length === 1 && work.seasons[0]?.aired_at">
+              <p class="text-xs text-(--color-description)/80">Date de sortie</p>
+              <NuxtTime
+                v-if="work.seasons[0]?.aired_at"
+                :datetime="work.seasons[0].aired_at"
+                class="text-sm block font-medium"
+              />
+            </div>
+
+            <div v-if="work.seasons?.length === 1 && work.seasons[0]?.episode_count">
+              <p class="text-xs text-(--color-description)/80">Épisodes</p>
+              <p class="font-medium text-sm">{{ work.seasons[0]?.episode_count ?? 'N/A' }}</p>
+            </div>
+
+            <div v-if="work.seasons?.length > 1">
+              <p class="text-xs text-(--color-description)/80">Saisons</p>
+              <p class="font-medium text-sm">{{ work.seasons.length }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rating section -->
+      <section class="my-8 py-8 border-t border-b border-(--color-border)">
+        <h2 class="text-xl font-bold mb-4">Note</h2>
+        <div class="flex flex-col sm:flex-row gap-8">
+          <div class="flex items-center gap-4">
+            <div class="text-4xl font-bold text-primary">
+              {{ work.global_rating ? work.global_rating.toFixed(1) : 'N/A' }}
+            </div>
+
+            <div>
+              <div class="flex items-center gap-0.5">
+                <UIcon name="line-md:star-filled" class="size-4 text-yellow-400" />
+              </div>
+              <p class="text-xs mt-1">Note moyenne Fandex</p>
+            </div>
+          </div>
+
+          <div class="border-l border-(--color-border) pl-8">
+            <p class="text-sm mb-2">Ma note</p>
+            <div class="flex items-center gap-0.5">
+              <UIcon name="line-md:star-filled" class="size-4 text-yellow-400" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        v-if="work.franchise?.works?.length"
+        class="my-8 pt-8 border-t border-(--color-border)"
+      >
+        <h2 class="text-xl font-bold mb-1">{{ work.franchise.name }}</h2>
+        <p class="text-sm text-(--color-description)/80 mb-6">Autres médias de cette franchise</p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <WorkCard
+            v-for="franchiseWork in work.franchise.works"
+            :key="franchiseWork.slug"
+            :work="franchiseWork"
+          />
+        </div>
+      </section>
+
+      <section v-if="work.seasons?.length > 1">
+        <h2 class="text-xl font-bold mb-4">Saisons</h2>
+
+        <div v-for="(season, index) in work.seasons" :key="season.id" class="mb-12 flex gap-6">
+          <div
+            class="shrink-0 w-32 aspect-2/3 rounded-lg overflow-hidden shadow-lg shadow-primary/10 max-md:h-44"
+          >
+            <NuxtImg :src="season.poster" :alt="season.title" class="w-full h-full object-cover" />
+          </div>
+
+          <div class="flex-1 space-y-4">
+            <h3 class="font-medium">{{ season.title ?? `Saison ${index}` }}</h3>
+            <p class="text-sm text-(--color-description)">
+              {{ `${season.episode_count} ${season.episode_count === 1 ? 'épisode' : 'épisodes'}` }}
+            </p>
+
+            <p class="text-(--color-description) text-sm flex items-center gap-1">
+              <span>Diffusion :</span>
+              <NuxtTime v-if="season.aired_at" :datetime="season.aired_at" />
+            </p>
+
+            <p v-if="season.synopsis" class="text-(--color-description) text-sm">
+              {{ season.synopsis }}
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, hsla(0, 0%, 100%, 0.1) 0%, var(--color-background) 100%);
+}
+</style>

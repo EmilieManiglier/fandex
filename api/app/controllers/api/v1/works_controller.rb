@@ -16,11 +16,11 @@ module Api
       end
 
       def show
-        work = Work.find_by(slug: params[:id])
+        work = Work.includes(:genres, franchise: { works: :genres }).find_by!(slug: params[:id])
 
         return render404 unless work
 
-        render json: WorkSerializer.render(work), status: :ok
+        render json: WorkSerializer.render(work, view: :show), status: :ok
       end
 
       private

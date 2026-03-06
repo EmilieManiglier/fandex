@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 const colorMode = useColorMode();
+const route = useRoute();
 
 const mobileMenuOpen = ref(false);
 const scrolledPage = ref(false);
@@ -46,14 +47,13 @@ const closeMenu = () => {
     document.body.style.overflow = 'auto';
   }
 };
+
+const isLinkActive = (path: string) => route.path.startsWith(path);
 </script>
 
 <template>
   <header class="fixed top-0 left-0 right-0 z-50" v-click-outside="closeMenu">
-    <nav
-      class="navbar glass-effect"
-      :class="{ scrolled: scrolledPage, 'nav-active': mobileMenuOpen }"
-    >
+    <nav class="navbar" :class="{ scrolled: scrolledPage, 'nav-active': mobileMenuOpen }">
       <NuxtLink to="/" class="logo">Fandex</NuxtLink>
 
       <div class="nav-actions">
@@ -84,7 +84,12 @@ const closeMenu = () => {
 
         <ul class="nav-menu">
           <li v-for="link in navLinks" :key="link.to" class="w-full">
-            <NuxtLink :to="link.to" class="nav-link" activeClass="active" @click="closeMenu">
+            <NuxtLink
+              :to="link.to"
+              class="nav-link"
+              :class="{ active: isLinkActive(link.to) }"
+              @click="closeMenu"
+            >
               <UIcon :name="link.icon" class="size-6" />
               {{ link.label }}
             </NuxtLink>
@@ -297,7 +302,7 @@ header:has(.nav-active) + main {
 
   .nav-menu {
     position: fixed;
-    top: 4.6rem;
+    top: 3.5rem;
     right: -100%;
     z-index: 10;
     flex-direction: column;
@@ -306,7 +311,7 @@ header:has(.nav-active) + main {
     backdrop-filter: blur(3rem);
     background-color: var(--color-surface-700);
     width: 60%;
-    height: calc(100dvh - 4.6rem);
+    height: calc(100dvh - 3.5rem);
     padding: 2rem;
     transition: right var(--transition-slow);
   }

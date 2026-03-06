@@ -24,4 +24,22 @@ class WorkSerializer < ApplicationSerializer
       }
     end
   end
+
+  view :show do
+    field :seasons do |work|
+      SeasonSerializer.render_as_json(work.seasons.order(:number))
+    end
+
+    field :franchise do |work|
+      next nil unless work.franchise
+
+      {
+        name: work.franchise.name,
+        slug: work.franchise.slug,
+        works: WorkSerializer.render_as_json(
+          work.franchise.works.where.not(id: work.id).includes(:genres).order(:release_date)
+        )
+      }
+    end
+  end
 end
