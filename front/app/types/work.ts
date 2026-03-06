@@ -11,8 +11,10 @@ export type Work = {
   poster: string | null;
   release_date: string | null;
   slug: string;
+  status: 'finished' | 'ongoing' | 'cancelled';
   synopsis: string | null;
   title: string;
+  work_type: WorkType;
 };
 
 export type PaginatedWorks = {
@@ -32,4 +34,11 @@ export const workTypes: Record<string, WorkType> = {
   SERIE: 'serie',
   ANIME: 'anime',
   MANGA: 'manga'
+} as const;
+
+export const workTypeLabels: Record<WorkType, string> = {
+  movie: 'Film',
+  serie: 'Série',
+  anime: 'Animé',
+  manga: 'Manga'
 } as const;

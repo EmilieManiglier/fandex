@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 const colorMode = useColorMode();
+const route = useRoute();
 
 const mobileMenuOpen = ref(false);
 const scrolledPage = ref(false);
@@ -46,6 +47,8 @@ const closeMenu = () => {
     document.body.style.overflow = 'auto';
   }
 };
+
+const isLinkActive = (path: string) => route.path.startsWith(path);
 </script>
 
 <template>
@@ -84,7 +87,12 @@ const closeMenu = () => {
 
         <ul class="nav-menu">
           <li v-for="link in navLinks" :key="link.to" class="w-full">
-            <NuxtLink :to="link.to" class="nav-link" activeClass="active" @click="closeMenu">
+            <NuxtLink
+              :to="link.to"
+              class="nav-link"
+              :class="{ active: isLinkActive(link.to) }"
+              @click="closeMenu"
+            >
               <UIcon :name="link.icon" class="size-6" />
               {{ link.label }}
             </NuxtLink>

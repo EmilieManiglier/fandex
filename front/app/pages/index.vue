@@ -74,13 +74,13 @@ const features: { icon: string; title: string; description: string }[] = [
     <Carousel :items="carouselItems" />
   </section>
 
-  <section class="max-w-5xl mx-auto px-6 py-32">
+  <section class="max-w-7xl mx-auto px-6 py-32">
     <h2 class="title-3xl text-balance-center mb-12">Les contenus les mieux notés</h2>
 
     <UCarousel
       v-slot="{ item: work }"
       :items="topWorksData?.works"
-      :ui="{ item: 'basis-1/2 sm:basis-1/3 md:basis-1/4' }"
+      :ui="{ item: 'basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5' }"
       arrows
     >
       <WorkCard :work="work" poster-class="h-92" />
