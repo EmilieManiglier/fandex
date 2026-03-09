@@ -1,3 +1,3 @@
 <template>
-  <h1>Page recherche</h1>
+  <WorkList on-search-page />
 </template>

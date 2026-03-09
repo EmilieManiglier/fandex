@@ -26,6 +26,7 @@ module Api
       private
 
       def work_params
+        normalize_array_params!
         params.permit(
           :work_type,
           :with_poster,
@@ -36,13 +37,27 @@ module Api
           :search,
           :page,
           :limit,
-          :format
+          :format,
+          :status,
+          :rating,
+          genres: [],
+          countries: []
         )
+      end
+
+      def normalize_array_params!
+        [:genres, :countries].each do |key|
+          params[key] = Array.wrap(params[key]) if params[key].present?
+        end
       end
 
       def apply_filters(works)
         works = works.by_work_type(work_params[:work_type]) if work_params[:work_type].present?
         works = works.search(work_params[:search]) if work_params[:search].present?
+
+        Work::FILTERABLE_ATTRIBUTES.each do |param_key, scope_name|
+          works = works.public_send(scope_name, work_params[param_key]) if work_params[param_key].present?
+        end
 
         Work::FILTERABLE_SCOPES.each do |param_key, scope_name|
           works = works.public_send(scope_name) if work_params[param_key].present?
@@ -53,7 +68,12 @@ module Api
 
       def filtered_works
         order = { release_date: :desc }
-        order = { global_rating: :desc } if work_params[:with_top_rating].present?
+        if work_params[:rating].present?
+          direction = work_params[:rating] == 'asc' ? :asc : :desc
+          order = { global_rating: direction }
+        elsif work_params[:with_top_rating].present?
+          order = { global_rating: :desc }
+        end
 
         Work.includes(:genres, :work_genres)
             .then { |scope| apply_filters(scope) }

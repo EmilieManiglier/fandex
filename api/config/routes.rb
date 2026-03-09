@@ -42,6 +42,7 @@ Rails.application.routes.draw do
       resources :csrf_tokens, only: :index
 
       resources :franchises, only: [:index, :show]
+      resources :genres, only: [:index]
       resources :works, only: [:index, :show, :create]
       resources :seasons, only: [:index, :show]
       resources :sessions, only: [:index]

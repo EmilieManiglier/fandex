@@ -42,3 +42,49 @@
     }
   }
 }
+
+.select-menu {
+  background: var(--color-input-bg);
+
+  &.with-selection {
+    background: var(--color-primary);
+  }
+}
+
+.select-menu-placeholder {
+  color: var(--color-input-placeholder);
+}
+
+.select-menu-leading-icon,
+.select-menu-trailing-clear {
+  color: var(--color-description);
+}
+
+.select-menu-input input {
+  padding: 0.6rem 2rem 0.6rem 1rem;
+  border-radius: 0;
+  border: none;
+  width: 100%;
+  background: var(--color-input-bg);
+  color: var(--color-description);
+  transition: all var(--transition-medium);
+  font-size: 0.9rem;
+
+  &:focus {
+    background: var(--color-input-bg-focus);
+    box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.3);
+    outline: none;
+
+    + span .iconify {
+      color: var(--color-primary);
+    }
+  }
+}
+
+.select-trailing {
+  padding-right: 0.25rem;
+
+  button {
+    color: var(--color-description);
+  }
+}

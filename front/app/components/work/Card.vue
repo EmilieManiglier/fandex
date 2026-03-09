@@ -70,7 +70,10 @@ const workShowLink = computed(() => {
         year="numeric"
         class="text-xs block"
       />
-      <UIcon v-if="getCountryName(work.original_language ?? '')" name="ci:dot-01-xs" />
+      <UIcon
+        v-if="work.release_date && getCountryName(work.original_language ?? '')"
+        name="ci:dot-01-xs"
+      />
       <span>{{ getCountryName(work.original_language ?? '') }}</span>
     </p>
   </article>

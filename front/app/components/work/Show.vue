@@ -1,5 +1,7 @@
 <script lang="ts" setup>
-import { type Work } from '~/types/work';
+import { workTypeLabels, workTypes, type Work, type WorkType } from '~/types/work';
+
+const props = defineProps<{ workType: WorkType }>();
 
 const route = useRoute();
 
@@ -15,6 +17,21 @@ const workStatus = computed(() => {
 });
 
 const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
+
+const backLink = computed(() => {
+  switch (props.workType) {
+    case workTypes.MOVIE:
+      return '/films';
+    case workTypes.SERIE:
+      return '/series';
+    case workTypes.ANIME:
+      return '/animes';
+    case workTypes.MANGA:
+      return '/mangas';
+    default:
+      return '/recherche';
+  }
+});
 
 useSeoMeta({
   title: work.value ? `${work.value.title} - Fandex` : 'Fandex',
@@ -32,9 +49,14 @@ useSeoMeta({
     </div>
     <p>Ce contenu n'existe pas</p>
 
-    <NuxtLink to="/films" class="block text-primary hover:underline hover:underline-offset-4">
-      Retour à la liste des films
-    </NuxtLink>
+    <UButton
+      :to="backLink"
+      class="rounded-full py-3.5 px-8"
+      variant="outline"
+      icon="material-symbols:arrow-left-alt-rounded"
+    >
+      Retour à la liste des <span class="lowercase">{{ workTypeLabels[workType] }}s</span>
+    </UButton>
   </div>
 
   <div v-if="work" class="min-h-screen">
@@ -137,18 +159,15 @@ useSeoMeta({
             </div>
 
             <div>
-              <div class="flex items-center gap-0.5">
-                <UIcon name="line-md:star-filled" class="size-4 text-yellow-400" />
-              </div>
+              <NuxtRating read-only :rating-value="work.global_rating ?? 0" :rating-size="20" />
               <p class="text-xs mt-1">Note moyenne Fandex</p>
             </div>
           </div>
 
           <div class="border-l border-(--color-border) pl-8">
-            <p class="text-sm mb-2">Ma note</p>
-            <div class="flex items-center gap-0.5">
-              <UIcon name="line-md:star-filled" class="size-4 text-yellow-400" />
-            </div>
+            <!-- TODO: add user rating functionality -->
+            <NuxtRating :read-only="false" :rating-value="0" :rating-step="0.5" :rating-size="20" />
+            <p class="text-xs mt-1">Ma note</p>
           </div>
         </div>
       </section>
@@ -176,11 +195,17 @@ useSeoMeta({
           <div
             class="shrink-0 w-32 aspect-2/3 rounded-lg overflow-hidden shadow-lg shadow-primary/10 max-md:h-44"
           >
-            <NuxtImg :src="season.poster" :alt="season.title" class="w-full h-full object-cover" />
+            <NuxtImg
+              v-if="season.poster"
+              :src="season.poster"
+              :alt="season.title"
+              class="w-full h-full object-cover"
+            />
+            <div v-else class="w-full h-full bg-primary-glow"></div>
           </div>
 
           <div class="flex-1 space-y-4">
-            <h3 class="font-medium">{{ season.title ?? `Saison ${index}` }}</h3>
+            <h3 class="font-medium">{{ season.title ?? `Saison ${index + 1}` }}</h3>
             <p class="text-sm text-(--color-description)">
               {{ `${season.episode_count} ${season.episode_count === 1 ? 'épisode' : 'épisodes'}` }}
             </p>

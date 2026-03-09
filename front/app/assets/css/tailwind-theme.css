@@ -6,11 +6,13 @@
   --color-primary-glow: rgba(33, 150, 243, 0.8);
   --color-primary-hover: #3f51b5;
   --color-secondary: #9c27b0;
-  --color-danger: #dc2626;
-  --color-danger-light: #fee2e2;
+  --color-error: #dc2626;
+  --color-error-light: #fee2e2;
   --color-success: #16a34a;
   --color-success-light: #dcfce7;
   --font-content: 'Space Grotesk', sans-serif;
+
+  --breakpoint-xs: 480px;
 }
 
 :root {
