@@ -134,7 +134,7 @@ const resetFilters = () => {
         :loading="status === 'pending'"
         selected-icon="material-symbols:check-small"
         clear-icon="i-lucide-circle-x"
-        class="rounded-full w-52"
+        class="rounded-full w-44"
         :class="{ 'with-selection': selectedGenres.length > 0 }"
         placeholder="Genres"
         :search-input="{
@@ -150,7 +150,7 @@ const resetFilters = () => {
         :filter-fields="['label', 'value']"
         selected-icon="material-symbols:check-small"
         clear-icon="i-lucide-circle-x"
-        class="rounded-full w-52"
+        class="rounded-full w-44"
         :class="{ 'with-selection': selectedCountries.length > 0 }"
         placeholder="Pays d'origine"
         :search-input="{

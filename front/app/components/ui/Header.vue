@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 const colorMode = useColorMode();
 const route = useRoute();
+const router = useRouter();
 
 const mobileMenuOpen = ref(false);
 const scrolledPage = ref(false);
@@ -49,6 +50,23 @@ const closeMenu = () => {
 };
 
 const isLinkActive = (path: string) => route.path.startsWith(path);
+
+const handleSearch = () => {
+  const search = searchTerm.value.trim();
+
+  if (!search) return;
+
+  if (route.path !== '/recherche') {
+    // Go to search page with query
+    router.push({ path: '/recherche', query: { search } });
+  } else {
+    // Already on search page, just update query
+    router.push({ query: { ...route.query, search }, replace: true });
+  }
+
+  searchTerm.value = '';
+  closeMenu();
+};
 </script>
 
 <template>
@@ -65,7 +83,7 @@ const isLinkActive = (path: string) => route.path.startsWith(path);
           </span>
         </button>
 
-        <UForm class="relative flex items-center">
+        <UForm class="relative flex items-center" @submit.prevent="handleSearch">
           <UInput
             v-model="searchTerm"
             placeholder="Rechercher..."
@@ -112,6 +130,7 @@ const isLinkActive = (path: string) => route.path.startsWith(path);
 /* Blur main content when mobile menu is open to enhance focus */
 header:has(.nav-active) + main {
   filter: blur(0.25rem);
+  pointer-events: none; /* Prevent interaction with main content when menu is open */
 }
 </style>
 
@@ -294,6 +313,10 @@ header:has(.nav-active) + main {
 
   .navbar.scrolled {
     padding: 0.5rem 1rem;
+
+    .nav-menu {
+      top: 3.6rem;
+    }
   }
 
   .nav-toggle {
@@ -302,7 +325,7 @@ header:has(.nav-active) + main {
 
   .nav-menu {
     position: fixed;
-    top: 3.5rem;
+    top: 4.6rem;
     right: -100%;
     z-index: 10;
     flex-direction: column;
@@ -311,7 +334,7 @@ header:has(.nav-active) + main {
     backdrop-filter: blur(3rem);
     background-color: var(--color-surface-700);
     width: 60%;
-    height: calc(100dvh - 3.5rem);
+    height: 100dvh;
     padding: 2rem;
     transition: right var(--transition-slow);
   }

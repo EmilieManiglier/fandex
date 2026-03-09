@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { workTypeLabels, workTypes, type PaginatedWorks, type WorkType } from '~/types/work';
 
-const props = defineProps<{ workType: WorkType }>();
+const props = defineProps<{ workType?: WorkType; onSearchPage?: boolean }>();
+
+const workTypeName = computed(() =>
+  props.onSearchPage || !props.workType ? 'contenus' : workTypeLabels[props.workType]
+);
 
 useSeoMeta({
-  title: `Fandex - Explorez notre collection de ${workTypeLabels[props.workType]}`,
-  ogTitle: `Fandex - Explorez notre collection de ${workTypeLabels[props.workType]}`,
-  description: `Découvrez une vaste collection de ${workTypeLabels[props.workType]} sur Fandex. Suivez, notez et partagez vos avis sur vos ${workTypeLabels[props.workType]} préférés.`,
-  ogDescription: `Découvrez une vaste collection de ${workTypeLabels[props.workType]} sur Fandex. Suivez, notez et partagez vos avis sur vos ${workTypeLabels[props.workType]} préférés.`
+  title: `Fandex - Explorez notre collection de ${workTypeName.value}`,
+  ogTitle: `Fandex - Explorez notre collection de ${workTypeName.value}`,
+  description: `Découvrez une vaste collection de ${workTypeName.value} sur Fandex. Suivez, notez et partagez vos avis sur vos ${workTypeName.value} préférés.`,
+  ogDescription: `Découvrez une vaste collection de ${workTypeName.value} sur Fandex. Suivez, notez et partagez vos avis sur vos ${workTypeName.value} préférés.`
 });
 
 const route = useRoute();
@@ -16,6 +20,18 @@ const router = useRouter();
 const searchTerm = ref((route.query.search as string) || '');
 const debouncedSearch = ref(searchTerm.value);
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
+
+// Sync searchTerm when route.query.search changes externally (e.g., from Header search)
+watch(
+  () => route.query.search,
+  (newSearch) => {
+    const value = (newSearch as string) || '';
+    if (value !== searchTerm.value) {
+      searchTerm.value = value;
+      debouncedSearch.value = value;
+    }
+  }
+);
 
 watch(searchTerm, (value) => {
   if (searchTimeout) clearTimeout(searchTimeout);
@@ -53,9 +69,20 @@ const filterCountries = computed(() => route.query.countries ?? []);
 const filterStatus = computed(() => (route.query.status as string) || undefined);
 const filterRating = computed(() => (route.query.rating as string) || undefined);
 
+const pageContent = computed(() => {
+  const typeLabel = props.workType ? workTypeLabels[props.workType] : 'Contenu';
+  const title = props.onSearchPage ? 'Recherche' : `${typeLabel}s`;
+  const subTitle = props.onSearchPage
+    ? `Explorez la collection complète`
+    : `Explorez la collection ${props.workType === workTypes.ANIME ? "d'" : 'de'} ${typeLabel.toLowerCase()}s`;
+  const searchPlaceholder = `Rechercher ${props.workType === workTypes.SERIE ? 'une' : 'un'} ${typeLabel.toLowerCase()} par titre...`;
+
+  return { title, subTitle, searchPlaceholder };
+});
+
 const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
   query: {
-    work_type: props.workType,
+    work_type: props.workType || undefined,
     latest: true,
     page: currentPage,
     search: debouncedSearch,
@@ -70,16 +97,15 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
 
 <template>
   <section class="p-6 max-w-5xl mx-auto xs:px-12 lg:py-12 xl:px-0">
-    <h1 class="title-xl">{{ workTypeLabels[workType] }}s</h1>
+    <h1 class="title-xl">{{ pageContent.title }}</h1>
     <h2 class="title-md font-normal text-(--color-description)/80">
-      Explorez notre collection {{ workType === workTypes.ANIME ? "d'" : 'de' }}
-      <span class="lowercase">{{ workTypeLabels[workType] }}s</span>
+      {{ pageContent.subTitle }}
     </h2>
 
     <UForm class="mt-8">
       <UInput
         v-model="searchTerm"
-        :placeholder="`Rechercher ${workType === workTypes.SERIE ? 'une' : 'un'} ${workTypeLabels[workType]?.toLowerCase()} par titre...`"
+        :placeholder="pageContent.searchPlaceholder"
         trailing-icon="ic:baseline-search"
         class="w-full max-w-xl"
       >
