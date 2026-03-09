@@ -48,19 +48,28 @@ watch(debouncedSearch, (value) => {
   });
 });
 
+const filterGenres = computed(() => route.query.genres ?? []);
+const filterCountries = computed(() => route.query.countries ?? []);
+const filterStatus = computed(() => (route.query.status as string) || undefined);
+const filterRating = computed(() => (route.query.rating as string) || undefined);
+
 const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
   query: {
     work_type: props.workType,
     latest: true,
     page: currentPage,
-    search: debouncedSearch
+    search: debouncedSearch,
+    genres: filterGenres,
+    countries: filterCountries,
+    status: filterStatus,
+    rating: filterRating
   },
-  watch: [currentPage, debouncedSearch]
+  watch: [currentPage, debouncedSearch, filterGenres, filterCountries, filterStatus, filterRating]
 });
 </script>
 
 <template>
-  <section class="p-6 max-w-5xl mx-auto lg:py-12 xl:px-0">
+  <section class="p-6 max-w-5xl mx-auto xs:px-12 lg:py-12 xl:px-0">
     <h1 class="title-xl">{{ workTypeLabels[workType] }}s</h1>
     <h2 class="title-md font-normal text-(--color-description)/80">
       Explorez notre collection {{ workType === workTypes.ANIME ? "d'" : 'de' }}
@@ -70,7 +79,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
     <UForm class="mt-8">
       <UInput
         v-model="searchTerm"
-        :placeholder="`Rechercher ${workType === workTypes.SERIE ? 'une' : 'un'} ${workTypeLabels[workType]} par titre...`"
+        :placeholder="`Rechercher ${workType === workTypes.SERIE ? 'une' : 'un'} ${workTypeLabels[workType]?.toLowerCase()} par titre...`"
         trailing-icon="ic:baseline-search"
         class="w-full max-w-xl"
       >
@@ -87,12 +96,33 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
       </UInput>
     </UForm>
 
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6 my-8">
-      <WorkCard v-for="work in worksData?.works" :key="work.slug" :work="work" />
+    <WorkFilters />
+
+    <p
+      v-if="worksData && worksData.works.length === 0"
+      class="text-pretty-center text-(--color-description) mt-12"
+    >
+      Aucun résultat trouvé, essayez d'ajuster vos filtres ou votre recherche.
+    </p>
+
+    <div
+      v-else-if="worksData"
+      class="grid grid-cols-2 sm:gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 my-12"
+    >
+      <p
+        class="col-span-2 sm:col-span-3 md:col-span-4 lg:col-span-5 text-sm text-(--color-description)"
+      >
+        {{ worksData.meta?.count ? worksData.meta.count : 'Aucun' }}
+        résultat{{ worksData.meta?.count > 1 ? 's' : '' }}
+      </p>
+
+      <TransitionGroup name="work-list" tag="div" class="contents">
+        <WorkCard v-for="work in worksData.works" :key="work.slug" :work="work" />
+      </TransitionGroup>
     </div>
 
     <UPagination
-      v-if="worksData?.meta && worksData.meta.count > worksData.meta.limit"
+      v-if="worksData && worksData.meta && worksData.meta.count > worksData.meta.limit"
       v-model:page="currentPage"
       :items-per-page="20"
       :total="worksData.meta.count"
@@ -101,3 +131,23 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
     />
   </section>
 </template>
+
+<style scoped>
+.work-list-enter-active {
+  transition: var(--transition-medium);
+}
+
+.work-list-enter-from {
+  opacity: 0;
+  transform: translateY(20px) scale(0.95);
+}
+
+.work-list-enter-to {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.work-list-move {
+  transition: none;
+}
+</style>

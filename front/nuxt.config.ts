@@ -1,5 +1,10 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  app: {
+    head: {
+      link: [{ rel: 'preconnect', href: 'https://image.tmdb.org' }]
+    }
+  },
   compatibilityDate: '2025-07-15',
   components: [{ path: '~/components/ui', pathPrefix: false }, '~/components'],
   devtools: { enabled: true },
@@ -17,12 +22,5 @@ export default defineNuxtConfig({
   },
   image: {
     domains: ['image.tmdb.org']
-  },
-  app: {
-    head: {
-      link: [
-        { rel: 'preconnect', href: 'https://image.tmdb.org' }
-      ]
-    }
   }
 });

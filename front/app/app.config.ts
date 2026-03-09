@@ -8,6 +8,24 @@ export default defineAppConfig({
       slots: {
         base: 'app-input'
       }
+    },
+    selectMenu: {
+      slots: {
+        base: 'select-menu',
+        placeholder: 'select-menu-placeholder',
+        input: 'select-menu-input',
+        leadingIcon: 'select-menu-leading-icon',
+        trailingClear: 'select-menu-trailing-clear'
+      }
+    },
+    select: {
+      slots: {
+        base: 'select-menu',
+        placeholder: 'select-menu-placeholder',
+        input: 'select-menu-input',
+        leadingIcon: 'select-menu-leading-icon',
+        trailing: 'select-trailing'
+      }
     }
   }
 });

@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import { workTypes } from '~/types/work';
+</script>
+
 <template>
-  <WorkShow />
+  <WorkShow :work-type="workTypes.MOVIE!" />
 </template>
