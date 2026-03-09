@@ -159,18 +159,15 @@ useSeoMeta({
             </div>
 
             <div>
-              <div class="flex items-center gap-0.5">
-                <UIcon name="line-md:star-filled" class="size-4 text-yellow-400" />
-              </div>
+              <NuxtRating read-only :rating-value="work.global_rating ?? 0" :rating-size="20" />
               <p class="text-xs mt-1">Note moyenne Fandex</p>
             </div>
           </div>
 
           <div class="border-l border-(--color-border) pl-8">
-            <p class="text-sm mb-2">Ma note</p>
-            <div class="flex items-center gap-0.5">
-              <UIcon name="line-md:star-filled" class="size-4 text-yellow-400" />
-            </div>
+            <!-- TODO: add user rating functionality -->
+            <NuxtRating :read-only="false" :rating-value="0" :rating-step="0.5" :rating-size="20" />
+            <p class="text-xs mt-1">Ma note</p>
           </div>
         </div>
       </section>
