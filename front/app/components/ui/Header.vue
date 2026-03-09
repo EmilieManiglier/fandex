@@ -87,7 +87,7 @@ const handleSearch = () => {
           <UInput
             v-model="searchTerm"
             placeholder="Rechercher..."
-            trailing-icon="ic:baseline-search"
+            trailing-icon="lets-icons:search-alt-duotone-line"
             class="w-40 sm:w-60"
           />
         </UForm>

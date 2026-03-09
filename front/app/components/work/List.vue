@@ -106,7 +106,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
       <UInput
         v-model="searchTerm"
         :placeholder="pageContent.searchPlaceholder"
-        trailing-icon="ic:baseline-search"
+        trailing-icon="lets-icons:search-alt-duotone-line"
         class="w-full max-w-xl"
       >
         <template v-if="searchTerm?.length" #trailing>
