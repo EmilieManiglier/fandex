@@ -6,14 +6,12 @@ ActiveAdmin.register User do
   before_action :remove_params_if_blank, only: [:create, :update]
 
   permit_params :email,
-                :firstname,
-                :lastname,
                 :password,
-                :password_confirmation
+                :password_confirmation,
+                :username
 
   filter :email
-  filter :firstname
-  filter :lastname
+  filter :username
   filter :current_sign_in_at
   filter :created_at
 
@@ -30,8 +28,7 @@ ActiveAdmin.register User do
   index do
     selectable_column
     id_column
-    column :firstname
-    column :lastname
+    column :username
     column :email
     column(:status) { |u| status_tag u.status }
     column :current_sign_in_at
@@ -42,8 +39,7 @@ ActiveAdmin.register User do
 
   show do
     attributes_table do
-      row :firstname
-      row :lastname
+      row :username
       row :email
       row :created_at
       row :updated_at
@@ -59,8 +55,7 @@ ActiveAdmin.register User do
 
   form do |f|
     f.inputs do
-      f.input :firstname
-      f.input :lastname
+      f.input :username
       f.input :email
       if f.object.new_record?
         f.input :password

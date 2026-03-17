@@ -10,7 +10,7 @@ gem 'importmap-rails'
 gem 'propshaft'
 
 # Admin
-gem 'activeadmin', '4.0.0.beta19'
+gem 'activeadmin', '4.0.0.beta22'
 
 # Dead code detector
 gem 'coverband'
