@@ -21,7 +21,7 @@ fr:
       user:
         firstname: Prénom
         lastname: Nom
-        username: Nom d'utilisateur
+        username: Pseudo
         created_at: Créé le
         updated_at: Modifié le
         email: Email
