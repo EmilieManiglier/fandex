@@ -1,4 +1,4 @@
-export function useDebounceFn<T extends (...args: Parameters<T>) => void>(
+export function useDebounceFn<T extends (...args: any[]) => void>(
   fn: T,
   delay: number
 ): (...args: Parameters<T>) => void {

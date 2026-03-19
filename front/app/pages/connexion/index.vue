@@ -5,8 +5,6 @@ import type { FormSubmitEvent } from '@nuxt/ui';
 import type { User } from '~/types/user';
 import { useAuthStore } from '~/stores/auth';
 
-type Schema = InferType<typeof schema>;
-
 const authStore = useAuthStore();
 
 useSeoMeta({
@@ -30,7 +28,7 @@ const loginForm = reactive({
 const showPassword = ref(false);
 const loginError = ref('');
 
-async function handleSubmit(event: FormSubmitEvent<Schema>) {
+async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
   const { data, error } = await useApiFetch<User>('/users/sign_in', {
     method: 'POST',
     body: {

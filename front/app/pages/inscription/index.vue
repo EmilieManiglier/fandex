@@ -4,8 +4,6 @@ import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
 
-type Schema = InferType<typeof schema>;
-
 const toast = useToast();
 
 useSeoMeta({
@@ -73,7 +71,7 @@ watch(
   (username) => checkUsernameAvailability(username)
 );
 
-async function handleSubmit(event: FormSubmitEvent<Schema>) {
+async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
   if (usernameError.value || checkingUsername.value) {
     return;
   }

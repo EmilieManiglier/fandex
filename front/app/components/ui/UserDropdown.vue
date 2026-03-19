@@ -4,7 +4,7 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 
-const items = ref<DropdownMenuItem[]>([
+const items = computed<DropdownMenuItem[]>(() => [
   {
     label: 'Profil',
     icon: 'material-symbols-light:account-box'
