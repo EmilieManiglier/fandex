@@ -15,6 +15,13 @@ module Api
           end
         end
 
+        def check_username
+          username = params[:username].to_s.strip
+          exists = User.exists?(username: username)
+
+          render json: { available: !exists }
+        end
+
         protected
 
         # We define permission to first_name, last_name, role ...
@@ -29,18 +36,15 @@ module Api
         def sign_up_attributes
           [
             :email,
-            :firstname,
-            :lastname
+            :username
           ]
         end
 
         def account_update_attributes
           [
-            :firstname,
-            :lastname,
+            :username,
             :password,
-            :password_confirmation,
-            :signature_image
+            :password_confirmation
           ]
         end
       end

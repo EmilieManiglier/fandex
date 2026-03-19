@@ -2,11 +2,7 @@
 
 # User Serializer
 class UserSerializer < ApplicationSerializer
-  identifier :id
-
-  fields :email,
-         :firstname,
-         :lastname,
-         :status,
+  fields :admin,
+         :email,
          :username
 end

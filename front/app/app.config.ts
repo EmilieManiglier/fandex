@@ -4,6 +4,18 @@ export default defineAppConfig({
       // Global loading icon for all components that support it
       loading: 'mingcute:loading-3-fill'
     },
+    avatar: {
+      slots: {
+        root: 'app-avatar',
+        fallback: 'app-avatar'
+      }
+    },
+    dropdownMenu: {
+      slots: {
+        content: 'dropdown-menu-content',
+        separator: 'dropdown-separator'
+      }
+    },
     input: {
       slots: {
         base: 'app-input'

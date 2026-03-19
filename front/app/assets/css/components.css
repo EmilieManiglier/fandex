@@ -13,15 +13,20 @@
   }
 
   &:not(:disabled):hover {
-    transform: translateY(-3px);
+    transform: translateY(-1px);
     box-shadow: 0 8px 25px rgba(33, 150, 243, 0.6);
   }
+}
+
+.app-avatar {
+  background: var(--color-primary);
+  color: #fff;
 }
 
 /* Global UInput styles */
 .app-input {
   padding: 0.6rem 2rem 0.6rem 1rem;
-  border-radius: 20px;
+  border-radius: 30px;
   border-color: var(--color-border);
   background: var(--color-input-bg);
   color: var(--color-text);
@@ -41,6 +46,17 @@
       color: var(--color-primary);
     }
   }
+}
+
+.dropdown-menu-content {
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 0.5rem 0;
+}
+
+.dropdown-separator {
+  background: var(--color-border);
 }
 
 .select-menu {
