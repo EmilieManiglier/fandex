@@ -16,7 +16,6 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true, format: { with: /\A[^@\s]+@([^@\s]+\.)+[^@\s]+\z/ }
   validates :username, presence: true,
                        uniqueness: true,
-                       format: { with: /\A[a-zA-Z0-9_]+\z/ },
                        length: { minimum: 3, maximum: 30 }
 
   def to_json(_arg = nil)

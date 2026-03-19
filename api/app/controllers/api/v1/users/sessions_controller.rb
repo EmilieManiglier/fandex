@@ -7,6 +7,12 @@ module Api
       class SessionsController < Devise::SessionsController
         include ApiConcern
 
+        def show
+          return render401 unless current_user
+
+          render json: UserSerializer.render(current_user), status: :ok
+        end
+
         def destroy
           super do |_resource|
             # NOTE: Using the wildcard "*" for Clear-Site-Data in Chrome can introduce noticeable

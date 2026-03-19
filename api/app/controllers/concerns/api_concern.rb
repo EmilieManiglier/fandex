@@ -34,6 +34,14 @@ module ApiConcern
 
     private
 
+    def valid_request_origin?
+      return true if request.origin.nil?
+
+      # Allow requests from the API's own origin and the web app's origin (if defined)
+      allowed_origins = [request.base_url, ENV.fetch('WEB_BASE_URL', nil)].compact
+      allowed_origins.include?(request.origin)
+    end
+
     def developing_webhooks
       App::RunIn::DEVELOPMENT && ENV['WEB_BASE_URL'].include?('fandex.fr')
     end

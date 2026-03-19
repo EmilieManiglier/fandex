@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui';
+
+const authStore = useAuthStore();
+const { currentUser } = storeToRefs(authStore);
+
+const items = ref<DropdownMenuItem[]>([
+  {
+    label: 'Profil',
+    icon: 'material-symbols-light:account-box'
+  },
+  ...((currentUser.value?.admin && [
+    {
+      label: 'Gestion Admin',
+      icon: 'material-symbols-light:admin-panel-settings'
+    }
+  ]) ||
+    []),
+  {
+    type: 'separator',
+    color: 'primary'
+  },
+  {
+    label: 'Déconnexion',
+    icon: 'material-symbols-light:logout',
+    color: 'error',
+    onSelect: () => logoutUser()
+  }
+]);
+
+async function logoutUser() {
+  const { error } = await useApiFetch('/users/sign_out', { method: 'DELETE' });
+
+  if (!error.value) {
+    authStore.setCurrentUser(null);
+    await navigateTo('/connexion');
+  }
+}
+</script>
+
+<template>
+  <UDropdownMenu
+    v-if="currentUser"
+    :items="items"
+    :content="{
+      align: 'end',
+      side: 'bottom',
+      sideOffset: 8
+    }"
+    :ui="{
+      content: 'w-48'
+    }"
+  >
+    <UButton variant="link">
+      <UAvatar :alt="currentUser.username" size="lg" class="uppercase" />
+    </UButton>
+  </UDropdownMenu>
+</template>

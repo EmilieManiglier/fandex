@@ -26,6 +26,8 @@ Rails.application.routes.draw do
       post   '/sign_in',       to: 'api/v1/users/sessions#create'
       delete '/sign_out',      to: 'api/v1/users/sessions#destroy'
       post   '/sign_up',       to: 'api/v1/users/registrations#create'
+      get    '/check_username', to: 'api/v1/users/registrations#check_username'
+      get    '/me', to: 'api/v1/users/sessions#show'
       put    '/profile',       to: 'api/v1/users/registrations#update'
       patch  '/profile',       to: 'api/v1/users/registrations#update'
       delete '',               to: 'api/v1/users/registrations#destroy'
