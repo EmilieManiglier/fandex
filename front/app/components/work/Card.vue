@@ -25,7 +25,7 @@ const workShowLink = computed(() => {
     <NuxtLink :to="workShowLink" class="absolute opacity-0 inset-0 z-20">
       Voir la page détail de {{ work.title }}
     </NuxtLink>
-    <div class="relative rounded-lg h-75 overflow-hidden" :class="[posterClass]">
+    <div class="relative rounded-lg h-64 overflow-hidden" :class="[posterClass]">
       <NuxtImg
         v-if="work.poster"
         :src="work.poster"

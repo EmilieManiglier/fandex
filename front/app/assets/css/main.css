@@ -12,4 +12,5 @@ button:not(:disabled),
 
 body {
   font-family: 'Space Grotesk', sans-serif;
+  background: var(--gradient-surface);
 }

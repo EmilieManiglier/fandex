@@ -2,7 +2,12 @@
 export default defineNuxtConfig({
   app: {
     head: {
-      link: [{ rel: 'preconnect', href: 'https://image.tmdb.org' }]
+      title: 'Fandex',
+      htmlAttrs: { lang: 'fr' },
+      link: [
+        { rel: 'preconnect', href: 'https://image.tmdb.org' },
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
+      ]
     }
   },
   compatibilityDate: '2025-07-15',

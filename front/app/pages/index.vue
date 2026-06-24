@@ -55,66 +55,210 @@ const features: { icon: string; title: string; description: string }[] = [
 </script>
 
 <template>
-  <section class="p-6 h-screen flex flex-col items-center justify-center md:p-12">
-    <h1 class="title-4xl text-center leading-snug mb-12">
-      Tout votre univers
-      <span class="block bg-text-gradient">Multimedia</span>
-    </h1>
+  <section class="relative pt-12 pb-24 overflow-hidden md:pb-12">
+    <div class="hero-bg">
+      <img src="~/assets/img/glow.webp" alt="" class="w-full h-full object-cover" />
+    </div>
 
-    <p class="title-md mb-12 max-w-xl mx-auto text-pretty-center leading-relaxed italic">
-      Films, séries, animés, mangas - Suivez, notez et découvrez vos prochains coups de cœur
-    </p>
-    <NuxtLink to="/recherche" class="btn-primary"> Commencer à explorer </NuxtLink>
-  </section>
-
-  <section>
-    <h2 class="title-3xl mb-12 text-balance-center max-w-xl mx-auto">
-      Découvrez les contenus récents
-    </h2>
-    <Carousel :items="carouselItems" />
-  </section>
-
-  <section class="max-w-7xl mx-auto px-6 py-32">
-    <h2 class="title-3xl text-balance-center mb-12">Les contenus les mieux notés</h2>
-
-    <UCarousel
-      v-slot="{ item: work }"
-      :items="topWorksData?.works"
-      :ui="{ item: 'basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5' }"
-      arrows
-    >
-      <WorkCard :work="work" poster-class="h-92" />
-    </UCarousel>
-  </section>
-
-  <section class="min-h-screen max-w-5xl mx-auto px-6 py-32">
-    <h2 class="title-3xl mb-12 text-balance-center">Pourquoi choisir Fandex ?</h2>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+    <div class="relative h-160">
       <div
-        v-for="(feature, index) in features"
-        :key="`feature-${index}`"
-        class="bg-(--color-description)/10 rounded-xl px-6 py-12 gap-4 flex flex-col items-center text-balance-center"
+        class="hero-img h-69 rounded-3xl overflow-hidden absolute -right-24 top-55 md:max-w-125 md:h-150 md:top-0 lg:max-w-[50vw]"
       >
-        <div class="rounded-full w-12 h-12 gradient-colors flex-center-center">
-          <UIcon :name="feature.icon" class="size-7 text-white" />
+        <!-- TODO: Replace image -->
+        <img
+          src="https://images.unsplash.com/photo-1607419726991-5fc7e74cda67?q=80&w=2487&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+          alt="Aperçu du catalogue"
+          class="w-full h-full object-cover object-left"
+        />
+      </div>
+
+      <div
+        class="h-full flex flex-col justify-between md:justify-center md:relative md:z-10 md:p-4 md:max-w-xl lg:max-w-3xl lg:items-center"
+      >
+        <h1 class="title-3xl text-center leading-tight md:mb-12">
+          Tout votre univers
+          <span class="block bg-text-gradient md:text-white lg:bg-text-gradient">Multimedia</span>
+        </h1>
+
+        <div>
+          <h2
+            class="title-sm mb-6 max-w-xl mx-auto text-pretty-center leading-relaxed italic md:title-lg"
+          >
+            Films, séries, animés, mangas
+            <span class="md:block">Suivez, notez et découvrez vos prochains coups de cœur</span>
+          </h2>
+          <NuxtLink to="/recherche" class="btn-primary mx-auto block w-fit">
+            Commencer à explorer
+          </NuxtLink>
         </div>
-        <h3 class="title-lg min-h-14 mb-3">{{ feature.title }}</h3>
-        <p class="text-description grow">{{ feature.description }}</p>
       </div>
     </div>
   </section>
 
-  <section class="min-h-screen p-6 text-pretty-center md:p-12 lg:max-w-3xl lg:mx-auto">
-    <h2 class="title-3xl text-balance-center mb-12">
-      Rejoignez la communauté Fandex dès aujourd'hui !
-    </h2>
+  <section class="latest-section pb-20">
+    <h2 class="title-3xl text-balance-center">Découvrez les contenus récents</h2>
+    <Carousel :items="carouselItems" />
+  </section>
 
-    <p class="mb-12">
-      Inscrivez-vous dès maintenant pour profiter de toutes les fonctionnalités et commencer à
-      explorer notre vaste collection de contenus multimédias.
-    </p>
+  <section>
+    <div class="max-w-3xl mx-auto px-6 pb-20 lg:max-w-5xl">
+      <h2 class="title-3xl text-balance-center mb-12">Les contenus les mieux notés</h2>
 
-    <UButton class="btn-primary">Créer mon compte</UButton>
+      <UCarousel
+        v-slot="{ item: work }"
+        :items="topWorksData?.works"
+        :ui="{ item: 'basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5' }"
+        arrows
+      >
+        <WorkCard :work="work" />
+      </UCarousel>
+    </div>
+  </section>
+
+  <section class="relative">
+    <div class="ring-bg">
+      <img src="~/assets/img/ring.webp" alt="" class="w-full h-full object-cover" />
+    </div>
+
+    <div class="relative z-20 max-w-5xl mx-auto px-6 py-32">
+      <h2 class="title-3xl text-balance-center mb-12">Pourquoi choisir Fandex ?</h2>
+
+      <div
+        class="relative z-20 grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 lg:max-w-5xl lg:mx-auto"
+      >
+        <TileCard
+          v-for="feature in features"
+          :key="`feature-card-${feature.title}`"
+          :feature="feature"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="relative h-[75vh] overflow-hidden">
+    <div class="join-bg">
+      <img src="~/assets/img/glow.webp" alt="" class="w-full h-full object-cover" />
+    </div>
+
+    <div
+      class="relative z-10 flex flex-col items-center p-6 text-pretty-center md:p-12 lg:max-w-3xl lg:mx-auto"
+    >
+      <h2 class="title-3xl text-balance-center mb-12">
+        Rejoignez la communauté Fandex dès aujourd'hui !
+      </h2>
+
+      <p class="mb-12">
+        Inscrivez-vous dès maintenant pour profiter de toutes les fonctionnalités et commencer à
+        explorer notre vaste collection de contenus multimédias.
+      </p>
+
+      <NuxtLink to="/inscription" class="btn-primary">Créer mon compte</NuxtLink>
+    </div>
   </section>
 </template>
+
+<style scoped>
+section {
+  background: var(--color-background);
+}
+
+.hero-bg {
+  position: absolute;
+  z-index: 0;
+  width: 440px;
+  height: 440px;
+  top: -3rem;
+  left: -10rem;
+  animation: opacity 10s linear infinite;
+  filter: blur(3px);
+
+  @media (min-width: 768px) {
+    zoom: 1.2;
+    width: 667px;
+    height: 667px;
+    left: -16rem;
+  }
+
+  @media (min-width: 1400px) {
+    zoom: 1.8;
+  }
+}
+
+.hero-img {
+  width: 100%;
+
+  &::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    height: 50%;
+    background: linear-gradient(to top, var(--color-background) 0%, transparent 100%);
+    pointer-events: none;
+  }
+
+  @media (min-width: 768px) {
+    &::after {
+      height: 80%;
+    }
+  }
+}
+
+.join-bg {
+  position: absolute;
+  z-index: 0;
+  width: 667px;
+  height: 667px;
+  top: -0.25rem;
+  right: -15rem;
+  filter: blur(2px);
+  zoom: 1.2;
+  opacity: 0.7;
+
+  img {
+    transform: scale(-1, -1);
+  }
+}
+
+.ring-bg {
+  position: absolute;
+  z-index: 1;
+  width: 667px;
+  height: 667px;
+  left: -15.63rem;
+  top: -6rem;
+  opacity: 0.7;
+  filter: blur(1px);
+
+  @media (min-width: 768px) {
+    zoom: 1.6;
+  }
+}
+
+@keyframes opacity {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.latest-section {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    width: 80%;
+    height: 80%;
+    top: -3rem;
+    right: 0;
+    background: radial-gradient(ellipse at 80% 50%, rgba(37, 99, 235, 0.3) 0%, transparent 70%);
+    filter: blur(30px);
+  }
+}
+</style>
