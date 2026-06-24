@@ -30,11 +30,12 @@
   --color-description: rgba(255, 255, 255, 0.7);
   --color-border: #303e54;
   --color-surface-500: #101010;
-  --color-surface-700: rgba(16, 16, 26, 0.7);
-  --color-surface-800: rgba(20, 20, 35, 0.8);
-  --color-surface-900: rgba(16, 16, 26, 0.9);
+  --color-surface-700: rgba(24, 24, 24, 0.7);
+  --color-surface-800: rgba(24, 24, 24, 0.8);
+  --color-surface-900: rgba(24, 24, 24, 0.9);
   --color-shadow: rgba(0, 0, 0, 0.3);
-  --color-background: #111125;
+  --color-background: #181818;
+
   --color-text: #ffffff;
   --gradient-surface: linear-gradient(135deg, #0a0a12, #151530);
   --color-input-bg: #222232;

@@ -67,7 +67,10 @@ const handleSearch = () => {
 <template>
   <header class="fixed top-0 left-0 right-0 z-50" v-click-outside="closeMenu">
     <nav class="navbar" :class="{ scrolled: scrolledPage, 'nav-active': mobileMenuOpen }">
-      <NuxtLink to="/" class="logo">Fandex</NuxtLink>
+      <NuxtLink to="/" class="logo">
+        <UIcon name="streamline-freehand:movies-reel-rating" class="text-primary" />
+        Fandex
+      </NuxtLink>
 
       <div class="nav-actions">
         <ul class="nav-menu">
@@ -145,7 +148,7 @@ header:has(.nav-active) + main {
 
 /* Logo */
 .logo {
-  font-size: 1.5rem;
+  font-size: 1.1rem;
   font-weight: 700;
   color: var(--color-primary);
   text-decoration: none;
@@ -153,8 +156,15 @@ header:has(.nav-active) + main {
   letter-spacing: 2px;
   text-shadow: var(--neon-glow);
   position: relative;
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   transition: var(--transition-medium);
+
+  @media (min-width: 768px) {
+    font-size: 1.5rem;
+  }
 }
 
 .logo:hover {
