@@ -1,0 +1,238 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe Api::V1::ListsController do
+  describe 'authentication' do
+    describe 'GET /api/v1/lists' do
+      it 'returns unauthorized when not authenticated' do
+        get '/api/v1/lists'
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+  end
+
+  describe 'authenticated requests' do
+    include_context 'with authenticated user'
+
+    describe 'GET /api/v1/lists' do
+      before do
+        create(:list, user: user, name: 'Custom List')
+        get '/api/v1/lists'
+      end
+
+      it_behaves_like 'successful status'
+      it_behaves_like 'json content type'
+
+      it 'returns user lists including favorites' do
+        expect(json_response['lists'].length).to eq(2)
+      end
+
+      it 'includes the favorites list' do
+        slugs = json_response['lists'].pluck('slug')
+        expect(slugs).to include('favorites')
+      end
+    end
+
+    describe 'GET /api/v1/lists/:slug' do
+      let!(:list) { create(:list, user: user) }
+      let!(:work) { create(:work) }
+
+      before do
+        list.works << work
+        get "/api/v1/lists/#{list.slug}"
+      end
+
+      it_behaves_like 'successful status'
+      it_behaves_like 'json content type'
+
+      it 'returns the list with works' do
+        expect(json_response['slug']).to eq(list.slug)
+        expect(json_response['works'].length).to eq(1)
+        expect(json_response['works'].first['slug']).to eq(work.slug)
+      end
+
+      context 'when list does not exist' do
+        before { get '/api/v1/lists/non-existent' }
+
+        it_behaves_like 'not_found status'
+      end
+
+      context 'when list belongs to another user' do
+        let(:other_user) { create(:user) }
+        let(:other_list) { create(:list, user: other_user) }
+
+        before { get "/api/v1/lists/#{other_list.slug}" }
+
+        it_behaves_like 'not_found status'
+      end
+    end
+
+    describe 'POST /api/v1/lists' do
+      context 'with valid params' do
+        before do
+          post '/api/v1/lists', params: { name: 'New List', is_public: true }
+        end
+
+        it_behaves_like 'created status'
+
+        it 'creates a new list' do
+          expect(user.lists.custom.count).to eq(1)
+        end
+
+        it 'returns the created list' do
+          expect(json_response['name']).to eq('New List')
+          expect(json_response['is_public']).to be true
+        end
+      end
+
+      context 'with invalid params' do
+        before do
+          post '/api/v1/lists', params: { name: '' }
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'returns errors' do
+          expect(json_response['errors']).to include("Name can't be blank")
+        end
+      end
+
+      context 'when trying to create a list with favorites slug' do
+        before do
+          post '/api/v1/lists', params: { name: 'Favoris' }
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'returns an error' do
+          expect(json_response['errors']).to include('Slug is reserved for the default favorites list')
+        end
+      end
+    end
+
+    describe 'PATCH /api/v1/lists/:slug' do
+      let!(:list) { create(:list, user: user, name: 'Old Name') }
+
+      context 'with valid params' do
+        before do
+          patch "/api/v1/lists/#{list.slug}", params: { name: 'New Name' }
+        end
+
+        it_behaves_like 'successful status'
+
+        it 'updates the list' do
+          expect(list.reload.name).to eq('New Name')
+        end
+      end
+
+      context 'when updating favorites list' do
+        before do
+          patch '/api/v1/lists/favorites', params: { name: 'New Favorites' }
+        end
+
+        it_behaves_like 'forbidden status'
+
+        it 'returns an error' do
+          expect(json_response['errors']).to include('Cannot modify the favorites list name or slug')
+        end
+      end
+    end
+
+    describe 'DELETE /api/v1/lists/:slug' do
+      context 'with a custom list' do
+        let!(:list) { create(:list, user: user) }
+
+        before { delete "/api/v1/lists/#{list.slug}" }
+
+        it_behaves_like 'no_content status'
+
+        it 'deletes the list' do
+          expect(List.find_by(id: list.id)).to be_nil
+        end
+      end
+
+      context 'when deleting favorites list' do
+        before { delete '/api/v1/lists/favorites' }
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'returns an error' do
+          expect(json_response['errors']).to include('Cannot delete the favorites list')
+        end
+
+        it 'does not delete the list' do
+          expect(user.favorites_list).to be_present
+        end
+      end
+    end
+
+    describe 'POST /api/v1/lists/:slug/works' do
+      let!(:list) { create(:list, user: user) }
+      let!(:work) { create(:work) }
+
+      context 'when adding a work to a list' do
+        before do
+          post "/api/v1/lists/#{list.slug}/works", params: { work_slug: work.slug }
+        end
+
+        it_behaves_like 'created status'
+
+        it 'adds the work to the list' do
+          expect(list.works).to include(work)
+        end
+
+        it 'returns the list with works' do
+          expect(json_response['works'].length).to eq(1)
+        end
+      end
+
+      context 'when work is already in the list' do
+        before do
+          list.works << work
+          post "/api/v1/lists/#{list.slug}/works", params: { work_slug: work.slug }
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'returns an error' do
+          expect(json_response['errors']).to include('Work is already in this list')
+        end
+      end
+
+      context 'when work does not exist' do
+        before do
+          post "/api/v1/lists/#{list.slug}/works", params: { work_slug: 'non-existent' }
+        end
+
+        it_behaves_like 'not_found status'
+      end
+    end
+
+    describe 'DELETE /api/v1/lists/:slug/works/:work_slug' do
+      let!(:list) { create(:list, user: user) }
+      let!(:work) { create(:work) }
+
+      context 'when removing a work from a list' do
+        before do
+          list.works << work
+          delete "/api/v1/lists/#{list.slug}/works/#{work.slug}"
+        end
+
+        it_behaves_like 'no_content status'
+
+        it 'removes the work from the list' do
+          expect(list.reload.works).not_to include(work)
+        end
+      end
+
+      context 'when work is not in the list' do
+        before do
+          delete "/api/v1/lists/#{list.slug}/works/#{work.slug}"
+        end
+
+        it_behaves_like 'not_found status'
+      end
+    end
+  end
+end

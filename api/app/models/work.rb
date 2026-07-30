@@ -7,6 +7,8 @@ class Work < ApplicationRecord
   has_many :seasons, dependent: :destroy
   has_many :work_genres, dependent: :destroy
   has_many :genres, through: :work_genres
+  has_many :list_works, dependent: :destroy
+  has_many :lists, through: :list_works
 
   enum :work_type, {
     movie: 'movie',

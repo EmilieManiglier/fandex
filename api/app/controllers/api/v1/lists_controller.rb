@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+module Api
+  module V1
+    # ListsController handles CRUD operations for user lists
+    class ListsController < ApiController
+      before_action :require_authentication
+      before_action :set_list, only: [:show, :update, :destroy, :add_work, :remove_work]
+
+      # GET /api/v1/lists
+      def index
+        lists = current_user.lists.includes(:works)
+
+        render json: {
+          lists: ListSerializer.render_as_json(lists)
+        }, status: :ok
+      end
+
+      # GET /api/v1/lists/:slug
+      def show
+        render json: ListSerializer.render(@list, view: :show), status: :ok
+      end
+
+      # POST /api/v1/lists
+      def create
+        list = current_user.lists.build(list_params)
+
+        if list.save
+          render json: ListSerializer.render(list), status: :created
+        else
+          render json: { errors: list.errors.full_messages }, status: :unprocessable_entity
+        end
+      end
+
+      # PATCH/PUT /api/v1/lists/:slug
+      def update
+        if @list.favorites?
+          return render json: { errors: ['Cannot modify the favorites list name or slug'] }, status: :forbidden
+        end
+
+        if @list.update(list_params)
+          render json: ListSerializer.render(@list), status: :ok
+        else
+          render json: { errors: @list.errors.full_messages }, status: :unprocessable_entity
+        end
+      end
+
+      # DELETE /api/v1/lists/:slug
+      def destroy
+        if @list.destroy
+          head :no_content
+        else
+          render json: { errors: @list.errors.full_messages }, status: :unprocessable_entity
+        end
+      end
+
+      # POST /api/v1/lists/:slug/works
+      def add_work
+        work = Work.find_by!(slug: params[:work_slug])
+        list_work = @list.list_works.build(work: work)
+
+        if list_work.save
+          render json: ListSerializer.render(@list, view: :show), status: :created
+        else
+          render json: { errors: list_work.errors.full_messages }, status: :unprocessable_entity
+        end
+      end
+
+      # DELETE /api/v1/lists/:slug/works/:work_slug
+      def remove_work
+        work = Work.find_by!(slug: params[:work_slug])
+        list_work = @list.list_works.find_by!(work: work)
+
+        list_work.destroy
+        head :no_content
+      end
+
+      private
+
+      def require_authentication
+        render401 unless current_user
+      end
+
+      def set_list
+        @list = current_user.lists.find_by!(slug: params[:slug])
+      end
+
+      def list_params
+        params.permit(:name, :is_public)
+      end
+    end
+  end
+end

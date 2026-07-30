@@ -18,6 +18,29 @@ const workStatus = computed(() => {
 
 const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
 
+const { fetchFavorites, isInFavorites, toggleFavorite, isAuthenticated } = useFavorites();
+
+const isFavorite = ref(false);
+const isFavoriteLoading = ref(false);
+
+// Fetch user favorites only on client side to avoid hydration mismatch
+onMounted(async () => {
+  if (isAuthenticated.value && work.value) {
+    await fetchFavorites();
+    isFavorite.value = isInFavorites(work.value.slug);
+  }
+});
+
+// Watch for authentication changes after mount
+watch(isAuthenticated, async (authenticated) => {
+  if (authenticated && work.value) {
+    await fetchFavorites();
+    isFavorite.value = isInFavorites(work.value.slug);
+  } else {
+    isFavorite.value = false;
+  }
+});
+
 const backLink = computed(() => {
   switch (props.workType) {
     case workTypes.MOVIE:
@@ -32,6 +55,25 @@ const backLink = computed(() => {
       return '/recherche';
   }
 });
+
+async function handleFavoriteClick() {
+  if (!isAuthenticated.value || !work.value) {
+    return;
+  }
+
+  isFavoriteLoading.value = true;
+  const success = await toggleFavorite(work.value.slug);
+  if (success) {
+    isFavorite.value = !isFavorite.value;
+  }
+  isFavoriteLoading.value = false;
+}
+
+const favoriteIcon = computed(() =>
+  isFavorite.value
+    ? 'material-symbols-light:heart-check'
+    : 'material-symbols-light:heart-plus-outline-rounded'
+);
 
 useSeoMeta({
   title: work.value ? `${work.value.title} - Fandex` : 'Fandex',
@@ -78,6 +120,7 @@ useSeoMeta({
               class="w-full h-full object-cover"
             />
           </div>
+
           <div class="mt-4 flex flex-col gap-4">
             <UButton
               icon="material-symbols:add-2-rounded"
@@ -92,7 +135,28 @@ useSeoMeta({
         </div>
 
         <div class="flex-1">
-          <h1 class="text-3xl md:text-4xl font-bold mb-1">{{ work.title }}</h1>
+          <div class="flex flex-wrap gap-5 items-center mb-1">
+            <h1 class="text-3xl md:text-4xl font-bold">{{ work.title }}</h1>
+
+            <button
+              v-if="isAuthenticated"
+              type="button"
+              class="bg-white rounded-full shrink-0 w-8 h-8 flex-center-center group"
+              :disabled="isFavoriteLoading"
+              @click="handleFavoriteClick"
+            >
+              <UIcon
+                v-if="isFavoriteLoading"
+                name="svg-spinners:ring-resize"
+                class="w-5 h-5 text-secondary transition-transform group-hover:scale-110"
+              />
+              <UIcon
+                v-else
+                :name="favoriteIcon"
+                class="w-6 h-6 text-secondary transition-transform group-hover:scale-110"
+              />
+            </button>
+          </div>
 
           <p class="text-(--color-description)/80 text-xs flex items-center flex-wrap gap-1 mb-4">
             <NuxtTime
@@ -159,7 +223,11 @@ useSeoMeta({
             </div>
 
             <div>
-              <NuxtRating read-only :rating-value="work.global_rating ?? 0" :rating-size="20" />
+              <NuxtRating
+                read-only
+                :rating-value="Number(work.global_rating) ?? 0"
+                :rating-size="20"
+              />
               <p class="text-xs mt-1">Note moyenne Fandex</p>
             </div>
           </div>

@@ -1,22 +1,50 @@
 # frozen_string_literal: true
 
-# The List model represents a user's list of seasons.
+# The List model represents a user's list of seasons and works.
 # It belongs to a user and has many seasons through user season entries.
+# It also has many works through list_works.
 # A list is uniquely identified by its slug within a user.
+# The "Favorites" list is a special auto-list that cannot be deleted.
 class List < ApplicationRecord
+  FAVORITES_SLUG = 'favorites'
+
   belongs_to :user
 
   has_many :user_season_entries, dependent: :destroy
   has_many :seasons, through: :user_season_entries
+  has_many :list_works, dependent: :destroy
+  has_many :works, through: :list_works
 
   validates :name, :slug, presence: true
   validates :slug, uniqueness: { scope: :user_id }
+  validate :cannot_have_favorites_slug, on: :create, unless: :is_auto_list?
 
   before_validation :generate_slug, if: -> { slug.blank? }
+  before_destroy :prevent_favorites_deletion
+
+  scope :favorites, -> { find_by(slug: FAVORITES_SLUG, is_auto_list: true) }
+  scope :custom, -> { where(is_auto_list: false) }
+
+  def favorites?
+    slug == FAVORITES_SLUG && is_auto_list?
+  end
 
   private
 
   def generate_slug
     self.slug = name.parameterize
+  end
+
+  def cannot_have_favorites_slug
+    return unless slug == FAVORITES_SLUG
+
+    errors.add(:slug, 'is reserved for the default favorites list')
+  end
+
+  def prevent_favorites_deletion
+    return unless favorites?
+
+    errors.add(:base, 'Cannot delete the favorites list')
+    throw(:abort)
   end
 end
