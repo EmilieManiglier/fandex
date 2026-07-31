@@ -3,6 +3,9 @@
 # User Serializer
 class UserSerializer < ApplicationSerializer
   fields :admin,
-         :email,
-         :username
+        :avatar,
+        :email,
+        :firstname,
+        :lastname,
+        :username
 end

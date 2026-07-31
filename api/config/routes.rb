@@ -51,6 +51,13 @@ Rails.application.routes.draw do
       resources :terms, only: [:index]
       resources :user_terms, only: [:create]
 
+      resources :lists, param: :slug, only: [:index, :show, :create, :update, :destroy] do
+        member do
+          post 'works', to: 'lists#add_work'
+          delete 'works/:work_slug', to: 'lists#remove_work'
+        end
+      end
+
       if App::RunIn::DEVELOPMENT || App::RunIn::TEST || App::RunIn::JENKINS
         namespace :test do
           post 'factories', to: 'factories#create'

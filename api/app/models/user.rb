@@ -18,6 +18,12 @@ class User < ApplicationRecord
                        uniqueness: true,
                        length: { minimum: 3, maximum: 30 }
 
+  after_create :create_favorites_list
+
+  def favorites_list
+    lists.find_by(slug: List::FAVORITES_SLUG, is_auto_list: true)
+  end
+
   def to_json(_arg = nil)
     # Tell Devise to use our custom user serializer
     UserSerializer.render(self)
@@ -29,5 +35,16 @@ class User < ApplicationRecord
 
   def self.ransackable_attributes(_auth_object = nil)
     ['email', 'username', 'current_sign_in_at', 'created_at']
+  end
+
+  private
+
+  def create_favorites_list
+    lists.create!(
+      name: 'Favoris',
+      slug: List::FAVORITES_SLUG,
+      is_auto_list: true,
+      is_public: false
+    )
   end
 end
