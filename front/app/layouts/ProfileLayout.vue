@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ROUTES } from '~/constants/routeNames';
+
 useSeoMeta({
   title: 'Fandex - Profil',
   ogTitle: 'Fandex - Profil',
@@ -39,9 +41,9 @@ const profileTabs = computed(() => [
 
 const activeTab = computed(() => {
   switch (route.path) {
-    case '/profil/mes-favoris':
+    case ROUTES.profileFavorites:
       return PROFILE_TABS.favorites;
-    case '/profil/mes-listes':
+    case ROUTES.profileLists:
       return PROFILE_TABS.lists;
     default:
       return PROFILE_TABS.info;
@@ -51,13 +53,13 @@ const activeTab = computed(() => {
 const navigateToTab = (tabValue: string) => {
   switch (tabValue) {
     case PROFILE_TABS.favorites:
-      router.push('/profil/mes-favoris');
+      router.push(ROUTES.profileFavorites);
       break;
     case PROFILE_TABS.lists:
-      router.push('/profil/mes-listes');
+      router.push(ROUTES.profileLists);
       break;
     default:
-      router.push('/profil');
+      router.push(ROUTES.profileInfo);
       break;
   }
 };

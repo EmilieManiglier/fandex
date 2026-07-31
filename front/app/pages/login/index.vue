@@ -4,8 +4,7 @@ import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
 import type { User } from '~/types/user';
 import { useAuthStore } from '~/stores/auth';
-
-const authStore = useAuthStore();
+import { ROUTES } from '~/constants/routeNames';
 
 useSeoMeta({
   title: 'Fandex - Connexion',
@@ -15,6 +14,10 @@ useSeoMeta({
   ogDescription:
     'Connectez-vous à Fandex pour retrouver vos listes, suivre vos oeuvres préférées et partager vos avis.'
 });
+
+definePageMeta({ path: ROUTES.login });
+
+const authStore = useAuthStore();
 
 const schema = object({
   email: string().email('Email invalide').required('Ce champ est requis'),

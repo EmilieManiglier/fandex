@@ -1,19 +1,19 @@
 <script lang="ts" setup>
+import { ROUTES } from '~/constants/routeNames';
 import { workTypes, type FranchiseWork, type Work } from '~/types/work';
-import { getCountryName } from '~/utils/languageMapper';
 
 const props = defineProps<{ work: Work | FranchiseWork; posterClass?: string }>();
 
 const workShowLink = computed(() => {
   switch (props.work.work_type) {
     case workTypes.MOVIE:
-      return `/films/${props.work.slug}`;
+      return `${ROUTES.movies}/${props.work.slug}`;
     case workTypes.SERIE:
-      return `/series/${props.work.slug}`;
+      return `${ROUTES.series}/${props.work.slug}`;
     case workTypes.ANIME:
-      return `/animes/${props.work.slug}`;
+      return `${ROUTES.animes}/${props.work.slug}`;
     case workTypes.MANGA:
-      return `/mangas/${props.work.slug}`;
+      return `${ROUTES.mangas}/${props.work.slug}`;
     default:
       return '#';
   }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui';
+import { ROUTES } from '~/constants/routeNames';
 
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
@@ -8,7 +9,7 @@ const items = computed<DropdownMenuItem[]>(() => [
   {
     label: 'Profil',
     icon: 'material-symbols-light:account-box',
-    onSelect: () => navigateTo('/profil')
+    onSelect: () => navigateTo(ROUTES.profileInfo)
   },
   ...((currentUser.value?.admin && [
     {
@@ -34,7 +35,7 @@ async function logoutUser() {
 
   if (!error.value) {
     authStore.setCurrentUser(null);
-    await navigateTo('/connexion');
+    await navigateTo(ROUTES.login);
   }
 }
 </script>

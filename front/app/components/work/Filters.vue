@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { Genre } from '~/types/work';
-import { countryMap } from '~/utils/languageMapper';
 
 const config = useRuntimeConfig();
 const route = useRoute();

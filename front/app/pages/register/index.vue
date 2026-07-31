@@ -3,6 +3,7 @@ import { object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
+import { ROUTES } from '~/constants/routeNames';
 
 const toast = useToast();
 
@@ -14,6 +15,8 @@ useSeoMeta({
   ogDescription:
     'Rejoignez Fandex pour suivre vos oeuvres préférées, noter et partager vos avis avec la communauté.'
 });
+
+definePageMeta({ path: ROUTES.register });
 
 const usernameError = ref<string | null>(null);
 const checkingUsername = ref(false);
