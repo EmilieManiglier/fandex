@@ -4,6 +4,7 @@ import { workTypeLabels, workTypes, type Work, type WorkType } from '~/types/wor
 const props = defineProps<{ workType: WorkType }>();
 
 const route = useRoute();
+const toast = useToast();
 
 const slug = computed(() => route.params.slug as string);
 const workStatus = computed(() => {
@@ -65,6 +66,13 @@ async function handleFavoriteClick() {
   const success = await toggleFavorite(work.value.slug);
   if (success) {
     isFavorite.value = !isFavorite.value;
+
+    toast.add({
+      title: 'Favoris mis à jour',
+      description: `${work.value.title} a été ${isFavorite.value ? 'ajouté à' : 'retiré de'} vos favoris.`,
+      icon: isFavorite.value ? 'material-symbols-light:favorite-rounded' : 'i-lucide-heart',
+      color: 'success'
+    });
   }
   isFavoriteLoading.value = false;
 }
@@ -136,8 +144,6 @@ useSeoMeta({
 
         <div class="flex-1">
           <div class="flex flex-wrap gap-5 items-center mb-1">
-            <h1 class="text-3xl md:text-4xl font-bold">{{ work.title }}</h1>
-
             <button
               v-if="isAuthenticated"
               type="button"
@@ -156,6 +162,8 @@ useSeoMeta({
                 class="w-6 h-6 text-secondary transition-transform group-hover:scale-110"
               />
             </button>
+
+            <h1 class="text-3xl md:text-4xl font-bold">{{ work.title }}</h1>
           </div>
 
           <p class="text-(--color-description)/80 text-xs flex items-center flex-wrap gap-1 mb-4">
@@ -179,7 +187,7 @@ useSeoMeta({
               {{ genre.name }}
             </UBadge>
           </div>
-          <p class="text-(--color-description)/80 leading-relaxed max-w-3xl mb-8">
+          <p class="text-(--color-description) leading-relaxed max-w-3xl mb-8">
             {{ work.synopsis || 'Aucun synopsis disponible pour ce contenu.' }}
           </p>
 
@@ -297,6 +305,11 @@ useSeoMeta({
 .hero-bg {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, hsla(0, 0%, 100%, 0.1) 0%, var(--color-background) 100%);
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--color-gradient-500) 50%, transparent) 70%,
+    var(--color-gradient-600) 100%
+  );
 }
 </style>

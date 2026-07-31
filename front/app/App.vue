@@ -1,9 +1,16 @@
+<script setup lang="ts">
+// Global toaster configuration
+const toaster = { expand: false };
+</script>
+
 <template>
-  <UApp>
+  <UApp :toaster="toaster">
     <Header />
 
     <main class="min-h-screen pt-18">
-      <NuxtPage />
+      <NuxtLayout>
+        <NuxtPage />
+      </NuxtLayout>
     </main>
   </UApp>
 </template>

@@ -4,6 +4,11 @@ import type { User } from '~/types/user';
 export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref<User | null>(null);
 
+  const userFullname = computed(() => {
+    if (!currentUser.value) return '';
+    return `${currentUser.value.firstname} ${currentUser.value.lastname}`;
+  });
+
   async function getCurrentUser() {
     const { data } = await useApiFetch<User | null>('/users/me');
 
@@ -21,6 +26,7 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     currentUser,
     setCurrentUser,
-    getCurrentUser
+    getCurrentUser,
+    userFullname
   };
 });

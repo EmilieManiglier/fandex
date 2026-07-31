@@ -7,7 +7,8 @@ const { currentUser } = storeToRefs(authStore);
 const items = computed<DropdownMenuItem[]>(() => [
   {
     label: 'Profil',
-    icon: 'material-symbols-light:account-box'
+    icon: 'material-symbols-light:account-box',
+    onSelect: () => navigateTo('/profil')
   },
   ...((currentUser.value?.admin && [
     {

@@ -35,6 +35,8 @@
   --color-surface-900: rgba(24, 24, 24, 0.9);
   --color-shadow: rgba(0, 0, 0, 0.3);
   --color-background: #181818;
+  --color-gradient-500: rgb(10, 10, 18);
+  --color-gradient-600: #151530;
 
   --color-text: #ffffff;
   --gradient-surface: linear-gradient(135deg, #0a0a12, #151530);
