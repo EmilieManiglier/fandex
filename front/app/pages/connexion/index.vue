@@ -53,18 +53,18 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
 <template>
   <section class="p-4">
     <div
-      class="max-w-md mx-auto my-12 bg-(--color-description)/10 rounded-xl p-6 gap-4 flex flex-col items-center border border-(--color-border) shadow-card"
+      class="shadow-card mx-auto my-12 flex max-w-md flex-col items-center gap-4 rounded-xl border border-(--color-border) bg-(--color-description)/10 p-6"
     >
-      <h1 class="uppercase text-primary font-bold text-4xl">Fandex</h1>
-      <h2 class="text-sm mb-4">Connectez-vous pour retrouver vos listes</h2>
+      <h1 class="text-primary text-4xl font-bold uppercase">Fandex</h1>
+      <h2 class="mb-4 text-sm">Connectez-vous pour retrouver vos listes</h2>
 
       <UForm
         :schema="schema"
         :state="loginForm"
-        class="flex flex-col gap-8 w-full"
+        class="flex w-full flex-col gap-8"
         @submit="handleSubmit"
       >
-        <span v-if="loginError" class="text-error text-sm text-pretty-center">{{
+        <span v-if="loginError" class="text-error text-pretty-center text-sm">{{
           loginError
         }}</span>
 
@@ -101,14 +101,14 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
           </UInput>
         </UFormField>
 
-        <UButton type="submit" class="btn-primary w-fit mx-auto"> Se connecter </UButton>
+        <UButton type="submit" class="btn-primary mx-auto w-fit"> Se connecter </UButton>
       </UForm>
 
-      <div class="bg-(--color-description)/50 h-px w-full my-8" />
+      <div class="my-8 h-px w-full bg-(--color-description)/50" />
 
       <div class="flex items-center gap-2">
         <p class="text-sm">Pas encore de compte ?</p>
-        <NuxtLink to="/inscription" class="text-primary font-medium text-sm">S'inscrire</NuxtLink>
+        <NuxtLink to="/inscription" class="text-primary text-sm font-medium">S'inscrire</NuxtLink>
       </div>
     </div>
   </section>

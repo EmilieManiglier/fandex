@@ -96,7 +96,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
 </script>
 
 <template>
-  <section class="p-6 max-w-5xl mx-auto xs:px-12 lg:py-12 xl:px-0">
+  <section class="xs:px-12 mx-auto max-w-5xl p-6 lg:py-12 xl:px-0">
     <h1 class="title-xl">{{ pageContent.title }}</h1>
     <h2 class="title-md font-normal text-(--color-description)/80">
       {{ pageContent.subTitle }}
@@ -126,17 +126,17 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
 
     <p
       v-if="worksData && worksData.works.length === 0"
-      class="text-pretty-center text-(--color-description) mt-12"
+      class="text-pretty-center mt-12 text-(--color-description)"
     >
       Aucun résultat trouvé, essayez d'ajuster vos filtres ou votre recherche.
     </p>
 
     <div
       v-else-if="worksData"
-      class="grid grid-cols-2 sm:gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 my-12"
+      class="my-12 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5"
     >
       <p
-        class="col-span-2 sm:col-span-3 md:col-span-4 lg:col-span-5 text-sm text-(--color-description)"
+        class="col-span-2 text-sm text-(--color-description) sm:col-span-3 md:col-span-4 lg:col-span-5"
       >
         {{ worksData.meta?.count ? worksData.meta.count : 'Aucun' }}
         résultat{{ worksData.meta?.count > 1 ? 's' : '' }}

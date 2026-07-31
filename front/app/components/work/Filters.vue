@@ -110,7 +110,7 @@ const resetFilters = () => {
 
 <template>
   <div class="my-6">
-    <div class="flex items-center gap-4 mb-4">
+    <div class="mb-4 flex items-center gap-4">
       <div class="flex items-center gap-1">
         <UIcon name="carbon:global-filters" />
         <span class="text-sm">Filtres</span>
@@ -127,14 +127,14 @@ const resetFilters = () => {
       </UButton>
     </div>
 
-    <div class="flex items-center gap-4 flex-wrap">
+    <div class="flex flex-wrap items-center gap-4">
       <USelectMenu
         v-model="selectedGenres"
         :items="genres"
         :loading="status === 'pending'"
         selected-icon="material-symbols:check-small"
         clear-icon="i-lucide-circle-x"
-        class="rounded-full w-44"
+        class="w-44 rounded-full"
         :class="{ 'with-selection': selectedGenres.length > 0 }"
         placeholder="Genres"
         :search-input="{
@@ -150,7 +150,7 @@ const resetFilters = () => {
         :filter-fields="['label', 'value']"
         selected-icon="material-symbols:check-small"
         clear-icon="i-lucide-circle-x"
-        class="rounded-full w-44"
+        class="w-44 rounded-full"
         :class="{ 'with-selection': selectedCountries.length > 0 }"
         placeholder="Pays d'origine"
         :search-input="{
@@ -165,7 +165,7 @@ const resetFilters = () => {
         :items="statusOptions"
         placeholder="Statut"
         clear
-        class="rounded-full w-32"
+        class="w-32 rounded-full"
         :class="{ 'with-selection': selectedStatus }"
       >
         <template #trailing>
@@ -187,7 +187,7 @@ const resetFilters = () => {
         :items="ratingOrderOptions"
         placeholder="Note"
         clear
-        class="rounded-full w-32"
+        class="w-32 rounded-full"
         :class="{ 'with-selection': selectedRatingOrder }"
       >
         <template #trailing>

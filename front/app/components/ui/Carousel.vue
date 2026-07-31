@@ -86,7 +86,7 @@ onUnmounted(() => {
     >
       <div class="carousel-box">
         <div class="title">
-          <NuxtTime :datetime="item.releaseDate" year="numeric" class="text-xs block" />
+          <NuxtTime :datetime="item.releaseDate" year="numeric" class="block text-xs" />
           {{ item.title }}
         </div>
         <div class="num">{{ String(index + 1).padStart(2, '0') }}</div>
