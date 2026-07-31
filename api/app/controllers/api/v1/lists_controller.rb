@@ -9,7 +9,7 @@ module Api
 
       # GET /api/v1/lists
       def index
-        lists = current_user.lists.includes(:list_works)
+        lists = current_user.lists.where.not(slug: List::FAVORITES_SLUG).includes(:list_works)
 
         render json: {
           lists: ListSerializer.render_as_json(lists)
@@ -86,7 +86,7 @@ module Api
       end
 
       def list_params
-        params.permit(:name, :is_public)
+        params.permit(:name, :description, :is_public)
       end
     end
   end

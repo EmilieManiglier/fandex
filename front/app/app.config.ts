@@ -10,6 +10,25 @@ export default defineAppConfig({
         fallback: 'app-avatar'
       }
     },
+    button: {
+      slots: {
+        base: 'rounded-full w-fit'
+      },
+      compoundVariants: [
+        {
+          color: 'primary',
+          variant: 'solid',
+          class:
+            'px-4 py-2 h-fit gap-2 bg-primary text-white hover:bg-primary-dark focus-visible:ring-2 focus-visible:ring-primary-light'
+        },
+        {
+          color: 'primary',
+          variant: 'outline',
+          class:
+            'px-4 py-2 h-fit gap-2 border border-primary bg-[var(--color-background)] text-primary hover:bg-[var(--color-background)/20] focus-visible:ring-2 focus-visible:ring-primary-light'
+        }
+      ]
+    },
     dropdownMenu: {
       slots: {
         content: 'dropdown-menu-content',

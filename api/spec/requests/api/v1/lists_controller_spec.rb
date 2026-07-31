@@ -24,13 +24,13 @@ RSpec.describe Api::V1::ListsController do
       it_behaves_like 'successful status'
       it_behaves_like 'json content type'
 
-      it 'returns user lists including favorites' do
-        expect(json_response['lists'].length).to eq(2)
+      it 'returns user lists excluding favorites' do
+        expect(json_response['lists'].length).to eq(1)
       end
 
-      it 'includes the favorites list' do
+      it 'does not include the favorites list' do
         slugs = json_response['lists'].pluck('slug')
-        expect(slugs).to include('favorites')
+        expect(slugs).not_to include('favorites')
       end
     end
 

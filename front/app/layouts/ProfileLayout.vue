@@ -87,7 +87,7 @@ const navigateToTab = (tabValue: string) => {
         ]"
         @click="navigateToTab(tab.value)"
       >
-        <UIcon :name="tab.icon" class="h-5 w-5" />
+        <UIcon :name="tab.icon" class="h-5 w-5 hidden md:block" />
         {{ tab.label }}
         <div
           :class="[
