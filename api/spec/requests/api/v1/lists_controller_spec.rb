@@ -94,13 +94,13 @@ RSpec.describe Api::V1::ListsController do
         it_behaves_like 'unprocessable_entity status'
 
         it 'returns errors' do
-          expect(json_response['errors']).to include("Name can't be blank")
+          expect(json_response['errors']).to include("Name doit être rempli(e)")
         end
       end
 
       context 'when trying to create a list with favorites slug' do
         before do
-          post '/api/v1/lists', params: { name: 'Favoris' }
+          post '/api/v1/lists', params: { name: 'Favorites' }
         end
 
         it_behaves_like 'unprocessable_entity status'

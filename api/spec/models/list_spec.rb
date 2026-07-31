@@ -45,8 +45,8 @@ RSpec.describe List do
 
     it 'allows creating a list with favorites slug when is_auto_list is true' do
       user = create(:user)
-      # Delete the auto-created favorites list first
-      user.favorites_list&.destroy
+      # Use delete to bypass the before_destroy callback that prevents favorites deletion
+      user.favorites_list&.delete
       list = build(:list, :favorites, user: user)
       expect(list).to be_valid
     end

@@ -32,7 +32,7 @@ class List < ApplicationRecord
   private
 
   def generate_slug
-    self.slug = name.parameterize
+    self.slug = name&.parameterize
   end
 
   def cannot_have_favorites_slug
