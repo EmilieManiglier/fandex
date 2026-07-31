@@ -10,7 +10,7 @@ class ListSerializer < ApplicationSerializer
          :is_auto_list
 
   field :works_count do |list|
-    list.works.count
+    list.list_works.count
   end
 
   view :show do

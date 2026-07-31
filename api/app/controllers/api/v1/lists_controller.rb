@@ -9,7 +9,7 @@ module Api
 
       # GET /api/v1/lists
       def index
-        lists = current_user.lists.includes(:works)
+        lists = current_user.lists.includes(:list_works)
 
         render json: {
           lists: ListSerializer.render_as_json(lists)

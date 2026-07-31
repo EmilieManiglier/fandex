@@ -58,14 +58,13 @@ const backLink = computed(() => {
 });
 
 async function handleFavoriteClick() {
-  if (!isAuthenticated.value || !work.value) {
-    return;
-  }
+  if (!isAuthenticated.value || !work.value) return;
 
   isFavoriteLoading.value = true;
+
   const success = await toggleFavorite(work.value.slug);
   if (success) {
-    isFavorite.value = !isFavorite.value;
+    isFavorite.value = isInFavorites(work.value.slug);
 
     toast.add({
       title: 'Favoris mis à jour',
@@ -161,6 +160,9 @@ useSeoMeta({
                 :name="favoriteIcon"
                 class="w-6 h-6 text-secondary transition-transform group-hover:scale-110"
               />
+              <span class="sr-only">
+                {{ isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
+              </span>
             </button>
 
             <h1 class="text-3xl md:text-4xl font-bold">{{ work.title }}</h1>
@@ -233,7 +235,7 @@ useSeoMeta({
             <div>
               <NuxtRating
                 read-only
-                :rating-value="Number(work.global_rating) ?? 0"
+                :rating-value="Number(work.global_rating ?? 0)"
                 :rating-size="20"
               />
               <p class="text-xs mt-1">Note moyenne Fandex</p>

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Create default favorite list for every users
+# Create default favorite list for every user
 User.find_each do |user|
   user.lists.find_or_create_by!(slug: 'favorites') do |list|
     list.name = 'Favoris'

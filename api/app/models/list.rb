@@ -22,7 +22,7 @@ class List < ApplicationRecord
   before_validation :generate_slug, if: -> { slug.blank? }
   before_destroy :prevent_favorites_deletion
 
-  scope :favorites, -> { find_by(slug: FAVORITES_SLUG, is_auto_list: true) }
+  scope :favorites, -> { where(slug: FAVORITES_SLUG, is_auto_list: true) }
   scope :custom, -> { where(is_auto_list: false) }
 
   def favorites?
