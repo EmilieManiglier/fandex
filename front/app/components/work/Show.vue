@@ -89,8 +89,8 @@ useSeoMeta({
 </script>
 
 <template>
-  <div v-if="!work" class="p-4 min-h-dvh text-lg space-y-4 flex-center-center flex-col">
-    <div class="bg-(--color-description)/10 rounded-full w-20 h-20 flex-center-center">
+  <div v-if="!work" class="flex-center-center min-h-dvh flex-col space-y-4 p-4 text-lg">
+    <div class="flex-center-center h-20 w-20 rounded-full bg-(--color-description)/10">
       <UIcon
         name="streamline-freehand:server-error-404-not-found"
         class="size-10 text-(--color-description)"
@@ -100,7 +100,7 @@ useSeoMeta({
 
     <UButton
       :to="backLink"
-      class="rounded-full py-3.5 px-8"
+      class="rounded-full px-8 py-3.5"
       variant="outline"
       icon="material-symbols:arrow-left-alt-rounded"
     >
@@ -110,76 +110,76 @@ useSeoMeta({
 
   <div v-if="work" class="min-h-screen">
     <div class="relative h-[50vh] min-h-100 overflow-hidden">
-      <NuxtImg v-if="work.banner" :src="work.banner" alt="" class="w-full h-full object-cover" />
+      <NuxtImg v-if="work.banner" :src="work.banner" alt="" class="h-full w-full object-cover" />
       <div class="hero-bg" />
     </div>
 
-    <div class="mx-auto px-4 -mt-48 relative z-10">
-      <div class="flex flex-col md:flex-row gap-8">
+    <div class="relative z-10 mx-auto -mt-48 px-4">
+      <div class="flex flex-col gap-8 md:flex-row">
         <div class="shrink-0">
           <div
-            class="w-48 md:w-56 aspect-2/3 rounded-lg overflow-hidden shadow-2xl shadow-primary/10 border-2 border-(--color-surface-700)"
+            class="shadow-primary/10 aspect-2/3 w-48 overflow-hidden rounded-lg border-2 border-(--color-surface-700) shadow-2xl md:w-56"
           >
             <NuxtImg
               v-if="work.poster"
               :src="work.poster"
               :alt="work.title"
-              class="w-full h-full object-cover"
+              class="h-full w-full object-cover"
             />
           </div>
 
           <div class="mt-4 flex flex-col gap-4">
             <UButton
               icon="material-symbols:add-2-rounded"
-              class="btn-primary flex justify-center items-center"
+              class="btn-primary flex items-center justify-center"
             >
               Ajouter à ma liste
             </UButton>
-            <UButton class="rounded-full py-3.5 px-8 justify-center" variant="outline">
+            <UButton class="justify-center rounded-full px-8 py-3.5" variant="outline">
               Choisir un statut
             </UButton>
           </div>
         </div>
 
         <div class="flex-1">
-          <div class="flex flex-wrap gap-5 items-center mb-1">
+          <div class="mb-1 flex flex-wrap items-center gap-5">
             <button
               v-if="isAuthenticated"
               type="button"
-              class="bg-white rounded-full shrink-0 w-8 h-8 flex-center-center group"
+              class="flex-center-center group h-8 w-8 shrink-0 rounded-full bg-white"
               :disabled="isFavoriteLoading"
               @click="handleFavoriteClick"
             >
               <UIcon
                 v-if="isFavoriteLoading"
                 name="svg-spinners:ring-resize"
-                class="w-5 h-5 text-secondary transition-transform group-hover:scale-110"
+                class="text-secondary h-5 w-5 transition-transform group-hover:scale-110"
               />
               <UIcon
                 v-else
                 :name="favoriteIcon"
-                class="w-6 h-6 text-secondary transition-transform group-hover:scale-110"
+                class="text-secondary h-6 w-6 transition-transform group-hover:scale-110"
               />
               <span class="sr-only">
                 {{ isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
               </span>
             </button>
 
-            <h1 class="text-3xl md:text-4xl font-bold">{{ work.title }}</h1>
+            <h1 class="text-3xl font-bold md:text-4xl">{{ work.title }}</h1>
           </div>
 
-          <p class="text-(--color-description)/80 text-xs flex items-center flex-wrap gap-1 mb-4">
+          <p class="mb-4 flex flex-wrap items-center gap-1 text-xs text-(--color-description)/80">
             <NuxtTime
               v-if="work.release_date"
               :datetime="work.release_date"
               year="numeric"
-              class="text-xs block"
+              class="block text-xs"
             />
             <UIcon v-if="getCountryName(work.original_language ?? '')" name="ci:dot-01-xs" />
             <span>{{ getCountryName(work.original_language ?? '') }}</span>
           </p>
 
-          <div class="flex flex-wrap gap-1.5 mb-6">
+          <div class="mb-6 flex flex-wrap gap-1.5">
             <UBadge
               v-for="genre in work.genres"
               :key="genre.slug"
@@ -189,16 +189,16 @@ useSeoMeta({
               {{ genre.name }}
             </UBadge>
           </div>
-          <p class="text-(--color-description) leading-relaxed max-w-3xl mb-8">
+          <p class="mb-8 max-w-3xl leading-relaxed text-(--color-description)">
             {{ work.synopsis || 'Aucun synopsis disponible pour ce contenu.' }}
           </p>
 
           <div
-            class="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 rounded-lg bg-(--color-surface-700) border border-(--color-border) max-w-3xl mb-8"
+            class="mb-8 grid max-w-3xl grid-cols-2 gap-4 rounded-lg border border-(--color-border) bg-(--color-surface-700) p-4 sm:grid-cols-3"
           >
             <div>
               <p class="text-xs text-(--color-description)/80">Statut</p>
-              <p class="font-medium text-sm">{{ workStatus }}</p>
+              <p class="text-sm font-medium">{{ workStatus }}</p>
             </div>
 
             <div v-if="work.seasons?.length === 1 && work.seasons[0]?.aired_at">
@@ -206,29 +206,29 @@ useSeoMeta({
               <NuxtTime
                 v-if="work.seasons[0]?.aired_at"
                 :datetime="work.seasons[0].aired_at"
-                class="text-sm block font-medium"
+                class="block text-sm font-medium"
               />
             </div>
 
             <div v-if="work.seasons?.length === 1 && work.seasons[0]?.episode_count">
               <p class="text-xs text-(--color-description)/80">Épisodes</p>
-              <p class="font-medium text-sm">{{ work.seasons[0]?.episode_count ?? 'N/A' }}</p>
+              <p class="text-sm font-medium">{{ work.seasons[0]?.episode_count ?? 'N/A' }}</p>
             </div>
 
             <div v-if="work.seasons?.length > 1">
               <p class="text-xs text-(--color-description)/80">Saisons</p>
-              <p class="font-medium text-sm">{{ work.seasons.length }}</p>
+              <p class="text-sm font-medium">{{ work.seasons.length }}</p>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Rating section -->
-      <section class="my-8 py-8 border-t border-b border-(--color-border)">
-        <h2 class="text-xl font-bold mb-4">Note</h2>
-        <div class="flex flex-col sm:flex-row gap-8">
+      <section class="my-8 border-t border-b border-(--color-border) py-8">
+        <h2 class="mb-4 text-xl font-bold">Note</h2>
+        <div class="flex flex-col gap-8 sm:flex-row">
           <div class="flex items-center gap-4">
-            <div class="text-4xl font-bold text-primary">
+            <div class="text-primary text-4xl font-bold">
               {{ work.global_rating ? work.global_rating.toFixed(1) : 'N/A' }}
             </div>
 
@@ -238,26 +238,26 @@ useSeoMeta({
                 :rating-value="Number(work.global_rating ?? 0)"
                 :rating-size="20"
               />
-              <p class="text-xs mt-1">Note moyenne Fandex</p>
+              <p class="mt-1 text-xs">Note moyenne Fandex</p>
             </div>
           </div>
 
           <div class="border-l border-(--color-border) pl-8">
             <!-- TODO: add user rating functionality -->
             <NuxtRating :read-only="false" :rating-value="0" :rating-step="0.5" :rating-size="20" />
-            <p class="text-xs mt-1">Ma note</p>
+            <p class="mt-1 text-xs">Ma note</p>
           </div>
         </div>
       </section>
 
       <section
         v-if="work.franchise?.works?.length"
-        class="my-8 pt-8 border-t border-(--color-border)"
+        class="my-8 border-t border-(--color-border) pt-8"
       >
-        <h2 class="text-xl font-bold mb-1">{{ work.franchise.name }}</h2>
-        <p class="text-sm text-(--color-description)/80 mb-6">Autres médias de cette franchise</p>
+        <h2 class="mb-1 text-xl font-bold">{{ work.franchise.name }}</h2>
+        <p class="mb-6 text-sm text-(--color-description)/80">Autres médias de cette franchise</p>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           <WorkCard
             v-for="franchiseWork in work.franchise.works"
             :key="franchiseWork.slug"
@@ -267,19 +267,19 @@ useSeoMeta({
       </section>
 
       <section v-if="work.seasons?.length > 1">
-        <h2 class="text-xl font-bold mb-4">Saisons</h2>
+        <h2 class="mb-4 text-xl font-bold">Saisons</h2>
 
         <div v-for="(season, index) in work.seasons" :key="season.id" class="mb-12 flex gap-6">
           <div
-            class="shrink-0 w-32 aspect-2/3 rounded-lg overflow-hidden shadow-lg shadow-primary/10 max-md:h-44"
+            class="shadow-primary/10 aspect-2/3 w-32 shrink-0 overflow-hidden rounded-lg shadow-lg max-md:h-44"
           >
             <NuxtImg
               v-if="season.poster"
               :src="season.poster"
               :alt="season.title"
-              class="w-full h-full object-cover"
+              class="h-full w-full object-cover"
             />
-            <div v-else class="w-full h-full bg-primary-glow"></div>
+            <div v-else class="bg-primary-glow h-full w-full"></div>
           </div>
 
           <div class="flex-1 space-y-4">
@@ -288,12 +288,12 @@ useSeoMeta({
               {{ `${season.episode_count} ${season.episode_count === 1 ? 'épisode' : 'épisodes'}` }}
             </p>
 
-            <p class="text-(--color-description) text-sm flex items-center gap-1">
+            <p class="flex items-center gap-1 text-sm text-(--color-description)">
               <span>Diffusion :</span>
               <NuxtTime v-if="season.aired_at" :datetime="season.aired_at" />
             </p>
 
-            <p v-if="season.synopsis" class="text-(--color-description) text-sm">
+            <p v-if="season.synopsis" class="text-sm text-(--color-description)">
               {{ season.synopsis }}
             </p>
           </div>

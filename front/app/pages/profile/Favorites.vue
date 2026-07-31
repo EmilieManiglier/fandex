@@ -19,7 +19,7 @@ onMounted(() => {
     <span v-if="!favoritesLoading">({{ favoritesList?.works?.length ?? 0 }})</span>
   </h2>
 
-  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 max-w-5xl">
+  <div class="grid max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
     <WorkCard
       v-for="favorite in favoritesList?.works ?? []"
       :key="favorite.slug"

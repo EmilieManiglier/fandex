@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ROUTES } from '~/constants/routeNames';
+
 useSeoMeta({
   title: 'Fandex - Profil',
   ogTitle: 'Fandex - Profil',
@@ -39,9 +41,9 @@ const profileTabs = computed(() => [
 
 const activeTab = computed(() => {
   switch (route.path) {
-    case '/profil/mes-favoris':
+    case ROUTES.profileFavorites:
       return PROFILE_TABS.favorites;
-    case '/profil/mes-listes':
+    case ROUTES.profileLists:
       return PROFILE_TABS.lists;
     default:
       return PROFILE_TABS.info;
@@ -51,13 +53,13 @@ const activeTab = computed(() => {
 const navigateToTab = (tabValue: string) => {
   switch (tabValue) {
     case PROFILE_TABS.favorites:
-      router.push('/profil/mes-favoris');
+      router.push(ROUTES.profileFavorites);
       break;
     case PROFILE_TABS.lists:
-      router.push('/profil/mes-listes');
+      router.push(ROUTES.profileLists);
       break;
     default:
-      router.push('/profil');
+      router.push(ROUTES.profileInfo);
       break;
   }
 };
@@ -65,8 +67,8 @@ const navigateToTab = (tabValue: string) => {
 
 <template>
   <div v-if="currentUser" class="p-6 lg:p-12">
-    <div class="flex gap-4 items-center mb-12">
-      <UAvatar :alt="userFullname" class="w-20 h-20 shrink-0 text-2xl" />
+    <div class="mb-12 flex items-center gap-4">
+      <UAvatar :alt="userFullname" class="h-20 w-20 shrink-0 text-2xl" />
 
       <div>
         <h1 class="title-xl">{{ userFullname }}</h1>
@@ -74,22 +76,22 @@ const navigateToTab = (tabValue: string) => {
       </div>
     </div>
 
-    <div class="relative flex gap-4 pb-2 border-b border-(--color-border)/80">
+    <div class="relative flex gap-4 border-b border-(--color-border)/80 pb-2">
       <UButton
         v-for="tab in profileTabs"
         variant="link"
         :key="tab.value"
         :class="[
-          'text-(--color-description) hover:text-primary transition-colors relative',
+          'hover:text-primary relative text-(--color-description) transition-colors',
           activeTab === tab.value && 'text-primary'
         ]"
         @click="navigateToTab(tab.value)"
       >
-        <UIcon :name="tab.icon" class="w-5 h-5" />
+        <UIcon :name="tab.icon" class="h-5 w-5" />
         {{ tab.label }}
         <div
           :class="[
-            'absolute -bottom-2 left-0 h-0.5 bg-primary transition-all duration-300 ease-out',
+            'bg-primary absolute -bottom-2 left-0 h-0.5 transition-all duration-300 ease-out',
             activeTab === tab.value ? 'w-full' : 'w-0'
           ]"
         />

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia';
+import { ROUTES } from '~/constants/routeNames';
 import { useAuthStore } from '~/stores/auth';
 
 const route = useRoute();
@@ -12,10 +13,10 @@ const scrolledPage = ref(false);
 const searchTerm = ref('');
 
 const navLinks = [
-  { to: '/films', label: 'Films', icon: 'arcticons:emoji-movie-camera' },
-  { to: '/series', label: 'Séries', icon: 'arcticons:fiitjee-recorded-lectures' },
-  { to: '/animes', label: 'Animés', icon: 'arcticons:japanese-tv' }
-  // TODO: Add mangas when manga page is done
+  { to: ROUTES.movies, label: 'Films', icon: 'arcticons:emoji-movie-camera' },
+  { to: ROUTES.series, label: 'Séries', icon: 'arcticons:fiitjee-recorded-lectures' },
+  { to: ROUTES.animes, label: 'Animés', icon: 'arcticons:japanese-tv' }
+  // TODO: Add mangas and books when manga page is done
   // { to: '/mangas', label: 'Mangas', icon: 'arcticons:pocketbook' }
 ];
 
@@ -51,9 +52,9 @@ const handleSearch = () => {
 
   if (!search) return;
 
-  if (route.path !== '/recherche') {
+  if (route.path !== ROUTES.search) {
     // Go to search page with query
-    router.push({ path: '/recherche', query: { search } });
+    router.push({ path: ROUTES.search, query: { search } });
   } else {
     // Already on search page, just update query
     router.push({ query: { ...route.query, search }, replace: true });
@@ -65,9 +66,9 @@ const handleSearch = () => {
 </script>
 
 <template>
-  <header class="fixed top-0 left-0 right-0 z-50" v-click-outside="closeMenu">
+  <header class="fixed top-0 right-0 left-0 z-50" v-click-outside="closeMenu">
     <nav class="navbar" :class="{ scrolled: scrolledPage, 'nav-active': mobileMenuOpen }">
-      <NuxtLink to="/" class="logo">
+      <NuxtLink :to="ROUTES.home" class="logo">
         <UIcon name="streamline-freehand:movies-reel-rating" class="text-primary" />
         Fandex
       </NuxtLink>
@@ -87,7 +88,7 @@ const handleSearch = () => {
           </li>
         </ul>
 
-        <UForm class="w-full flex items-center grow" @submit.prevent="handleSearch">
+        <UForm class="flex w-full grow items-center" @submit.prevent="handleSearch">
           <UInput
             v-model="searchTerm"
             placeholder="Rechercher..."
@@ -106,8 +107,8 @@ const handleSearch = () => {
 
         <NuxtLink
           v-if="!currentUser"
-          to="/connexion"
-          class="shrink-0 flex-center-center gap-2 btn-primary max-md:p-2! max-md:rounded-[0.75rem]! md:p-3!"
+          :to="ROUTES.login"
+          class="flex-center-center btn-primary shrink-0 gap-2 max-md:rounded-[0.75rem]! max-md:p-2! md:p-3!"
         >
           <UIcon name="solar:login-2-bold" class="size-5" />
           <span class="max-md:sr-only">Connexion</span>

@@ -3,6 +3,7 @@ import { object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
+import { ROUTES } from '~/constants/routeNames';
 
 const toast = useToast();
 
@@ -14,6 +15,8 @@ useSeoMeta({
   ogDescription:
     'Rejoignez Fandex pour suivre vos oeuvres préférées, noter et partager vos avis avec la communauté.'
 });
+
+definePageMeta({ path: ROUTES.register });
 
 const usernameError = ref<string | null>(null);
 const checkingUsername = ref(false);
@@ -110,15 +113,15 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
 <template>
   <section class="p-4">
     <div
-      class="max-w-md mx-auto my-12 bg-(--color-description)/10 rounded-xl p-6 gap-4 flex flex-col items-center border border-(--color-border) shadow-card"
+      class="shadow-card mx-auto my-12 flex max-w-md flex-col items-center gap-4 rounded-xl border border-(--color-border) bg-(--color-description)/10 p-6"
     >
-      <h1 class="uppercase text-primary font-bold text-4xl">Fandex</h1>
-      <h2 class="text-sm mb-4">Créez votre compte pour suivre vos oeuvres préférées</h2>
+      <h1 class="text-primary text-4xl font-bold uppercase">Fandex</h1>
+      <h2 class="mb-4 text-sm">Créez votre compte pour suivre vos oeuvres préférées</h2>
 
       <UForm
         :schema="schema"
         :state="loginForm"
-        class="flex flex-col gap-8 w-full"
+        class="flex w-full flex-col gap-8"
         @submit="handleSubmit"
       >
         <UFormField
@@ -206,14 +209,14 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
           </UInput>
         </UFormField>
 
-        <UButton type="submit" class="btn-primary w-fit mx-auto">Créer mon compte</UButton>
+        <UButton type="submit" class="btn-primary mx-auto w-fit">Créer mon compte</UButton>
       </UForm>
 
-      <div class="bg-(--color-description)/50 h-px w-full my-8" />
+      <div class="my-8 h-px w-full bg-(--color-description)/50" />
 
       <div class="flex items-center gap-2">
         <p class="text-sm">Déjà inscrit ?</p>
-        <NuxtLink to="/connexion" class="text-primary font-medium text-sm">Se connecter</NuxtLink>
+        <NuxtLink to="/connexion" class="text-primary text-sm font-medium">Se connecter</NuxtLink>
       </div>
     </div>
   </section>

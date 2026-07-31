@@ -55,34 +55,34 @@ const features: { icon: string; title: string; description: string }[] = [
 </script>
 
 <template>
-  <section class="relative pt-12 pb-24 overflow-hidden md:pb-12">
+  <section class="relative overflow-hidden pt-12 pb-24 md:pb-12">
     <div class="hero-bg">
-      <img src="~/assets/img/glow.webp" alt="" class="w-full h-full object-cover" />
+      <img src="~/assets/img/glow.webp" alt="" class="h-full w-full object-cover" />
     </div>
 
     <div class="relative h-160">
       <div
-        class="hero-img h-69 rounded-3xl overflow-hidden absolute -right-24 top-55 md:max-w-125 md:h-150 md:top-0 lg:max-w-[50vw]"
+        class="hero-img absolute top-55 -right-24 h-69 overflow-hidden rounded-3xl md:top-0 md:h-150 md:max-w-125 lg:max-w-[50vw]"
       >
         <!-- TODO: Replace image -->
         <img
           src="https://images.unsplash.com/photo-1607419726991-5fc7e74cda67?q=80&w=2487&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
           alt="Aperçu du catalogue"
-          class="w-full h-full object-cover object-left"
+          class="h-full w-full object-cover object-left"
         />
       </div>
 
       <div
-        class="h-full flex flex-col justify-between md:justify-center md:relative md:z-10 md:p-4 md:max-w-xl lg:max-w-3xl lg:items-center"
+        class="flex h-full flex-col justify-between md:relative md:z-10 md:max-w-xl md:justify-center md:p-4 lg:max-w-3xl lg:items-center"
       >
         <h1 class="title-3xl text-center leading-tight md:mb-12">
           Tout votre univers
-          <span class="block bg-text-gradient md:text-white lg:bg-text-gradient">Multimedia</span>
+          <span class="bg-text-gradient lg:bg-text-gradient block md:text-white">Multimedia</span>
         </h1>
 
         <div>
           <h2
-            class="title-sm mb-6 max-w-xl mx-auto text-pretty-center leading-relaxed italic md:title-lg"
+            class="title-sm text-pretty-center md:title-lg mx-auto mb-6 max-w-xl leading-relaxed italic"
           >
             Films, séries, animés, mangas
             <span class="md:block">Suivez, notez et découvrez vos prochains coups de cœur</span>
@@ -101,7 +101,7 @@ const features: { icon: string; title: string; description: string }[] = [
   </section>
 
   <section>
-    <div class="max-w-3xl mx-auto px-6 pb-20 lg:max-w-5xl">
+    <div class="mx-auto max-w-3xl px-6 pb-20 lg:max-w-5xl">
       <h2 class="title-3xl text-balance-center mb-12">Les contenus les mieux notés</h2>
 
       <UCarousel
@@ -117,14 +117,14 @@ const features: { icon: string; title: string; description: string }[] = [
 
   <section class="relative">
     <div class="ring-bg">
-      <img src="~/assets/img/ring.webp" alt="" class="w-full h-full object-cover" />
+      <img src="~/assets/img/ring.webp" alt="" class="h-full w-full object-cover" />
     </div>
 
-    <div class="relative z-20 max-w-5xl mx-auto px-6 py-32">
+    <div class="relative z-20 mx-auto max-w-5xl px-6 py-32">
       <h2 class="title-3xl text-balance-center mb-12">Pourquoi choisir Fandex ?</h2>
 
       <div
-        class="relative z-20 grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 lg:max-w-5xl lg:mx-auto"
+        class="relative z-20 grid grid-cols-1 gap-8 md:grid-cols-2 lg:mx-auto lg:max-w-5xl lg:gap-12"
       >
         <TileCard
           v-for="feature in features"
@@ -137,11 +137,11 @@ const features: { icon: string; title: string; description: string }[] = [
 
   <section class="relative h-[75vh] overflow-hidden">
     <div class="join-bg">
-      <img src="~/assets/img/glow.webp" alt="" class="w-full h-full object-cover" />
+      <img src="~/assets/img/glow.webp" alt="" class="h-full w-full object-cover" />
     </div>
 
     <div
-      class="relative z-10 flex flex-col items-center p-6 text-pretty-center md:p-12 lg:max-w-3xl lg:mx-auto"
+      class="text-pretty-center relative z-10 flex flex-col items-center p-6 md:p-12 lg:mx-auto lg:max-w-3xl"
     >
       <h2 class="title-3xl text-balance-center mb-12">
         Rejoignez la communauté Fandex dès aujourd'hui !
