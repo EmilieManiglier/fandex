@@ -11,7 +11,7 @@ class ListSerializer < ApplicationSerializer
         :is_auto_list
 
   field :works_count do |list|
-    list.list_works.count
+    list.list_works.size
   end
 
   view :show do

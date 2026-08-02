@@ -9,7 +9,7 @@ module Api
 
       # GET /api/v1/lists
       def index
-        lists = current_user.lists.where.not(slug: List::FAVORITES_SLUG).includes(:list_works)
+        lists = current_user.lists.where.not(slug: List::FAVORITES_SLUG)
 
         render json: {
           lists: ListSerializer.render_as_json(lists)
@@ -18,7 +18,7 @@ module Api
 
       # GET /api/v1/lists/:slug
       def show
-        render json: ListSerializer.render(@list, view: :show), status: :ok
+        render_list_with_ordered_works(status: :ok)
       end
 
       # POST /api/v1/lists
@@ -60,7 +60,7 @@ module Api
         list_work = @list.list_works.build(work: work)
 
         if list_work.save
-          render json: ListSerializer.render(@list, view: :show), status: :created
+          render_list_with_ordered_works(status: :created)
         else
           render json: { errors: list_work.errors.full_messages }, status: :unprocessable_entity
         end
@@ -83,6 +83,20 @@ module Api
 
       def set_list
         @list = current_user.lists.find_by!(slug: params[:slug])
+      end
+
+      def ordered_list_works
+        @list.works
+             .joins(:list_works)
+             .where(list_works: { list_id: @list.id })
+             .includes(:genres)
+             .order('list_works.created_at DESC')
+      end
+
+      def render_list_with_ordered_works(status:)
+        render json: ListSerializer.render_as_json(@list).merge(
+          works: WorkSerializer.render_as_json(ordered_list_works)
+        ), status:
       end
 
       def list_params

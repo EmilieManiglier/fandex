@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { List } from '~/types/list';
-import ListForm from './-components/ListForm.vue';
-import DeleteListModal from './-components/DeleteListModal.vue';
+import ListForm from '../-components/ListForm.vue';
+import DeleteListModal from '../-components/DeleteListModal.vue';
 import { ROUTES } from '~/constants/routeNames';
 
 definePageMeta({ path: ROUTES.profileLists, layout: 'profile-layout' });
@@ -21,15 +21,13 @@ watch(
 
 const lists = computed(() => localLists.value);
 
-function handleListCreated(newList: List) {
-  localLists.value = [newList, ...localLists.value];
+async function handleListCreated() {
+  await refresh();
   listModalOpen.value = false;
 }
 
-function handleListUpdated(updatedList: List) {
-  localLists.value = localLists.value.map((list) =>
-    list.slug === updatedList.slug ? updatedList : list
-  );
+async function handleListUpdated() {
+  await refresh();
   listModalOpen.value = false;
   listToEdit.value = null;
 }
@@ -50,7 +48,7 @@ async function handleListDeleted() {
 </script>
 
 <template>
-  <div class="flex items-center justify-between gap-4 mt-10 mb-6">
+  <div class="mt-10 mb-6 flex items-center justify-between gap-4">
     <h2 class="title-lg">Mes listes</h2>
     <UModal v-model:open="listModalOpen">
       <UButton icon="mdi:playlist-plus" @click="handleOpenCreateListModal">Créer une liste</UButton>
@@ -71,21 +69,28 @@ async function handleListDeleted() {
     <article
       v-for="list in lists"
       :key="list.slug"
-      class="rounded-lg border border-(--color-border) bg-(--color-description)/30 p-4 flex flex-col justify-between"
+      class="group relative flex flex-col justify-between rounded-lg border border-(--color-border) bg-(--color-description)/30 p-4 hover:bg-(--color-description)/50 hover:shadow-lg"
     >
+      <NuxtLink
+        :to="`${ROUTES.profileLists}/${list.slug}`"
+        class="absolute inset-0 z-10 opacity-0 group-hover:cursor-pointer"
+      >
+        <span class="sr-only">Voir la liste {{ list.name }}</span>
+      </NuxtLink>
+
       <div class="flex items-start justify-between gap-4">
         <div>
           <h3 class="title-sm">{{ list.name }}</h3>
-          <p class="text-(--color-description) text-sm">
+          <p class="text-sm text-(--color-description)">
             {{ list.description ?? '' }}
           </p>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="relative z-30 flex items-center gap-2">
           <UButton
             icon="ic:outline-mode-edit"
             variant="outline"
-            class="rounded-lg! h-8 w-8 flex-center-center"
+            class="flex-center-center h-8 w-8 rounded-lg!"
             color="neutral"
             @click="handleEditList(list)"
           >
@@ -96,10 +101,10 @@ async function handleListDeleted() {
         </div>
       </div>
 
-      <div class="flex items-center justify-between mt-4">
+      <div class="mt-4 flex items-center justify-between">
         <p class="text-sm text-(--color-description)">{{ list.works_count }} oeuvres</p>
-        <p class="text-xs text-(--color-description) flex items-center gap-2">
-          <UIcon :name="list.is_public ? 'mdi:earth' : 'mdi:lock'" class="w-4 h-4" />
+        <p class="flex items-center gap-2 text-xs text-(--color-description)">
+          <UIcon :name="list.is_public ? 'mdi:earth' : 'mdi:lock'" class="h-4 w-4" />
           {{ list.is_public ? 'Publique' : 'Privée' }}
         </p>
       </div>

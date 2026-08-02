@@ -19,8 +19,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  created: [list: List];
-  updated: [list: List];
+  created: [];
+  updated: [];
 }>();
 
 const visibilityOptions = [
@@ -81,11 +81,11 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
   }
 
   if (isEditMode.value) {
-    emit('updated', data.value);
+    emit('updated');
     return;
   }
 
-  emit('created', data.value);
+  emit('created');
 
   listForm.name = '';
   listForm.description = '';
@@ -95,7 +95,7 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
 
 <template>
   <div class="p-4">
-    <h2 class="title-md font-bold mb-10">
+    <h2 class="title-md mb-10 font-bold">
       {{ isEditMode ? 'Modifier la liste' : 'Nouvelle liste' }}
     </h2>
 

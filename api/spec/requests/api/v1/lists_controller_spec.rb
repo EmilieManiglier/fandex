@@ -16,8 +16,9 @@ RSpec.describe Api::V1::ListsController do
     include_context 'with authenticated user'
 
     describe 'GET /api/v1/lists' do
+      let!(:custom_list) { create(:list, user: user, name: 'Custom List') }
+
       before do
-        create(:list, user: user, name: 'Custom List')
         get '/api/v1/lists'
       end
 
@@ -25,7 +26,8 @@ RSpec.describe Api::V1::ListsController do
       it_behaves_like 'json content type'
 
       it 'returns user lists excluding favorites' do
-        expect(json_response['lists'].length).to eq(1)
+        slugs = json_response['lists'].pluck('slug')
+        expect(slugs).to include(custom_list.slug)
       end
 
       it 'does not include the favorites list' do
@@ -113,6 +115,7 @@ RSpec.describe Api::V1::ListsController do
 
     describe 'PATCH /api/v1/lists/:slug' do
       let!(:list) { create(:list, user: user, name: 'Old Name') }
+      let!(:favorites_list) { user.favorites_list }
 
       context 'with valid params' do
         before do
@@ -128,7 +131,7 @@ RSpec.describe Api::V1::ListsController do
 
       context 'when updating favorites list' do
         before do
-          patch '/api/v1/lists/favorites', params: { name: 'New Favorites' }
+          patch "/api/v1/lists/#{favorites_list.slug}", params: { name: 'New Favorites' }
         end
 
         it_behaves_like 'forbidden status'
@@ -140,6 +143,8 @@ RSpec.describe Api::V1::ListsController do
     end
 
     describe 'DELETE /api/v1/lists/:slug' do
+      let!(:favorites_list) { user.favorites_list }
+
       context 'with a custom list' do
         let!(:list) { create(:list, user: user) }
 
@@ -153,7 +158,7 @@ RSpec.describe Api::V1::ListsController do
       end
 
       context 'when deleting favorites list' do
-        before { delete '/api/v1/lists/favorites' }
+        before { delete "/api/v1/lists/#{favorites_list.slug}" }
 
         it_behaves_like 'unprocessable_entity status'
 

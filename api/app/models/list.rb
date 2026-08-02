@@ -19,7 +19,7 @@ class List < ApplicationRecord
   validates :slug, uniqueness: { scope: :user_id }
   validate :cannot_have_favorites_slug, on: :create, unless: :is_auto_list?
 
-  before_validation :generate_slug, if: -> { slug.blank? }
+  before_validation :generate_slug, if: :should_generate_slug?
   before_destroy :prevent_favorites_deletion
 
   scope :favorites, -> { where(slug: FAVORITES_SLUG, is_auto_list: true) }
@@ -30,6 +30,10 @@ class List < ApplicationRecord
   end
 
   private
+
+  def should_generate_slug?
+    slug.blank? || (persisted? && will_save_change_to_name?)
+  end
 
   def generate_slug
     self.slug = name&.parameterize

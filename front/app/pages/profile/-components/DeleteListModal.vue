@@ -39,7 +39,7 @@ async function handleDeleteList(list: List) {
     <UButton
       icon="material-symbols:delete-outline-rounded"
       variant="outline"
-      class="rounded-lg! h-8 w-8 flex-center-center text-error"
+      class="flex-center-center text-error h-8 w-8 rounded-lg!"
       color="neutral"
     >
       <span class="sr-only">Supprimer la liste {{ list.name }}</span>
@@ -47,11 +47,11 @@ async function handleDeleteList(list: List) {
 
     <template #content>
       <div class="p-6">
-        <p class="font-bold title-md mb-6">Supprimer cette liste ?</p>
+        <p class="title-md mb-6 font-bold">Supprimer cette liste ?</p>
 
         <p>Cette action est irréversible. Les œuvres qu'elle contient ne seront pas supprimées.</p>
 
-        <div class="flex items-center gap-4 mt-6">
+        <div class="mt-6 flex items-center gap-4">
           <UButton
             variant="outline"
             color="neutral"
