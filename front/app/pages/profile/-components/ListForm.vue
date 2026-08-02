@@ -5,15 +5,22 @@ import type { FormSubmitEvent } from '@nuxt/ui';
 import type { List } from '~/types/list';
 
 const schema = object({
-  name: string().required('Ce champ est requis'),
-  description: string().max(255, 'La description ne peut pas dépasser 255 caractères'),
+  name: string()
+    .max(50, 'Le nom ne peut pas dépasser 50 caractères')
+    .required('Ce champ est requis'),
+  description: string().max(75, 'La description ne peut pas dépasser 75 caractères'),
   isPublic: boolean()
 });
 
 type ListFormState = InferType<typeof schema>;
 
+const props = defineProps<{
+  listToEdit?: List | null;
+}>();
+
 const emit = defineEmits<{
   created: [list: List];
+  updated: [list: List];
 }>();
 
 const visibilityOptions = [
@@ -29,13 +36,34 @@ const listForm = reactive({
 
 const isSubmitting = ref(false);
 const submitError = ref('');
+const isEditMode = computed(() => !!props.listToEdit);
+
+watch(
+  () => props.listToEdit,
+  (nextList) => {
+    if (!nextList) {
+      listForm.name = '';
+      listForm.description = '';
+      listForm.isPublic = false;
+      return;
+    }
+
+    listForm.name = nextList.name;
+    listForm.description = nextList.description ?? '';
+    listForm.isPublic = nextList.is_public;
+  },
+  { immediate: true }
+);
 
 async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
   submitError.value = '';
   isSubmitting.value = true;
 
-  const { data, error } = await useApiFetch<List>('/lists', {
-    method: 'POST',
+  const endpoint = isEditMode.value ? `/lists/${props.listToEdit?.slug}` : '/lists';
+  const method = isEditMode.value ? 'PUT' : 'POST';
+
+  const { data, error } = await useApiFetch<List>(endpoint, {
+    method,
     body: {
       name: event.data.name,
       description: event.data.description,
@@ -46,7 +74,14 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
   isSubmitting.value = false;
 
   if (error.value || !data.value) {
-    submitError.value = 'Impossible de créer la liste. Veuillez réessayer.';
+    submitError.value = isEditMode.value
+      ? 'Impossible de modifier la liste. Veuillez réessayer.'
+      : 'Impossible de créer la liste. Veuillez réessayer.';
+    return;
+  }
+
+  if (isEditMode.value) {
+    emit('updated', data.value);
     return;
   }
 
@@ -60,7 +95,9 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
 
 <template>
   <div class="p-4">
-    <h2 class="title-md font-bold mb-10">Nouvelle liste</h2>
+    <h2 class="title-md font-bold mb-10">
+      {{ isEditMode ? 'Modifier la liste' : 'Nouvelle liste' }}
+    </h2>
 
     <UForm
       :schema="schema"
@@ -97,7 +134,7 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
         :disabled="isSubmitting"
         class="btn-primary h-fit py-2!"
       >
-        Créer
+        {{ isEditMode ? 'Enregistrer' : 'Créer' }}
       </UButton>
     </UForm>
   </div>

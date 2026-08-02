@@ -59,7 +59,7 @@ const navigateToTab = (tabValue: string) => {
       router.push(ROUTES.profileLists);
       break;
     default:
-      router.push(ROUTES.profileInfo);
+      router.push(ROUTES.profileIndex);
       break;
   }
 };
