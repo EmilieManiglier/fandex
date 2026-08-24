@@ -7,12 +7,15 @@ module Api
       before_action :require_authentication
       before_action :set_list, only: [:show, :update, :destroy, :add_work, :remove_work]
 
+      ALLOWED_VIEWS = ['with_work_slugs'].freeze
+
       # GET /api/v1/lists
       def index
         lists = current_user.lists.where.not(slug: List::FAVORITES_SLUG)
+        view = params[:view].presence_in(ALLOWED_VIEWS)&.to_sym || :default
 
         render json: {
-          lists: ListSerializer.render_as_json(lists)
+          lists: ListSerializer.render_as_json(lists, view: view)
         }, status: :ok
       end
 
@@ -28,7 +31,7 @@ module Api
         if list.save
           render json: ListSerializer.render(list), status: :created
         else
-          render json: { errors: list.errors.full_messages }, status: :unprocessable_entity
+          render json: { errors: list.errors.full_messages }, status: :unprocessable_content
         end
       end
 
@@ -41,7 +44,7 @@ module Api
         if @list.update(list_params)
           render json: ListSerializer.render(@list), status: :ok
         else
-          render json: { errors: @list.errors.full_messages }, status: :unprocessable_entity
+          render json: { errors: @list.errors.full_messages }, status: :unprocessable_content
         end
       end
 
@@ -50,25 +53,25 @@ module Api
         if @list.destroy
           head :no_content
         else
-          render json: { errors: @list.errors.full_messages }, status: :unprocessable_entity
+          render json: { errors: @list.errors.full_messages }, status: :unprocessable_content
         end
       end
 
       # POST /api/v1/lists/:slug/works
       def add_work
-        work = Work.find_by!(slug: params[:work_slug])
+        work = Work.find_by!(slug: params.expect(:work_slug))
         list_work = @list.list_works.build(work: work)
 
         if list_work.save
           render_list_with_ordered_works(status: :created)
         else
-          render json: { errors: list_work.errors.full_messages }, status: :unprocessable_entity
+          render json: { errors: list_work.errors.full_messages }, status: :unprocessable_content
         end
       end
 
       # DELETE /api/v1/lists/:slug/works/:work_slug
       def remove_work
-        work = Work.find_by!(slug: params[:work_slug])
+        work = Work.find_by!(slug: params.expect(:work_slug))
         list_work = @list.list_works.find_by!(work: work)
 
         list_work.destroy
@@ -82,21 +85,20 @@ module Api
       end
 
       def set_list
-        @list = current_user.lists.find_by!(slug: params[:slug])
+        @list = current_user.lists.find_by!(slug: params.expect(:slug))
       end
 
       def ordered_list_works
-        @list.works
-             .joins(:list_works)
-             .where(list_works: { list_id: @list.id })
-             .includes(:genres)
-             .order('list_works.created_at DESC')
+        Work.joins(:list_works)
+            .where(list_works: { list_id: @list.id })
+            .includes(:genres)
+            .order('list_works.created_at DESC')
       end
 
       def render_list_with_ordered_works(status:)
         render json: ListSerializer.render_as_json(@list).merge(
           works: WorkSerializer.render_as_json(ordered_list_works)
-        ), status:
+        ), status: status
       end
 
       def list_params

@@ -5,13 +5,19 @@ class ListSerializer < ApplicationSerializer
   identifier :slug
 
   fields :description,
-        :name,
-        :slug,
-        :is_public,
-        :is_auto_list
+         :name,
+         :slug,
+         :is_public,
+         :is_auto_list
 
   field :works_count do |list|
     list.list_works.size
+  end
+
+  view :with_work_slugs do
+    field :work_slugs do |list|
+      list.works.pluck(:slug)
+    end
   end
 
   view :show do

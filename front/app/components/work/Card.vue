@@ -25,7 +25,10 @@ const workShowLink = computed(() => {
     <NuxtLink :to="workShowLink" class="absolute inset-0 z-20 opacity-0">
       Voir la page détail de {{ work.title }}
     </NuxtLink>
+
     <div class="relative h-64 overflow-hidden rounded-lg" :class="[posterClass]">
+      <slot name="action-top" />
+
       <NuxtImg
         v-if="work.poster"
         :src="work.poster"
@@ -52,12 +55,14 @@ const workShowLink = computed(() => {
       </div>
 
       <div
-        class="absolute bottom-0 left-0 z-10 h-26 w-full bg-linear-to-t from-black via-black/75 to-transparent p-2 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        class="absolute bottom-0 left-0 z-10 flex h-26 w-full flex-col justify-end bg-linear-to-t from-black via-black/75 to-transparent p-2 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
       >
-        <UBadge v-if="work.genres?.length" class="mb-2 rounded-full text-[0.6rem]">
+        <UBadge v-if="work.genres?.length" class="mb-2 w-fit rounded-full text-[0.6rem]">
           {{ work.genres?.[0]?.name }}
         </UBadge>
-        <span class="line-clamp-3 text-xs text-white">{{ work.synopsis }}</span>
+        <span v-if="work.synopsis" class="line-clamp-3 text-xs text-white">
+          {{ work.synopsis }}
+        </span>
       </div>
     </div>
 

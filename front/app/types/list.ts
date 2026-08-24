@@ -8,6 +8,7 @@ export type List = {
   is_auto_list: boolean;
   works_count: number;
   works?: Work[];
+  work_slugs?: string[];
 };
 
 export type PaginatedLists = {

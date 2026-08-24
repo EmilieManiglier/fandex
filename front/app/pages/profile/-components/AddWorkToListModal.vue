@@ -1,9 +1,10 @@
+<!-- Modal to add a work to a list, from the list show page on the profile -->
 <script setup lang="ts">
+import type { List } from '~/types/list';
 import { workTypeLabels, type PaginatedWorks, type Work } from '~/types/work';
 
 const props = defineProps<{
-  listName: string;
-  listSlug: string;
+  list: List;
   existingWorkSlugs: string[];
 }>();
 
@@ -11,8 +12,8 @@ const emit = defineEmits<{
   added: [];
 }>();
 
-const toast = useToast();
 const apiFetch = useApiFetchRaw();
+const { addWorkToList } = useWorkList();
 
 const addWorkModalOpen = ref(false);
 const searchTerm = ref('');
@@ -76,28 +77,9 @@ onBeforeUnmount(() => {
 });
 
 async function handleAddWork(work: Work) {
-  if (isAddingWork.value || existingWorkSlugSet.value.has(work.slug)) return;
-
-  isAddingWork.value = true;
-
-  try {
-    await apiFetch(`/lists/${props.listSlug}/works`, {
-      method: 'POST',
-      body: {
-        work_slug: work.slug
-      }
-    });
-
-    emit('added');
-    addWorkModalOpen.value = false;
-  } catch {
-    toast.add({
-      title: "Erreur lors de l'ajout de l'oeuvre",
-      color: 'error'
-    });
-  } finally {
-    isAddingWork.value = false;
-  }
+  await addWorkToList(props.list, work.slug);
+  emit('added');
+  addWorkModalOpen.value = false;
 }
 </script>
 
@@ -105,7 +87,7 @@ async function handleAddWork(work: Work) {
   <UModal
     v-model:open="addWorkModalOpen"
     title="Ajouter une œuvre"
-    :description="`Recherchez une oeuvre à ajouter dans ${listName}`"
+    :description="`Recherchez une oeuvre à ajouter dans ${list.name}`"
   >
     <UButton icon="material-symbols:add-rounded"> Ajouter une œuvre </UButton>
 
@@ -120,14 +102,17 @@ async function handleAddWork(work: Work) {
           class="mb-4 w-full"
         />
 
-        <div class="max-h-72.5 overflow-y-auto rounded-lg border border-(--color-border)">
+        <div class="max-h-72.5 overflow-y-auto rounded-lg">
           <p v-if="isSearching" class="p-3 text-sm text-(--color-description)">
             Recherche en cours...
           </p>
 
-          <p v-else-if="searchError" class="p-3 text-sm text-error">{{ searchError }}</p>
+          <p v-else-if="searchError" class="text-error p-3 text-sm">{{ searchError }}</p>
 
-          <p v-else-if="searchResults.length === 0" class="p-3 text-sm text-(--color-description)">
+          <p
+            v-else-if="searchTerm && !isSearching && searchResults.length === 0"
+            class="p-3 text-sm text-(--color-description)"
+          >
             Aucun résultat trouvé.
           </p>
 
@@ -149,11 +134,11 @@ async function handleAddWork(work: Work) {
               v-if="work.poster"
               :src="work.poster"
               :alt="`Poster de ${work.title}`"
-              class="h-14 w-10 rounded object-cover"
+              class="h-14 w-14 shrink-0 rounded object-cover"
             />
             <div
               v-else
-              class="flex h-14 w-10 items-center justify-center rounded bg-(--color-description)/20"
+              class="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-(--color-description)/20"
             >
               <UIcon name="mdi:image-off-outline" class="h-5 w-5 text-(--color-description)" />
             </div>
@@ -171,7 +156,7 @@ async function handleAddWork(work: Work) {
               variant="subtle"
               size="sm"
             >
-              Déjà ajoutée
+              Déjà ajouté
             </UBadge>
           </div>
         </div>
