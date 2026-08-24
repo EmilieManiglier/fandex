@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { workTypeLabels, workTypes, type Work, type WorkType } from '~/types/work';
+import AddToListModal from './-components/AddToListModal.vue';
 
 const props = defineProps<{ workType: WorkType }>();
 
@@ -118,7 +119,7 @@ useSeoMeta({
       <div class="flex flex-col gap-8 md:flex-row">
         <div class="shrink-0">
           <div
-            class="shadow-primary/10 aspect-2/3 w-48 overflow-hidden rounded-lg border-2 border-(--color-surface-700) shadow-2xl md:w-56"
+            class="shadow-primary/10 mb-4 aspect-2/3 w-48 overflow-hidden rounded-lg border-2 border-(--color-surface-700) shadow-2xl md:w-56"
           >
             <NuxtImg
               v-if="work.poster"
@@ -128,17 +129,7 @@ useSeoMeta({
             />
           </div>
 
-          <div class="mt-4 flex flex-col gap-4">
-            <UButton
-              icon="material-symbols:add-2-rounded"
-              class="btn-primary flex items-center justify-center"
-            >
-              Ajouter à ma liste
-            </UButton>
-            <UButton class="justify-center rounded-full px-8 py-3.5" variant="outline">
-              Choisir un statut
-            </UButton>
-          </div>
+          <AddToListModal :work="work" />
         </div>
 
         <div class="flex-1">
@@ -168,7 +159,7 @@ useSeoMeta({
             <h1 class="text-3xl font-bold md:text-4xl">{{ work.title }}</h1>
           </div>
 
-          <p class="mb-4 flex flex-wrap items-center gap-1 text-xs text-(--color-description)/80">
+          <p class="mb-4 flex flex-wrap items-center gap-1 text-xs text-white">
             <NuxtTime
               v-if="work.release_date"
               :datetime="work.release_date"

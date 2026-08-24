@@ -40,10 +40,11 @@ const profileTabs = computed(() => [
 ]);
 
 const activeTab = computed(() => {
-  switch (route.path) {
-    case ROUTES.profileFavorites:
+  switch (route.name) {
+    case 'profile-Favorites':
       return PROFILE_TABS.favorites;
-    case ROUTES.profileLists:
+    case 'profile-lists':
+    case 'profile-lists-listName':
       return PROFILE_TABS.lists;
     default:
       return PROFILE_TABS.info;
@@ -59,7 +60,7 @@ const navigateToTab = (tabValue: string) => {
       router.push(ROUTES.profileLists);
       break;
     default:
-      router.push(ROUTES.profileInfo);
+      router.push(ROUTES.profileIndex);
       break;
   }
 };
@@ -87,7 +88,7 @@ const navigateToTab = (tabValue: string) => {
         ]"
         @click="navigateToTab(tab.value)"
       >
-        <UIcon :name="tab.icon" class="h-5 w-5" />
+        <UIcon :name="tab.icon" class="hidden h-5 w-5 md:block" />
         {{ tab.label }}
         <div
           :class="[

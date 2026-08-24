@@ -11,7 +11,7 @@ export const ROUTES = {
   register: '/inscription',
 
   // Profile
-  profileInfo: '/profil',
+  profileIndex: '/profil',
   profileFavorites: '/profil/mes-favoris',
   profileLists: '/profil/mes-listes'
 };

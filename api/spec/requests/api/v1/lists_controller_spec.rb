@@ -16,21 +16,60 @@ RSpec.describe Api::V1::ListsController do
     include_context 'with authenticated user'
 
     describe 'GET /api/v1/lists' do
+      let!(:custom_list) { create(:list, user: user, name: 'Custom List') }
+
       before do
-        create(:list, user: user, name: 'Custom List')
         get '/api/v1/lists'
       end
 
       it_behaves_like 'successful status'
       it_behaves_like 'json content type'
 
-      it 'returns user lists including favorites' do
-        expect(json_response['lists'].length).to eq(2)
+      it 'returns user lists excluding favorites' do
+        slugs = json_response['lists'].pluck('slug')
+        expect(slugs).to include(custom_list.slug)
       end
 
-      it 'includes the favorites list' do
+      it 'does not include the favorites list' do
         slugs = json_response['lists'].pluck('slug')
-        expect(slugs).to include('favorites')
+        expect(slugs).not_to include('favorites')
+      end
+
+      it 'does not include work_slugs by default' do
+        expect(json_response['lists'].first).not_to have_key('work_slugs')
+      end
+    end
+
+    describe 'GET /api/v1/lists?view=with_work_slugs' do
+      let!(:custom_list) { create(:list, user: user, name: 'Custom List') }
+      let!(:work) { create(:work) }
+
+      before do
+        custom_list.works << work
+        get '/api/v1/lists', params: { view: 'with_work_slugs' }
+      end
+
+      it_behaves_like 'successful status'
+      it_behaves_like 'json content type'
+
+      it 'returns the works slugs for each list' do
+        list = json_response['lists'].find { |l| l['slug'] == custom_list.slug }
+        expect(list['work_slugs']).to eq([work.slug])
+      end
+    end
+
+    describe 'GET /api/v1/lists?view=<invalid>' do
+      let!(:custom_list) { create(:list, user: user, name: 'Custom List') }
+
+      before do
+        get '/api/v1/lists', params: { view: 'not_a_real_view' }
+      end
+
+      it_behaves_like 'successful status'
+      it_behaves_like 'json content type'
+
+      it 'falls back to the default view' do
+        expect(json_response['lists'].first).not_to have_key('work_slugs')
       end
     end
 
@@ -113,6 +152,7 @@ RSpec.describe Api::V1::ListsController do
 
     describe 'PATCH /api/v1/lists/:slug' do
       let!(:list) { create(:list, user: user, name: 'Old Name') }
+      let!(:favorites_list) { user.favorites_list }
 
       context 'with valid params' do
         before do
@@ -128,7 +168,7 @@ RSpec.describe Api::V1::ListsController do
 
       context 'when updating favorites list' do
         before do
-          patch '/api/v1/lists/favorites', params: { name: 'New Favorites' }
+          patch "/api/v1/lists/#{favorites_list.slug}", params: { name: 'New Favorites' }
         end
 
         it_behaves_like 'forbidden status'
@@ -140,6 +180,8 @@ RSpec.describe Api::V1::ListsController do
     end
 
     describe 'DELETE /api/v1/lists/:slug' do
+      let!(:favorites_list) { user.favorites_list }
+
       context 'with a custom list' do
         let!(:list) { create(:list, user: user) }
 
@@ -153,7 +195,7 @@ RSpec.describe Api::V1::ListsController do
       end
 
       context 'when deleting favorites list' do
-        before { delete '/api/v1/lists/favorites' }
+        before { delete "/api/v1/lists/#{favorites_list.slug}" }
 
         it_behaves_like 'unprocessable_entity status'
 

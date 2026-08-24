@@ -9,7 +9,7 @@ const items = computed<DropdownMenuItem[]>(() => [
   {
     label: 'Profil',
     icon: 'material-symbols-light:account-box',
-    onSelect: () => navigateTo(ROUTES.profileInfo)
+    onSelect: () => navigateTo(ROUTES.profileIndex)
   },
   ...((currentUser.value?.admin && [
     {
