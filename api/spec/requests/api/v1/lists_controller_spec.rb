@@ -34,6 +34,43 @@ RSpec.describe Api::V1::ListsController do
         slugs = json_response['lists'].pluck('slug')
         expect(slugs).not_to include('favorites')
       end
+
+      it 'does not include work_slugs by default' do
+        expect(json_response['lists'].first).not_to have_key('work_slugs')
+      end
+    end
+
+    describe 'GET /api/v1/lists?view=with_work_slugs' do
+      let!(:custom_list) { create(:list, user: user, name: 'Custom List') }
+      let!(:work) { create(:work) }
+
+      before do
+        custom_list.works << work
+        get '/api/v1/lists', params: { view: 'with_work_slugs' }
+      end
+
+      it_behaves_like 'successful status'
+      it_behaves_like 'json content type'
+
+      it 'returns the works slugs for each list' do
+        list = json_response['lists'].find { |l| l['slug'] == custom_list.slug }
+        expect(list['work_slugs']).to eq([work.slug])
+      end
+    end
+
+    describe 'GET /api/v1/lists?view=<invalid>' do
+      let!(:custom_list) { create(:list, user: user, name: 'Custom List') }
+
+      before do
+        get '/api/v1/lists', params: { view: 'not_a_real_view' }
+      end
+
+      it_behaves_like 'successful status'
+      it_behaves_like 'json content type'
+
+      it 'falls back to the default view' do
+        expect(json_response['lists'].first).not_to have_key('work_slugs')
+      end
     end
 
     describe 'GET /api/v1/lists/:slug' do

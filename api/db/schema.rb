@@ -99,7 +99,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_02_090000) do
 
   create_table "lists", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.text "description"
+    t.string "description", limit: 75
     t.boolean "is_auto_list", default: false, null: false
     t.boolean "is_public", default: false, null: false
     t.integer "list_works_count", default: 0, null: false

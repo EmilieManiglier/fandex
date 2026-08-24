@@ -76,7 +76,7 @@ async function onCreateList() {
               {{ list.name }}
             </NuxtLink>
             <span class="text-sm text-(--color-description)">
-              {{ list.works_count }} œuvre{{ list.works_count > 2 ? 's' : '' }}
+              {{ list.works_count }} œuvre{{ list.works_count > 1 ? 's' : '' }}
             </span>
           </div>
 

@@ -119,7 +119,7 @@ useSeoMeta({
       <div class="flex flex-col gap-8 md:flex-row">
         <div class="shrink-0">
           <div
-            class="shadow-primary/10 aspect-2/3 w-48 overflow-hidden rounded-lg border-2 border-(--color-surface-700) shadow-2xl md:w-56"
+            class="shadow-primary/10 mb-4 aspect-2/3 w-48 overflow-hidden rounded-lg border-2 border-(--color-surface-700) shadow-2xl md:w-56"
           >
             <NuxtImg
               v-if="work.poster"
@@ -129,13 +129,7 @@ useSeoMeta({
             />
           </div>
 
-          <div class="mt-4 flex flex-col gap-4">
-            <AddToListModal :work="work" />
-
-            <UButton class="justify-center rounded-full px-8 py-3.5 md:w-full" variant="outline">
-              Choisir un statut
-            </UButton>
-          </div>
+          <AddToListModal :work="work" />
         </div>
 
         <div class="flex-1">

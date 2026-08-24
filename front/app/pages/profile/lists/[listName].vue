@@ -11,9 +11,7 @@ const { removeWorkFromList } = useWorkList();
 
 const routeListName = String(route.params.listName || '');
 
-const { data: list, refresh: refreshList } = await useApiFetch<List>(
-  `/lists/${route.params.listName}`
-);
+const { data: list, refresh: refreshList } = await useApiFetch<List>(`/lists/${routeListName}`);
 
 const listName = computed(() => list.value?.name || routeListName);
 

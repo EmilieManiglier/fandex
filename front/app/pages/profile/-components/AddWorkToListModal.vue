@@ -77,9 +77,17 @@ onBeforeUnmount(() => {
 });
 
 async function handleAddWork(work: Work) {
-  await addWorkToList(props.list, work.slug);
-  emit('added');
-  addWorkModalOpen.value = false;
+  if (isAddingWork.value) return;
+
+  isAddingWork.value = true;
+
+  try {
+    await addWorkToList(props.list, work.slug);
+    emit('added');
+    addWorkModalOpen.value = false;
+  } finally {
+    isAddingWork.value = false;
+  }
 }
 </script>
 
@@ -119,7 +127,11 @@ async function handleAddWork(work: Work) {
           <div
             v-for="work in searchResults"
             :key="work.slug"
-            class="relative flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-(--color-description)/10 disabled:cursor-not-allowed disabled:opacity-60"
+            class="relative flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-(--color-description)/10"
+            :class="
+              (isAddingWork || existingWorkSlugSet.has(work.slug)) &&
+              'cursor-not-allowed opacity-60'
+            "
           >
             <button
               type="button"

@@ -103,7 +103,7 @@ async function handleListDeleted() {
 
       <div class="mt-4 flex items-center justify-between">
         <p class="text-sm text-(--color-description)">
-          {{ list.works_count }} oeuvre{{ list.works_count > 2 ? 's' : '' }}
+          {{ list.works_count }} oeuvre{{ list.works_count > 1 ? 's' : '' }}
         </p>
         <p class="flex items-center gap-2 text-xs text-(--color-description)">
           <UIcon :name="list.is_public ? 'mdi:earth' : 'mdi:lock'" class="h-4 w-4" />
