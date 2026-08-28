@@ -10,9 +10,12 @@ class WorkSerializer < ApplicationSerializer
          :title,
          :slug,
          :status,
-         :synopsis,
          :release_date,
          :work_type
+
+  field :synopsis do |work|
+    work.synopsis&.body&.to_s
+  end
 
   field :poster do |work|
     work.poster_url

@@ -4,7 +4,7 @@ import type { NitroFetchOptions, NitroFetchRequest } from 'nitropack';
 type UseApiFetchOptions<T> = Omit<UseFetchOptions<T>, 'baseURL'>;
 type ApiFetchOptions = Omit<NitroFetchOptions<NitroFetchRequest>, 'baseURL'>;
 
-export const useApiFetch = <T>(url: string, options: UseApiFetchOptions<T> = {}) => {
+export const useApiFetch = <T>(url: string, fetchOptions: UseApiFetchOptions<T> = {}) => {
   const config = useRuntimeConfig();
   const csrfToken = useCookie('_fandex_csrf_token');
 
@@ -12,11 +12,11 @@ export const useApiFetch = <T>(url: string, options: UseApiFetchOptions<T> = {})
   const requestHeaders = useRequestHeaders(['cookie']);
 
   return useFetch<T>(url, {
-    ...options,
-    baseURL: config.public.apiBaseUrl as string,
+    ...fetchOptions,
+    baseURL: `${config.public.apiBaseUrl}/api/v1`,
     credentials: 'include', // To include cookies in requests
     headers: {
-      ...options.headers,
+      ...fetchOptions.headers,
       ...requestHeaders, // Forward cookies during SSR
       'X-CSRF-Token': csrfToken.value || ''
     }
@@ -27,13 +27,13 @@ export const useApiFetchRaw = () => {
   const config = useRuntimeConfig();
   const csrfToken = useCookie('_fandex_csrf_token');
 
-  return <T>(url: string, options: ApiFetchOptions = {}) =>
+  return <T>(url: string, fetchOptions: ApiFetchOptions = {}) =>
     $fetch<T>(url, {
-      ...options,
-      baseURL: config.public.apiBaseUrl as string,
+      ...fetchOptions,
+      baseURL: `${config.public.apiBaseUrl}/api/v1`,
       credentials: 'include',
       headers: {
-        ...(options.headers as Record<string, string>),
+        ...(fetchOptions.headers as Record<string, string>),
         'X-CSRF-Token': csrfToken.value || ''
       }
     } as NitroFetchOptions<NitroFetchRequest>);

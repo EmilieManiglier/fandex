@@ -15,6 +15,8 @@ class Work < ApplicationRecord
   has_one_attached :poster_image
   has_one_attached :banner_image
 
+  has_rich_text :synopsis
+
   enum :work_type, {
     movie: 'movie',
     serie: 'serie',
@@ -23,6 +25,7 @@ class Work < ApplicationRecord
   }
 
   enum :status, {
+    upcoming: 'upcoming',
     ongoing: 'ongoing',
     finished: 'finished',
     cancelled: 'cancelled'
@@ -51,10 +54,10 @@ class Work < ApplicationRecord
   validates :tmdb_id, uniqueness: true, allow_nil: true
 
   scope :by_work_type, ->(type) { where(work_type: type) }
-  scope :with_poster, -> { where.not(poster: [nil, '']) }
+  scope :with_poster, -> { joins(:poster_image_attachment) }
   scope :with_release_date, -> { where.not(release_date: nil) }
   scope :with_rating, -> { where.not(global_rating: nil) }
-  scope :with_synopsis, -> { where.not(synopsis: [nil, '']) }
+  scope :with_synopsis, -> { joins(:rich_text_synopsis).where.not(action_text_rich_texts: { body: [nil, ''] }) }
   scope :by_status, ->(status) { where(status: status) }
   scope :by_genres, ->(slugs) { joins(:genres).where(genres: { slug: slugs }) }
   scope :by_countries, ->(codes) { where(original_language: codes) }
@@ -73,7 +76,7 @@ class Work < ApplicationRecord
   after_create :create_default_season, if: :movie?
 
   def self.ransackable_attributes(auth_object = nil)
-    ["alternative_titles", "banner", "created_at", "franchise_id", "global_rating", "id", "id_value", "original_language", "poster", "release_date", "slug", "source", "status", "synopsis", "title", "tmdb_id", "updated_at", "work_type"]
+    ["alternative_titles", "banner", "created_at", "franchise_id", "global_rating", "id", "id_value", "original_language", "poster", "release_date", "slug", "source", "status", "title", "tmdb_id", "updated_at", "work_type"]
   end
 
   # Returns the poster URL: uploaded image takes priority over TMDB URL

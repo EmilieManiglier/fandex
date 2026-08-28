@@ -11,11 +11,11 @@ useSeoMeta({
     'Découvrez une vaste collection de films, séries, animés et mangas avec Fandex. Suivez, notez et partagez vos avis sur vos médias préférés.'
 });
 
-const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
+const { data: worksData } = await useApiFetch<PaginatedWorks>('/api/v1/works', {
   query: { limit: 10, with_poster: true, with_release_date: true, latest: true }
 });
 
-const { data: topWorksData } = await useApiFetch<PaginatedWorks>('/works', {
+const { data: topWorksData } = await useApiFetch<PaginatedWorks>('/api/v1/works', {
   query: { limit: 20, with_poster: true, with_top_rating: true, with_synopsis: true }
 });
 

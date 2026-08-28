@@ -46,7 +46,7 @@ watch(searchTerm, (value) => {
     searchError.value = '';
 
     try {
-      const response = await apiFetch<PaginatedWorks>('/works', {
+      const response = await apiFetch<PaginatedWorks>('/api/v1/works', {
         query: {
           search: term,
           page: 1,

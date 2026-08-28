@@ -26,6 +26,8 @@ ActiveAdmin.register Work do
   filter :title
   filter :slug
   filter :work_type
+  filter :status
+  filter :release_date
 
   index do
     selectable_column
@@ -78,7 +80,7 @@ ActiveAdmin.register Work do
       f.input :work_type, as: :select, collection: Work.work_types.keys
       f.input :status, as: :select, collection: Work.statuses.keys
       f.input :source, as: :select, collection: Work.sources.keys
-      f.input :synopsis
+      f.input :synopsis, as: :rich_text_area
       f.input :release_date, as: :date_picker
       f.input :original_language
       f.input :global_rating

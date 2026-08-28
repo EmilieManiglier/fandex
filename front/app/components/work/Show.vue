@@ -101,7 +101,7 @@ useSeoMeta({
 
     <UButton
       :to="backLink"
-      class="rounded-full px-8 py-3.5"
+      class="gap-1 rounded-full px-8 py-3.5"
       variant="outline"
       icon="material-symbols:arrow-left-alt-rounded"
     >
@@ -180,8 +180,14 @@ useSeoMeta({
               {{ genre.name }}
             </UBadge>
           </div>
-          <p class="mb-8 max-w-3xl leading-relaxed text-(--color-description)">
-            {{ work.synopsis || 'Aucun synopsis disponible pour ce contenu.' }}
+
+          <SanitizedHtml
+            v-if="work.synopsis"
+            :content="work.synopsis"
+            class="mb-8 max-w-3xl leading-relaxed text-(--color-description)"
+          />
+          <p v-else class="mb-8 max-w-3xl leading-relaxed text-(--color-description)">
+            Aucun synopsis disponible pour ce contenu
           </p>
 
           <div

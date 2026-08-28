@@ -75,7 +75,7 @@ module Api
           order = { global_rating: :desc }
         end
 
-        Work.includes(:genres, :work_genres)
+        Work.includes(:genres, :work_genres, :poster_image_attachment, :banner_image_attachment)
             .then { |scope| apply_filters(scope) }
             .order(order)
             .distinct
