@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 ActiveAdmin.register User do
-  menu priority: 2
+  menu priority: 3
 
   before_action :remove_params_if_blank, only: [:create, :update]
 
@@ -43,13 +43,6 @@ ActiveAdmin.register User do
       row :email
       row :created_at
       row :updated_at
-    end
-
-    panel I18n.t('active_admin.user.show.panel_terms.title') do
-      table_for user.terms.order(created_at: :desc) do
-        column(:version)
-        column(:effective_at)
-      end
     end
   end
 

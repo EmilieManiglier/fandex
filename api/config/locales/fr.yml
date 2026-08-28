@@ -8,9 +8,9 @@ fr:
       user:
         one: Utilisateur
         other: Utilisateurs
-      term:
-        one: CGU
-        other: CGU
+      work:
+        one: Œuvre
+        other: Œuvres
     attributes:
       admin_user:
         current_sign_in_at: Date de la connexion actuelle

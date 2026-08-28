@@ -2,6 +2,8 @@
 
 # The Work model represents a movie, series, anime or manga. It belongs to a franchise and has many seasons.
 class Work < ApplicationRecord
+  attr_accessor :remove_poster_image, :remove_banner_image
+
   belongs_to :franchise, optional: true
 
   has_many :seasons, dependent: :destroy
@@ -9,6 +11,9 @@ class Work < ApplicationRecord
   has_many :genres, through: :work_genres
   has_many :list_works, dependent: :destroy
   has_many :lists, through: :list_works
+
+  has_one_attached :poster_image
+  has_one_attached :banner_image
 
   enum :work_type, {
     movie: 'movie',
@@ -66,6 +71,24 @@ class Work < ApplicationRecord
 
   # Automatically create a default season for movies after creation
   after_create :create_default_season, if: :movie?
+
+  def self.ransackable_attributes(auth_object = nil)
+    ["alternative_titles", "banner", "created_at", "franchise_id", "global_rating", "id", "id_value", "original_language", "poster", "release_date", "slug", "source", "status", "synopsis", "title", "tmdb_id", "updated_at", "work_type"]
+  end
+
+  # Returns the poster URL: uploaded image takes priority over TMDB URL
+  def poster_url
+    return Rails.application.routes.url_helpers.rails_blob_url(poster_image) if poster_image.attached?
+
+    poster
+  end
+
+  # Returns the banner URL: uploaded image takes priority over TMDB URL
+  def banner_url
+    return Rails.application.routes.url_helpers.rails_blob_url(banner_image) if banner_image.attached?
+
+    banner
+  end
 
   private
 
