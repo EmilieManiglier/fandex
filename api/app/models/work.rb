@@ -2,7 +2,7 @@
 
 # The Work model represents a movie, series, anime or manga. It belongs to a franchise and has many seasons.
 class Work < ApplicationRecord
-  attr_accessor :remove_poster_image, :remove_banner_image
+  attr_accessor :remove_poster_image, :remove_banner_image, :custom_genres
 
   belongs_to :franchise, optional: true
 

@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 ActiveAdmin.register AdminUser do
-  menu priority: 4
-
   permit_params :email, :password, :password_confirmation
 
   index do

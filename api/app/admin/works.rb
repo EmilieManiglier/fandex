@@ -5,6 +5,7 @@ ActiveAdmin.register Work do
 
   permit_params :banner,
                 :banner_image,
+                :custom_genres,
                 :franchise_id,
                 :global_rating,
                 :original_language,
@@ -86,7 +87,9 @@ ActiveAdmin.register Work do
       f.input :global_rating
       f.input :tmdb_id
       f.input :franchise
-      f.input :genres, as: :check_boxes, collection: Genre.all
+      f.input :genres, as: :check_boxes, collection: Genre.order(:name)
+      f.input :custom_genres, as: :string, label: 'Nouveaux genres',
+                              hint: 'Créer de nouveaux genres (séparer par des virgules). Ils seront automatiquement associés à cette œuvre.'
       f.input :alternative_titles, as: :string, input_html: { value: f.object.alternative_titles&.join(', ') },
                                    hint: 'Séparer les titres par des virgules'
 
@@ -115,12 +118,14 @@ ActiveAdmin.register Work do
   controller do
     def update
       handle_alternative_titles
+      handle_custom_genres
       handle_image_removal
       super
     end
 
     def create
       handle_alternative_titles
+      handle_custom_genres
       super
     end
 
@@ -133,6 +138,28 @@ ActiveAdmin.register Work do
                                            .split(',')
                                            .map(&:strip)
                                            .reject(&:blank?)
+    end
+
+    def handle_custom_genres
+      custom_genres_input = params[:work].delete(:custom_genres)
+
+      # Filter out empty values from checkbox (Rails includes hidden field with empty value)
+      if params[:work][:genre_ids].present?
+        params[:work][:genre_ids] = params[:work][:genre_ids].reject(&:blank?).map(&:to_i)
+      end
+
+      return if custom_genres_input.blank?
+
+      new_genre_ids = custom_genres_input.split(',').map(&:strip).reject(&:blank?).map do |genre_name|
+        genre = Genre.find_or_create_by(name: genre_name) do |g|
+          g.slug = genre_name.parameterize
+        end
+        genre.id
+      end
+
+      # Merge with existing selected genre_ids
+      params[:work][:genre_ids] ||= []
+      params[:work][:genre_ids] = (params[:work][:genre_ids] + new_genre_ids).uniq
     end
 
     def handle_image_removal

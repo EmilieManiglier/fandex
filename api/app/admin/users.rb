@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 ActiveAdmin.register User do
-  menu priority: 3
-
   before_action :remove_params_if_blank, only: [:create, :update]
 
   permit_params :email,
