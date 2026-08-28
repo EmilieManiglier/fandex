@@ -88,20 +88,26 @@ RSpec.describe Api::V1::WorksController do
       end
 
       describe 'with_poster' do
-        let!(:work_with_poster) { create(:work) }
+        let!(:work_with_poster_image) { create(:work, poster: nil) }
+        let!(:work_with_poster_url) { create(:work) }
         let!(:work_without_poster) { create(:work, poster: nil) }
         let!(:work_with_empty_poster) { create(:work, poster: '') }
 
         before do
-          work_with_poster.poster_image.attach(
+          work_with_poster_image.poster_image.attach(
             io: StringIO.new('poster'), filename: 'poster.jpg', content_type: 'image/jpeg'
           )
           get '/api/v1/works', params: { with_poster: true }
         end
 
-        it 'returns only works with a poster' do
+        it 'returns works with an uploaded poster image' do
           slugs = json_response['works'].pluck('slug')
-          expect(slugs).to include(work_with_poster.slug)
+          expect(slugs).to include(work_with_poster_image.slug)
+        end
+
+        it 'returns works with a poster URL' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).to include(work_with_poster_url.slug)
         end
 
         it 'does not return works without a poster' do

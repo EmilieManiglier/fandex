@@ -40,7 +40,7 @@ const schema = object({
   synopsis: string(),
   release_date: string(),
   original_language: string(),
-  global_rating: number().nullable().min(0, 'Min: 0').max(10, 'Max: 10'),
+  global_rating: number().nullable().min(0, 'Min: 0').max(5, 'Max: 5'),
   poster: string().url('URL invalide'),
   banner: string().url('URL invalide'),
   genre_ids: array().of(number().required()).default([]),

@@ -53,7 +53,11 @@ class Work < ApplicationRecord
   validates :tmdb_id, uniqueness: true, allow_nil: true
 
   scope :by_work_type, ->(type) { where(work_type: type) }
-  scope :with_poster, -> { joins(:poster_image_attachment) }
+  scope :with_poster, lambda {
+    left_joins(:poster_image_attachment)
+      .where.not(active_storage_attachments: { id: nil })
+      .or(where.not(poster: [nil, '']))
+  }
   scope :with_release_date, -> { where.not(release_date: nil) }
   scope :with_rating, -> { where.not(global_rating: nil) }
   scope :with_synopsis, -> { joins(:rich_text_synopsis).where.not(action_text_rich_texts: { body: [nil, ''] }) }

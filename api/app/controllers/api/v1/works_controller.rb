@@ -92,7 +92,8 @@ module Api
       end
 
       def assign_genres(work)
-        genre_ids = params[:genre_ids] || []
+        genre_ids_param = params[:genre_ids]
+        genre_ids = Array.wrap(genre_ids_param).compact_blank
 
         # Handle custom genres (create if not exists)
         if params[:custom_genres].present?
@@ -105,9 +106,10 @@ module Api
           genre_ids = (genre_ids.map(&:to_i) + custom_genre_ids).uniq
         end
 
-        return if genre_ids.blank?
+        # Keep existing genres unless the request explicitly provided genre_ids/custom_genres
+        return if genre_ids_param.nil? && params[:custom_genres].blank?
 
-        work.genre_ids = genre_ids
+        work.genre_ids = genre_ids.map(&:to_i)
       end
 
       def work_params
