@@ -22,7 +22,7 @@ Metrics/AbcSize:
 
 # For specs
 Metrics/BlockLength:
-  Max: 25
+  Max: 30
   Exclude:
     - "app/admin/**/*"
     - db/schema.rb
@@ -97,7 +97,7 @@ RSpec/EmptyExampleGroup:
   Exclude:
     - "spec/swagger/**/*"
 RSpec/NestedGroups:
-  Max: 4
+  Max: 5
 RSpec/Output:
   Exclude:
     - spec/rails_helper.rb

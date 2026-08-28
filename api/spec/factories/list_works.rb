@@ -2,7 +2,7 @@
 
 FactoryBot.define do
   factory :list_work do
-    association :list
-    association :work
+    list
+    work
   end
 end

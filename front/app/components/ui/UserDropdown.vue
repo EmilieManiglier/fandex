@@ -4,6 +4,7 @@ import { ROUTES } from '~/constants/routeNames';
 
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
+const config = useRuntimeConfig();
 
 const items = computed<DropdownMenuItem[]>(() => [
   {
@@ -13,8 +14,14 @@ const items = computed<DropdownMenuItem[]>(() => [
   },
   ...((currentUser.value?.admin && [
     {
-      label: 'Gestion Admin',
-      icon: 'material-symbols-light:admin-panel-settings'
+      label: 'Dashboard Admin',
+      icon: 'material-symbols-light:admin-panel-settings',
+      onSelect: () => navigateTo(ROUTES.adminWorks)
+    },
+    {
+      label: 'Active Admin',
+      icon: 'material-symbols-light:admin-panel-settings',
+      onSelect: () => window.open(`${config.public.apiBaseUrl}/admin`, '_blank')
     }
   ]) ||
     []),

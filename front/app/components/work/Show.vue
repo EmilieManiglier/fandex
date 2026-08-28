@@ -1,11 +1,17 @@
 <script lang="ts" setup>
 import { workTypeLabels, workTypes, type Work, type WorkType } from '~/types/work';
+import { useAuthStore } from '~/stores/auth';
 import AddToListModal from './-components/AddToListModal.vue';
+import { ROUTES } from '~/constants/routeNames';
 
 const props = defineProps<{ workType: WorkType }>();
 
 const route = useRoute();
 const toast = useToast();
+const authStore = useAuthStore();
+const { currentUser } = storeToRefs(authStore);
+
+const isAdmin = computed(() => currentUser.value?.admin ?? false);
 
 const slug = computed(() => route.params.slug as string);
 const workStatus = computed(() => {
@@ -101,7 +107,7 @@ useSeoMeta({
 
     <UButton
       :to="backLink"
-      class="rounded-full px-8 py-3.5"
+      class="gap-1 rounded-full px-8 py-3.5"
       variant="outline"
       icon="material-symbols:arrow-left-alt-rounded"
     >
@@ -111,7 +117,12 @@ useSeoMeta({
 
   <div v-if="work" class="min-h-screen">
     <div class="relative h-[50vh] min-h-100 overflow-hidden">
-      <NuxtImg v-if="work.banner" :src="work.banner" alt="" class="h-full w-full object-cover" />
+      <NuxtImg
+        v-if="work.banner || work.poster"
+        :src="work.banner || work.poster || undefined"
+        alt=""
+        class="h-full w-full object-cover"
+      />
       <div class="hero-bg" />
     </div>
 
@@ -156,6 +167,18 @@ useSeoMeta({
               </span>
             </button>
 
+            <NuxtLink
+              v-if="isAdmin"
+              :to="`${ROUTES.adminWorks}/${work.slug}`"
+              class="flex-center-center group h-8 w-8 shrink-0 rounded-full bg-white"
+            >
+              <UIcon
+                name="material-symbols-light:edit-outline-rounded"
+                class="text-secondary h-5 w-5 transition-transform group-hover:scale-110"
+              />
+              <span class="sr-only">Modifier</span>
+            </NuxtLink>
+
             <h1 class="text-3xl font-bold md:text-4xl">{{ work.title }}</h1>
           </div>
 
@@ -166,7 +189,10 @@ useSeoMeta({
               year="numeric"
               class="block text-xs"
             />
-            <UIcon v-if="getCountryName(work.original_language ?? '')" name="ci:dot-01-xs" />
+            <UIcon
+              v-if="work.release_date && getCountryName(work.original_language ?? '')"
+              name="ci:dot-01-xs"
+            />
             <span>{{ getCountryName(work.original_language ?? '') }}</span>
           </p>
 
@@ -180,8 +206,14 @@ useSeoMeta({
               {{ genre.name }}
             </UBadge>
           </div>
-          <p class="mb-8 max-w-3xl leading-relaxed text-(--color-description)">
-            {{ work.synopsis || 'Aucun synopsis disponible pour ce contenu.' }}
+
+          <SanitizedHtml
+            v-if="work.synopsis"
+            :content="work.synopsis"
+            class="mb-8 max-w-3xl leading-relaxed text-(--color-description)"
+          />
+          <p v-else class="mb-8 max-w-3xl leading-relaxed text-(--color-description)">
+            Aucun synopsis disponible pour ce contenu
           </p>
 
           <div

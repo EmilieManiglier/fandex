@@ -4,21 +4,27 @@
 class WorkSerializer < ApplicationSerializer
   identifier :slug
 
-  fields :banner,
-         :alternative_titles,
+  fields :alternative_titles,
          :global_rating,
          :original_language,
-         :poster,
          :title,
          :slug,
          :status,
-         :synopsis,
          :release_date,
          :work_type
+
+  field :synopsis do |work|
+    work.synopsis&.body&.to_s
+  end
+
+  field :poster, &:poster_url
+
+  field :banner, &:banner_url
 
   field :genres do |work|
     work.genres.map do |genre|
       {
+        id: genre.id,
         name: genre.name,
         slug: genre.slug
       }

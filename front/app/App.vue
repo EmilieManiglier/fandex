@@ -4,7 +4,7 @@ const toaster = { expand: false };
 </script>
 
 <template>
-  <UApp :toaster="toaster">
+  <UApp :toaster="toaster" :scroll-body="false">
     <Header />
 
     <main class="min-h-screen pt-18">

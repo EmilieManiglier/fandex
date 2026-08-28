@@ -36,19 +36,24 @@ RSpec.describe List do
   end
 
   describe 'favorites slug validation' do
+    let(:user) { create(:user) }
+    let(:list) { build(:list, user: user, slug: 'favorites', is_auto_list: false) }
+
     it 'prevents creating a list with favorites slug when is_auto_list is false' do
-      user = create(:user)
-      list = build(:list, user: user, slug: 'favorites', is_auto_list: false)
       expect(list).not_to be_valid
+    end
+
+    it 'adds an error to the reserved slug' do
+      list.valid?
+
       expect(list.errors[:slug]).to include('is reserved for the default favorites list')
     end
 
     it 'allows creating a list with favorites slug when is_auto_list is true' do
-      user = create(:user)
       # Use delete to bypass the before_destroy callback that prevents favorites deletion
       user.favorites_list&.delete
-      list = build(:list, :favorites, user: user)
-      expect(list).to be_valid
+      favorites_list = build(:list, :favorites, user: user)
+      expect(favorites_list).to be_valid
     end
   end
 
@@ -65,20 +70,35 @@ RSpec.describe List do
   end
 
   describe 'prevent favorites deletion' do
-    it 'prevents deleting the favorites list' do
-      user = create(:user)
-      favorites_list = user.favorites_list
+    let(:user) { create(:user) }
+    let(:favorites_list) { user.favorites_list }
 
+    it 'prevents deleting the favorites list' do
       expect(favorites_list.destroy).to be false
+    end
+
+    it 'adds an error when deleting the favorites list' do
+      favorites_list.destroy
+
       expect(favorites_list.errors[:base]).to include('Cannot delete the favorites list')
-      expect(user.favorites_list).to be_present
+    end
+
+    it 'keeps the favorites list' do
+      favorites_list.destroy
+
+      expect(user.reload.favorites_list).to be_present
     end
 
     it 'allows deleting regular lists' do
-      user = create(:user)
       list = create(:list, user: user)
 
       expect(list.destroy).to be_truthy
+    end
+
+    it 'removes deleted regular lists' do
+      list = create(:list, user: user)
+      list.destroy
+
       expect(described_class.find_by(id: list.id)).to be_nil
     end
   end
@@ -94,10 +114,16 @@ RSpec.describe List do
       expect(association.macro).to eq :has_many
     end
 
-    it 'has many works through list_works' do
-      association = described_class.reflect_on_association(:works)
-      expect(association.macro).to eq :has_many
-      expect(association.options[:through]).to eq :list_works
+    describe 'works association' do
+      let(:association) { described_class.reflect_on_association(:works) }
+
+      it 'has many works' do
+        expect(association.macro).to eq :has_many
+      end
+
+      it 'uses list_works as the join association' do
+        expect(association.options[:through]).to eq :list_works
+      end
     end
   end
 
@@ -111,10 +137,13 @@ RSpec.describe List do
 
   describe 'scopes' do
     let(:user) { create(:user) }
+    let!(:custom_list) { create(:list, user: user) }
 
-    it '.custom returns only non-auto lists' do
-      custom_list = create(:list, user: user)
+    it '.custom returns custom lists' do
       expect(user.lists.custom).to include(custom_list)
+    end
+
+    it '.custom excludes auto lists' do
       expect(user.lists.custom).not_to include(user.favorites_list)
     end
   end

@@ -44,7 +44,7 @@ class WorkImporter < ApplicationService
 
     (1..pages).each do |page|
       Rails.logger.info "[WorkImporter] Fetching TMDB movies page #{page}/#{pages}"
-      response = client.discover_movies(page:, **discovery_options)
+      response = client.discover_movies(page: page, **discovery_options)
 
       response['results'].each do |tmdb_movie|
         import_tmdb_movie(tmdb_movie, results)
@@ -90,7 +90,7 @@ class WorkImporter < ApplicationService
 
     (1..pages).each do |page|
       Rails.logger.info "[WorkImporter] Fetching TMDB TV shows page #{page}/#{pages}"
-      response = client.discover_tv(page:, **discovery_options)
+      response = client.discover_tv(page: page, **discovery_options)
 
       response['results'].each do |tmdb_tv|
         import_tmdb_tv_show(tmdb_tv, results, client)
@@ -102,7 +102,7 @@ class WorkImporter < ApplicationService
 
   def import_tmdb_tv_show(tmdb_tv, results, client)
     work_type = options[:work_type] || 'serie'
-    attributes = ExternalApis::Tmdb::Mapper.tv_to_work(tmdb_tv, work_type:)
+    attributes = ExternalApis::Tmdb::Mapper.tv_to_work(tmdb_tv, work_type: work_type)
     tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
     existing = Work.find_by(tmdb_id: tmdb_tv['id'])
 

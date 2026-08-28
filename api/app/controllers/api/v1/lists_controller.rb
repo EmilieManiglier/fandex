@@ -89,7 +89,8 @@ module Api
       end
 
       def ordered_list_works
-        Work.joins(:list_works)
+        Work.includes(:poster_image_attachment, :banner_image_attachment)
+            .joins(:list_works)
             .where(list_works: { list_id: @list.id })
             .includes(:genres)
             .order('list_works.created_at DESC')

@@ -6,7 +6,7 @@ export default defineNuxtPlugin(async () => {
   if (!csrfToken.value) {
     try {
       await $fetch('/csrf_tokens', {
-        baseURL: config.public.apiBaseUrl as string,
+        baseURL: `${config.public.apiBaseUrl}/api/v1`,
         credentials: 'include'
       });
     } catch (error) {

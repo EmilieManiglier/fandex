@@ -1,6 +1,7 @@
 import type { Season } from '~/types/season';
 
 export type Genre = {
+  id?: number;
   name: string;
   slug: string;
 };
@@ -26,6 +27,7 @@ export type Franchise = {
 };
 
 export type Work = {
+  alternative_titles?: string[];
   banner: string | null;
   franchise: Franchise | null;
   genres: Genre[];

@@ -5,7 +5,7 @@ const config = useRuntimeConfig();
 const route = useRoute();
 const router = useRouter();
 
-const { data: genres, status } = await useLazyFetch(`${config.public.apiBaseUrl}/genres`, {
+const { data: genres, status } = await useLazyFetch(`${config.public.apiBaseUrl}/api/v1/genres`, {
   key: 'work-genres',
   transform: (response: Genre[]) => {
     return response.map((genre) => ({

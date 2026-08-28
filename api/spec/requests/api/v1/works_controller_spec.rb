@@ -42,7 +42,7 @@ RSpec.describe Api::V1::WorksController do
         let!(:anime) { create(:work, work_type: 'anime') }
         let!(:manga) { create(:work, work_type: 'manga') }
 
-        before { get '/api/v1/works', params: { work_type: } }
+        before { get '/api/v1/works', params: { work_type: work_type } }
 
         context 'when filtering by movie' do
           let(:work_type) { 'movie' }
@@ -88,15 +88,26 @@ RSpec.describe Api::V1::WorksController do
       end
 
       describe 'with_poster' do
-        let!(:work_with_poster) { create(:work, poster: 'https://example.com/poster.jpg') }
+        let!(:work_with_poster_image) { create(:work, poster: nil) }
+        let!(:work_with_poster_url) { create(:work) }
         let!(:work_without_poster) { create(:work, poster: nil) }
         let!(:work_with_empty_poster) { create(:work, poster: '') }
 
-        before { get '/api/v1/works', params: { with_poster: true } }
+        before do
+          work_with_poster_image.poster_image.attach(
+            io: StringIO.new('poster'), filename: 'poster.jpg', content_type: 'image/jpeg'
+          )
+          get '/api/v1/works', params: { with_poster: true }
+        end
 
-        it 'returns only works with a poster' do
+        it 'returns works with an uploaded poster image' do
           slugs = json_response['works'].pluck('slug')
-          expect(slugs).to include(work_with_poster.slug)
+          expect(slugs).to include(work_with_poster_image.slug)
+        end
+
+        it 'returns works with a poster URL' do
+          slugs = json_response['works'].pluck('slug')
+          expect(slugs).to include(work_with_poster_url.slug)
         end
 
         it 'does not return works without a poster' do
@@ -124,10 +135,12 @@ RSpec.describe Api::V1::WorksController do
 
       describe 'with_top_rating' do
         let!(:work_with_rating) { create(:work, global_rating: 4.5) }
-        let!(:work_with_low_rating) { create(:work, global_rating: 2.0) }
         let!(:work_without_rating) { create(:work, global_rating: nil) }
 
-        before { get '/api/v1/works', params: { with_top_rating: true } }
+        before do
+          create(:work, global_rating: 2.0)
+          get '/api/v1/works', params: { with_top_rating: true }
+        end
 
         it 'returns only works with a global rating' do
           slugs = json_response['works'].pluck('slug')
@@ -176,34 +189,52 @@ RSpec.describe Api::V1::WorksController do
       end
 
       describe 'combined filters' do
-        let!(:matching_work) { create(:work, work_type: 'movie', poster: 'https://example.com/poster.jpg', global_rating: 4.0) }
-        let!(:wrong_type) { create(:work, work_type: 'serie', poster: 'https://example.com/poster.jpg', global_rating: 3.0) }
+        let!(:matching_work) { create(:work, work_type: 'movie', global_rating: 4.0) }
+        let!(:wrong_type) { create(:work, work_type: 'serie', global_rating: 3.0) }
         let!(:no_poster) { create(:work, work_type: 'movie', poster: nil, global_rating: 7.0) }
-        let!(:no_rating) { create(:work, work_type: 'movie', poster: 'https://example.com/poster.jpg', global_rating: nil) }
+        let!(:no_rating) { create(:work, work_type: 'movie', global_rating: nil) }
 
-        before { get '/api/v1/works', params: { work_type: 'movie', with_poster: true, with_top_rating: true } }
+        before do
+          [matching_work, wrong_type, no_rating].each do |work|
+            work.poster_image.attach(
+              io: StringIO.new('poster'), filename: "#{work.slug}.jpg", content_type: 'image/jpeg'
+            )
+          end
+          get '/api/v1/works', params: { work_type: 'movie', with_poster: true, with_top_rating: true }
+        end
 
-        it 'applies all filters together' do
-          slugs = json_response['works'].pluck('slug')
-          expect(slugs).to include(matching_work.slug)
-          expect(slugs).not_to include(wrong_type.slug, no_poster.slug, no_rating.slug)
+        it 'returns works matching all filters' do
+          expect(json_response['works'].pluck('slug')).to include(matching_work.slug)
+        end
+
+        it 'excludes works that do not match all filters' do
+          expect(json_response['works'].pluck('slug')).not_to include(
+            wrong_type.slug, no_poster.slug, no_rating.slug
+          )
         end
       end
 
       describe 'search' do
         let!(:work_by_title) { create(:work, title: 'The Dark Knight') }
         let!(:work_by_slug) { create(:work, title: 'Random Movie', slug: 'batman-begins') }
-        let!(:work_by_synopsis) { create(:work, title: 'Another Movie', synopsis: 'A story about Batman saving Gotham') }
-        let!(:work_by_alt_title) { create(:work, title: 'Third Movie', alternative_titles: ['Batman Returns', 'Le Retour de Batman']) }
+        let!(:work_by_alt_title) {
+          create(:work, title: 'Third Movie', alternative_titles: ['Batman Returns', 'Le Retour de Batman'])
+        }
         let!(:unrelated_work) { create(:work, title: 'Spider-Man', slug: 'spider-man', synopsis: 'A spider hero') }
+
+        before do
+          create(:work, title: 'Another Movie', synopsis: 'A story about Batman saving Gotham')
+        end
 
         context 'when searching by title' do
           before { get '/api/v1/works', params: { search: 'Dark Knight' } }
 
           it 'returns works matching the title' do
-            slugs = json_response['works'].pluck('slug')
-            expect(slugs).to include(work_by_title.slug)
-            expect(slugs).not_to include(unrelated_work.slug)
+            expect(json_response['works'].pluck('slug')).to include(work_by_title.slug)
+          end
+
+          it 'does not return unrelated works' do
+            expect(json_response['works'].pluck('slug')).not_to include(unrelated_work.slug)
           end
         end
 
@@ -245,20 +276,362 @@ RSpec.describe Api::V1::WorksController do
         end
 
         context 'when combined with work_type filter' do
-          let!(:batman_movie) { create(:work, title: 'Batman Movie', work_type: 'movie') }
-          let!(:batman_serie) { create(:work, title: 'Batman Serie', work_type: 'serie') }
-
-          before { get '/api/v1/works', params: { search: 'Batman', work_type: 'movie' } }
+          before do
+            create(:work, title: 'Batman Movie', slug: 'batman-movie-filter', work_type: 'movie')
+            create(:work, title: 'Batman Serie', slug: 'batman-serie-filter', work_type: 'serie')
+            get '/api/v1/works', params: { search: 'Batman', work_type: 'movie' }
+          end
 
           it 'applies both search and work_type filters' do
             slugs = json_response['works'].pluck('slug')
-            expect(slugs).to include(batman_movie.slug)
+            expect(slugs).to include('batman-movie-filter')
           end
 
           it 'does not return works that do not match both filters' do
             slugs = json_response['works'].pluck('slug')
-            expect(slugs).not_to include(batman_serie.slug)
+            expect(slugs).not_to include('batman-serie-filter')
           end
+        end
+      end
+
+      describe 'status' do
+        let!(:ongoing_work) { create(:work, status: 'ongoing') }
+        let!(:finished_work) { create(:work, status: 'finished') }
+
+        before { get '/api/v1/works', params: { status: 'ongoing' } }
+
+        it 'returns works with the requested status' do
+          expect(json_response['works'].pluck('slug')).to include(ongoing_work.slug)
+        end
+
+        it 'does not return works with another status' do
+          expect(json_response['works'].pluck('slug')).not_to include(finished_work.slug)
+        end
+      end
+
+      describe 'genres' do
+        let!(:drama) { Genre.create!(name: 'Drama', slug: 'drama') }
+        let!(:comedy) { Genre.create!(name: 'Comedy', slug: 'comedy') }
+        let!(:drama_work) { create(:work, genres: [drama]) }
+        let!(:comedy_work) { create(:work, genres: [comedy]) }
+
+        before { get '/api/v1/works', params: { genres: drama.slug } }
+
+        it 'accepts a scalar genre' do
+          expect(json_response['works'].pluck('slug')).to include(drama_work.slug)
+        end
+
+        it 'filters out other genres for a scalar genre' do
+          expect(json_response['works'].pluck('slug')).not_to include(comedy_work.slug)
+        end
+
+        it 'accepts multiple genres' do
+          get '/api/v1/works', params: { genres: [drama.slug, comedy.slug] }
+
+          expect(json_response['works'].pluck('slug')).to include(drama_work.slug, comedy_work.slug)
+        end
+      end
+
+      describe 'countries' do
+        let!(:french_work) { create(:work, original_language: 'FR') }
+        let!(:japanese_work) { create(:work, original_language: 'JP') }
+
+        before { get '/api/v1/works', params: { countries: 'FR' } }
+
+        it 'accepts a scalar country' do
+          expect(json_response['works'].pluck('slug')).to include(french_work.slug)
+        end
+
+        it 'filters out other countries for a scalar country' do
+          expect(json_response['works'].pluck('slug')).not_to include(japanese_work.slug)
+        end
+
+        it 'accepts multiple countries' do
+          get '/api/v1/works', params: { countries: ['FR', 'JP'] }
+
+          expect(json_response['works'].pluck('slug')).to include(french_work.slug, japanese_work.slug)
+        end
+      end
+    end
+
+    describe 'sorting' do
+      let!(:alpha) { create(:work, title: 'Alpha', global_rating: 2, release_date: '2020-01-01') }
+      let!(:zulu) { create(:work, title: 'Zulu', global_rating: 5, release_date: '2025-01-01') }
+
+      it 'sorts an allowed column ascending by default' do
+        get '/api/v1/works', params: { sort_by: 'title' }
+
+        expect(json_response['works'].pluck('title')).to eq(json_response['works'].pluck('title').sort)
+      end
+
+      it 'sorts an allowed column descending' do
+        get '/api/v1/works', params: { sort_by: 'title', sort_order: 'desc' }
+
+        expect(json_response['works'].pluck('title')).to eq(json_response['works'].pluck('title').sort.reverse)
+      end
+
+      it 'falls back to release date descending for a forbidden column' do
+        get '/api/v1/works', params: { sort_by: 'created_at', sort_order: 'asc' }
+
+        dates = json_response['works'].pluck('release_date').compact
+        expect(dates).to eq(dates.sort.reverse)
+      end
+
+      it 'sorts ratings ascending when requested' do
+        get '/api/v1/works', params: { rating: 'asc' }
+
+        slugs = json_response['works'].pluck('slug')
+        expect(slugs.index(alpha.slug)).to be < slugs.index(zulu.slug)
+      end
+
+      it 'sorts ratings descending for any other rating value' do
+        get '/api/v1/works', params: { rating: 'desc' }
+
+        slugs = json_response['works'].pluck('slug')
+        expect(slugs.index(zulu.slug)).to be < slugs.index(alpha.slug)
+      end
+    end
+  end
+
+  describe '#GET /api/v1/works/:id' do
+    let!(:work) { create(:work) }
+
+    context 'when the work exists' do
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'returns a successful status' do
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'returns the work using its slug and the show view' do
+        expect(json_response).to include('slug' => work.slug, 'seasons' => be_an(Array))
+      end
+    end
+
+    context 'when the work does not exist' do
+      before { get '/api/v1/works/unknown' }
+
+      it 'returns not found' do
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it 'returns a not found error' do
+        expect(json_response['errors']).to eq(['not found'])
+      end
+    end
+  end
+
+  describe 'mutation authorization' do
+    let!(:work) { create(:work) }
+
+    shared_examples 'an admin-only endpoint' do
+      it 'returns unauthorized for an anonymous request' do
+        request
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'returns unauthorized for a non-admin user' do
+        sign_in(create(:user))
+
+        request
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    describe '#POST /api/v1/works' do
+      subject(:request) { post '/api/v1/works', params: { title: 'New', work_type: 'movie' } }
+
+      it_behaves_like 'an admin-only endpoint'
+    end
+
+    describe '#PATCH /api/v1/works/:id' do
+      subject(:request) { patch "/api/v1/works/#{work.slug}", params: { title: 'Changed' } }
+
+      it_behaves_like 'an admin-only endpoint'
+    end
+
+    describe '#DELETE /api/v1/works/:id' do
+      subject(:request) { delete "/api/v1/works/#{work.slug}" }
+
+      it_behaves_like 'an admin-only endpoint'
+    end
+  end
+
+  describe 'authenticated admin mutations' do
+    include_context 'with authenticated admin'
+
+    let!(:existing_genre) { Genre.create!(name: 'Drama', slug: 'drama') }
+
+    describe '#POST /api/v1/works' do
+      context 'with valid params' do
+        subject(:request) { post '/api/v1/works', params: params }
+
+        let(:params) do
+          {
+            title: 'New Work', slug: 'new-work', work_type: 'movie', status: 'ongoing',
+            alternative_titles: ['Alternate'], genre_ids: [existing_genre.id]
+          }
+        end
+        let(:work) { Work.find_by!(slug: 'new-work') }
+
+        it 'creates a work' do
+          expect { request }.to change(Work, :count).by(1)
+        end
+
+        it 'returns a created status' do
+          request
+
+          expect(response).to have_http_status(:created)
+        end
+
+        it 'persists the permitted attributes' do
+          request
+
+          expect(work).to have_attributes(source: 'manual', status: 'ongoing', alternative_titles: ['Alternate'])
+        end
+
+        it 'assigns the genres' do
+          request
+
+          expect(work.genres).to contain_exactly(existing_genre)
+        end
+
+        it 'returns the created work' do
+          request
+
+          expect(json_response['slug']).to eq(work.slug)
+        end
+      end
+
+      context 'with custom genres' do
+        before do
+          post '/api/v1/works', params: {
+            title: 'Custom Genres', work_type: 'serie', custom_genres: 'Sci Fi, Sci Fi, Mystery'
+          }
+        end
+
+        it 'returns a created status' do
+          expect(response).to have_http_status(:created)
+        end
+
+        it 'creates and assigns unique custom genres' do
+          expect(Work.find_by!(title: 'Custom Genres').genres.pluck(:name)).to contain_exactly('Sci Fi', 'Mystery')
+        end
+      end
+
+      context 'with invalid attributes' do
+        before { post '/api/v1/works', params: { title: '', work_type: 'movie' } }
+
+        it 'returns an unprocessable status' do
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+
+        it 'returns validation errors' do
+          expect(json_response['errors']).to be_present
+        end
+      end
+    end
+
+    describe '#PATCH /api/v1/works/:id' do
+      let!(:work) { create(:work, title: 'Before') }
+
+      context 'with valid params' do
+        let!(:other_genre) { Genre.create!(name: 'Comedy', slug: 'comedy') }
+
+        before do
+          work.genres = [existing_genre]
+          patch "/api/v1/works/#{work.slug}", params: { title: 'After', genre_ids: [other_genre.id] }
+        end
+
+        it 'returns a successful status' do
+          expect(response).to have_http_status(:ok)
+        end
+
+        it 'updates the work' do
+          expect(work.reload.title).to eq('After')
+        end
+
+        it 'replaces its genres' do
+          expect(work.reload.genres).to contain_exactly(other_genre)
+        end
+
+        it 'returns the updated work' do
+          expect(json_response['title']).to eq('After')
+        end
+      end
+
+      it 'keeps existing genres when no genre ids are supplied' do
+        work.genres = [existing_genre]
+
+        patch "/api/v1/works/#{work.slug}", params: { title: 'After' }
+
+        expect(work.reload.genres).to contain_exactly(existing_genre)
+      end
+
+      context 'with invalid attributes' do
+        before { patch "/api/v1/works/#{work.slug}", params: { title: '' } }
+
+        it 'returns an unprocessable status' do
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+
+        it 'does not update the work' do
+          expect(work.reload.title).to eq('Before')
+        end
+
+        it 'returns validation errors' do
+          expect(json_response['errors']).to be_present
+        end
+      end
+
+      it 'returns not found for an unknown slug' do
+        patch '/api/v1/works/unknown', params: { title: 'After' }
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    describe '#DELETE /api/v1/works/:id' do
+      let!(:work) { create(:work) }
+
+      it 'deletes the work' do
+        expect { delete "/api/v1/works/#{work.slug}" }.to change(Work, :count).by(-1)
+      end
+
+      it 'returns no content' do
+        delete "/api/v1/works/#{work.slug}"
+
+        expect(response).to have_http_status(:no_content)
+      end
+
+      it 'returns not found for an unknown slug' do
+        delete '/api/v1/works/unknown'
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      context 'when destruction fails' do
+        before do
+          allow(Work).to receive(:includes)
+            .with(:genres, franchise: { works: :genres })
+            .and_return(Work)
+          allow(Work).to receive(:find_by).with(slug: work.slug).and_return(work)
+          allow(work).to receive(:destroy) do
+            work.errors.add(:base, 'Cannot delete work')
+            false
+          end
+
+          delete "/api/v1/works/#{work.slug}"
+        end
+
+        it 'returns an unprocessable status' do
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+
+        it 'returns validation errors' do
+          expect(json_response['errors']).to include('Cannot delete work')
         end
       end
     end

@@ -59,9 +59,8 @@ RSpec.describe Api::V1::ListsController do
     end
 
     describe 'GET /api/v1/lists?view=<invalid>' do
-      let!(:custom_list) { create(:list, user: user, name: 'Custom List') }
-
       before do
+        create(:list, user: user, name: 'Custom List')
         get '/api/v1/lists', params: { view: 'not_a_real_view' }
       end
 
@@ -85,9 +84,15 @@ RSpec.describe Api::V1::ListsController do
       it_behaves_like 'successful status'
       it_behaves_like 'json content type'
 
-      it 'returns the list with works' do
+      it 'returns the list' do
         expect(json_response['slug']).to eq(list.slug)
+      end
+
+      it 'returns the number of works' do
         expect(json_response['works'].length).to eq(1)
+      end
+
+      it 'returns the works' do
         expect(json_response['works'].first['slug']).to eq(work.slug)
       end
 
@@ -119,8 +124,11 @@ RSpec.describe Api::V1::ListsController do
           expect(user.lists.custom.count).to eq(1)
         end
 
-        it 'returns the created list' do
+        it 'returns the created list name' do
           expect(json_response['name']).to eq('New List')
+        end
+
+        it 'returns the created list visibility' do
           expect(json_response['is_public']).to be true
         end
       end
@@ -133,7 +141,7 @@ RSpec.describe Api::V1::ListsController do
         it_behaves_like 'unprocessable_entity status'
 
         it 'returns errors' do
-          expect(json_response['errors']).to include("Name doit être rempli(e)")
+          expect(json_response['errors']).to include('Name doit être rempli(e)')
         end
       end
 
