@@ -60,9 +60,7 @@ const workShowLink = computed(() => {
         <UBadge v-if="work.genres?.length" class="mb-2 w-fit rounded-full text-[0.6rem]">
           {{ work.genres?.[0]?.name }}
         </UBadge>
-        <!-- <span v-if="work.synopsis" class="line-clamp-3 text-xs text-white">
-          {{ work.synopsis }}
-        </span> -->
+
         <SanitizedHtml
           v-if="work.synopsis"
           :content="work.synopsis"

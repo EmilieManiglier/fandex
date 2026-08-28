@@ -6,7 +6,8 @@ module Api
     class GenresController < ApiController
       def index
         genres = Genre.order(:name)
-        render json: GenreSerializer.render(genres), status: :ok
+        view = current_user&.admin? ? :admin : :default
+        render json: GenreSerializer.render(genres, view: view), status: :ok
       end
     end
   end

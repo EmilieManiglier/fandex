@@ -111,7 +111,12 @@ useSeoMeta({
 
   <div v-if="work" class="min-h-screen">
     <div class="relative h-[50vh] min-h-100 overflow-hidden">
-      <NuxtImg v-if="work.banner" :src="work.banner" alt="" class="h-full w-full object-cover" />
+      <NuxtImg
+        v-if="work.banner || work.poster"
+        :src="work.banner || work.poster || undefined"
+        alt=""
+        class="h-full w-full object-cover"
+      />
       <div class="hero-bg" />
     </div>
 

@@ -25,7 +25,6 @@ class Work < ApplicationRecord
   }
 
   enum :status, {
-    upcoming: 'upcoming',
     ongoing: 'ongoing',
     finished: 'finished',
     cancelled: 'cancelled'

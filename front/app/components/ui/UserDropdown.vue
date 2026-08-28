@@ -16,6 +16,11 @@ const items = computed<DropdownMenuItem[]>(() => [
     {
       label: 'Dashboard Admin',
       icon: 'material-symbols-light:admin-panel-settings',
+      onSelect: () => navigateTo(ROUTES.adminWorks)
+    },
+    {
+      label: 'Active Admin',
+      icon: 'material-symbols-light:admin-panel-settings',
       onSelect: () => window.open(`${config.public.apiBaseUrl}/admin`, '_blank')
     }
   ]) ||

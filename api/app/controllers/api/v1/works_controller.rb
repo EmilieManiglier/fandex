@@ -4,6 +4,9 @@ module Api
   module V1
     # WorksController
     class WorksController < ApiController
+      before_action :require_admin, only: [:create, :update, :destroy]
+      before_action :set_work, only: [:show, :update, :destroy]
+
       def index
         works = filtered_works
 
@@ -16,14 +19,96 @@ module Api
       end
 
       def show
-        work = Work.includes(:genres, franchise: { works: :genres }).find_by!(slug: params[:id])
+        return render404 unless @work
 
-        return render404 unless work
+        render json: WorkSerializer.render(@work, view: :show), status: :ok
+      end
 
-        render json: WorkSerializer.render(work, view: :show), status: :ok
+      def create
+        work = Work.new(work_create_params)
+        work.source = :manual
+
+        if work.save
+          assign_genres(work)
+          render json: WorkSerializer.render(work, view: :show), status: :created
+        else
+          render json: { errors: work.errors.full_messages }, status: :unprocessable_content
+        end
+      end
+
+      def update
+        return render404 unless @work
+
+        if @work.update(work_update_params)
+          assign_genres(@work)
+          render json: WorkSerializer.render(@work.reload, view: :show), status: :ok
+        else
+          render json: { errors: @work.errors.full_messages }, status: :unprocessable_content
+        end
+      end
+
+      def destroy
+        return render404 unless @work
+
+        if @work.destroy
+          head :no_content
+        else
+          render json: { errors: @work.errors.full_messages }, status: :unprocessable_content
+        end
       end
 
       private
+
+      def set_work
+        @work = Work.includes(:genres, franchise: { works: :genres }).find_by(slug: params[:id])
+      end
+
+      def require_admin
+        render401 unless current_user&.admin?
+      end
+
+      def work_create_params
+        params.permit(
+          :title,
+          :slug,
+          :work_type,
+          :status,
+          :synopsis,
+          :release_date,
+          :original_language,
+          :global_rating,
+          :poster,
+          :banner,
+          :poster_image,
+          :banner_image,
+          :franchise_id,
+          :custom_genres,
+          alternative_titles: []
+        )
+      end
+
+      def work_update_params
+        work_create_params
+      end
+
+      def assign_genres(work)
+        genre_ids = params[:genre_ids] || []
+
+        # Handle custom genres (create if not exists)
+        if params[:custom_genres].present?
+          custom_genre_ids = params[:custom_genres].split(',').map(&:strip).reject(&:blank?).map do |genre_name|
+            genre = Genre.find_or_create_by(name: genre_name) do |g|
+              g.slug = genre_name.parameterize
+            end
+            genre.id
+          end
+          genre_ids = (genre_ids.map(&:to_i) + custom_genre_ids).uniq
+        end
+
+        return if genre_ids.blank?
+
+        work.genre_ids = genre_ids
+      end
 
       def work_params
         normalize_array_params!
@@ -40,6 +125,8 @@ module Api
           :format,
           :status,
           :rating,
+          :sort_by,
+          :sort_order,
           genres: [],
           countries: []
         )
@@ -67,8 +154,10 @@ module Api
       end
 
       def filtered_works
-        order = { release_date: :desc }
-        if work_params[:rating].present?
+        order = default_order
+        if work_params[:sort_by].present?
+          order = build_sort_order
+        elsif work_params[:rating].present?
           direction = work_params[:rating] == 'asc' ? :asc : :desc
           order = { global_rating: direction }
         elsif work_params[:with_top_rating].present?
@@ -79,6 +168,19 @@ module Api
             .then { |scope| apply_filters(scope) }
             .order(order)
             .distinct
+      end
+
+      def default_order
+        { release_date: :desc }
+      end
+
+      def build_sort_order
+        allowed_sort_columns = %w[title work_type status global_rating release_date]
+        column = work_params[:sort_by]
+        return default_order unless allowed_sort_columns.include?(column)
+
+        direction = work_params[:sort_order] == 'desc' ? :desc : :asc
+        { column => direction }
       end
     end
   end

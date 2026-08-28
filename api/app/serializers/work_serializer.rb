@@ -28,6 +28,7 @@ class WorkSerializer < ApplicationSerializer
   field :genres do |work|
     work.genres.map do |genre|
       {
+        id: genre.id,
         name: genre.name,
         slug: genre.slug
       }

@@ -45,7 +45,7 @@ Rails.application.routes.draw do
 
       resources :franchises, only: [:index, :show]
       resources :genres, only: [:index]
-      resources :works, only: [:index, :show, :create]
+      resources :works, only: [:index, :show, :create, :update, :destroy]
       resources :seasons, only: [:index, :show]
       resources :sessions, only: [:index]
       resources :terms, only: [:index]

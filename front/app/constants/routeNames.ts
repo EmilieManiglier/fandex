@@ -13,5 +13,8 @@ export const ROUTES = {
   // Profile
   profileIndex: '/profil',
   profileFavorites: '/profil/mes-favoris',
-  profileLists: '/profil/mes-listes'
+  profileLists: '/profil/mes-listes',
+
+  // Admin
+  adminWorks: '/admin/works'
 };

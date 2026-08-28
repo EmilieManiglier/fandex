@@ -22,6 +22,10 @@ const sanitizedContent = computed(() => sanitizeHtml(props.content ?? ''));
     padding-left: 1.25rem;
   }
 
+  p {
+    margin-bottom: 1rem;
+  }
+
   a {
     text-decoration: underline dotted;
     text-underline-offset: 0.25rem;
