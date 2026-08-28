@@ -45,7 +45,7 @@ class Work < ApplicationRecord
   FILTERABLE_ATTRIBUTES = {
     genres: :by_genres,
     countries: :by_countries,
-    status: :by_status,
+    status: :by_status
   }.freeze
 
   validates :title, :slug, :work_type, presence: true
@@ -74,8 +74,9 @@ class Work < ApplicationRecord
   # Automatically create a default season for movies after creation
   after_create :create_default_season, if: :movie?
 
-  def self.ransackable_attributes(auth_object = nil)
-    ["alternative_titles", "banner", "created_at", "franchise_id", "global_rating", "id", "id_value", "original_language", "poster", "release_date", "slug", "source", "status", "title", "tmdb_id", "updated_at", "work_type"]
+  def self.ransackable_attributes(_auth_object = nil)
+    ['alternative_titles', 'banner', 'created_at', 'franchise_id', 'global_rating', 'id', 'id_value',
+     'original_language', 'poster', 'release_date', 'slug', 'source', 'status', 'title', 'tmdb_id', 'updated_at', 'work_type']
   end
 
   # Returns the poster URL: uploaded image takes priority over TMDB URL

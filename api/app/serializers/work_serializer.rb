@@ -17,13 +17,9 @@ class WorkSerializer < ApplicationSerializer
     work.synopsis&.body&.to_s
   end
 
-  field :poster do |work|
-    work.poster_url
-  end
+  field :poster, &:poster_url
 
-  field :banner do |work|
-    work.banner_url
-  end
+  field :banner, &:banner_url
 
   field :genres do |work|
     work.genres.map do |genre|

@@ -10,9 +10,7 @@ class ListSerializer < ApplicationSerializer
          :is_public,
          :is_auto_list
 
-  field :works_count do |list|
-    list.list_works_count
-  end
+  field :works_count, &:list_works_count
 
   view :with_work_slugs do
     field :work_slugs do |list|

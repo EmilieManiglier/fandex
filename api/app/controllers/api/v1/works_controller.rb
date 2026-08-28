@@ -96,7 +96,7 @@ module Api
 
         # Handle custom genres (create if not exists)
         if params[:custom_genres].present?
-          custom_genre_ids = params[:custom_genres].split(',').map(&:strip).reject(&:blank?).map do |genre_name|
+          custom_genre_ids = params.expect(:custom_genres).split(',').map(&:strip).compact_blank.map do |genre_name|
             genre = Genre.find_or_create_by(name: genre_name) do |g|
               g.slug = genre_name.parameterize
             end
@@ -175,7 +175,7 @@ module Api
       end
 
       def build_sort_order
-        allowed_sort_columns = %w[title work_type status global_rating release_date]
+        allowed_sort_columns = ['title', 'work_type', 'status', 'global_rating', 'release_date']
         column = work_params[:sort_by]
         return default_order unless allowed_sort_columns.include?(column)
 

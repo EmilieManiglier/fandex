@@ -6,7 +6,7 @@ FactoryBot.define do
     sequence(:slug) { |n| "my-list-#{n}" }
     is_public { false }
     is_auto_list { false }
-    association :user
+    user
 
     trait :public do
       is_public { true }

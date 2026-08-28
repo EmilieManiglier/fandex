@@ -14,17 +14,17 @@ class TmdbSyncJob < ApplicationJob
 
     case media_type.to_sym
     when :movies
-      sync_movies(full_sync:)
+      sync_movies(full_sync: full_sync)
     when :tv
-      sync_tv_shows(full_sync:)
+      sync_tv_shows(full_sync: full_sync)
     when :all
-      sync_movies(full_sync:)
-      sync_tv_shows(full_sync:)
+      sync_movies(full_sync: full_sync)
+      sync_tv_shows(full_sync: full_sync)
     else
       Rails.logger.error "[TmdbSyncJob] Unknown media type: #{media_type}"
     end
 
-    Rails.logger.info "[TmdbSyncJob] Sync completed"
+    Rails.logger.info '[TmdbSyncJob] Sync completed'
   end
 
   private

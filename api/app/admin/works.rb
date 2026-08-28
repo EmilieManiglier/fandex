@@ -88,8 +88,9 @@ ActiveAdmin.register Work do
       f.input :tmdb_id
       f.input :franchise
       f.input :genres, as: :check_boxes, collection: Genre.order(:name)
-      f.input :custom_genres, as: :string, label: 'Nouveaux genres',
-                              hint: 'Créer de nouveaux genres (séparer par des virgules). Ils seront automatiquement associés à cette œuvre.'
+      f.input :custom_genres, as: :string,
+                              label: 'Nouveaux genres',
+                              hint: 'Créer de nouveaux genres (séparer par des virgules)'
       f.input :alternative_titles, as: :string, input_html: { value: f.object.alternative_titles&.join(', ') },
                                    hint: 'Séparer les titres par des virgules'
 
@@ -98,7 +99,8 @@ ActiveAdmin.register Work do
           f.input :poster_image, as: :file, hint: image_tag(f.object.poster_image, style: 'max-height: 150px')
           f.input :remove_poster_image, as: :boolean, label: 'Supprimer le poster uploadé'
         else
-          f.input :poster_image, as: :file, hint: f.object.poster.present? ? "URL TMDB actuelle: #{f.object.poster}" : nil
+          f.input :poster_image, as: :file,
+                                 hint: f.object.poster.present? ? "URL TMDB actuelle: #{f.object.poster}" : nil
         end
         f.input :poster, label: 'Poster URL (TMDB)', hint: "Utilisé uniquement si aucune image n'est uploadée"
 
@@ -106,7 +108,8 @@ ActiveAdmin.register Work do
           f.input :banner_image, as: :file, hint: image_tag(f.object.banner_image, style: 'max-height: 150px')
           f.input :remove_banner_image, as: :boolean, label: 'Supprimer la bannière uploadée'
         else
-          f.input :banner_image, as: :file, hint: f.object.banner.present? ? "URL TMDB actuelle: #{f.object.banner}" : nil
+          f.input :banner_image, as: :file,
+                                 hint: f.object.banner.present? ? "URL TMDB actuelle: #{f.object.banner}" : nil
         end
         f.input :banner, label: 'Banner URL (TMDB)', hint: "Utilisé uniquement si aucune image n'est uploadée"
       end
@@ -137,7 +140,7 @@ ActiveAdmin.register Work do
       params[:work][:alternative_titles] = params[:work][:alternative_titles]
                                            .split(',')
                                            .map(&:strip)
-                                           .reject(&:blank?)
+                                           .compact_blank
     end
 
     def handle_custom_genres
@@ -145,12 +148,12 @@ ActiveAdmin.register Work do
 
       # Filter out empty values from checkbox (Rails includes hidden field with empty value)
       if params[:work][:genre_ids].present?
-        params[:work][:genre_ids] = params[:work][:genre_ids].reject(&:blank?).map(&:to_i)
+        params[:work][:genre_ids] = params[:work][:genre_ids].compact_blank.map(&:to_i)
       end
 
       return if custom_genres_input.blank?
 
-      new_genre_ids = custom_genres_input.split(',').map(&:strip).reject(&:blank?).map do |genre_name|
+      new_genre_ids = custom_genres_input.split(',').map(&:strip).compact_blank.map do |genre_name|
         genre = Genre.find_or_create_by(name: genre_name) do |g|
           g.slug = genre_name.parameterize
         end

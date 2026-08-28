@@ -9,7 +9,7 @@ namespace :import do
       results = WorkImporter.call(
         source: :tmdb,
         media_type: :movies,
-        pages:,
+        pages: pages,
         update_existing: false
       )
 
@@ -23,7 +23,7 @@ namespace :import do
       results = WorkImporter.call(
         source: :tmdb,
         media_type: :tv,
-        pages:,
+        pages: pages,
         import_seasons: true,
         update_existing: false
       )
@@ -41,7 +41,7 @@ namespace :import do
       results = WorkImporter.call(
         source: :tmdb,
         media_type: :tv,
-        pages:,
+        pages: pages,
         work_type: 'anime',
         with_genres: '16',
         import_seasons: true,
@@ -85,7 +85,7 @@ namespace :import do
       client = ExternalApis::Tmdb::Client.new
       tmdb_movie = client.movie_details(tmdb_id)
 
-      if Work.exists?(tmdb_id:)
+      if Work.exists?(tmdb_id: tmdb_id)
         puts "Work with TMDB ID #{tmdb_id} already exists"
       else
         attributes = ExternalApis::Tmdb::Mapper.movie_to_work(tmdb_movie)
@@ -106,7 +106,7 @@ namespace :import do
       client = ExternalApis::Tmdb::Client.new
       tmdb_tv = client.tv_details(tmdb_id)
 
-      existing = Work.find_by(tmdb_id:)
+      existing = Work.find_by(tmdb_id: tmdb_id)
       if existing
         puts "Work with TMDB ID #{tmdb_id} already exists: #{existing.title}"
       else
@@ -133,12 +133,12 @@ namespace :import do
       tv_pages = (args[:tv_pages] || 50).to_i
       anime_pages = (args[:anime_pages] || 20).to_i
 
-      puts "=== Starting Full TMDB Import ==="
+      puts '=== Starting Full TMDB Import ==='
       puts "Movies: #{movie_pages} pages, TV: #{tv_pages} pages, Anime: #{anime_pages} pages"
       puts "This may take a while...\n\n"
 
       # Import movies
-      puts ">>> Importing Movies..."
+      puts '>>> Importing Movies...'
       movie_results = WorkImporter.call(
         source: :tmdb,
         media_type: :movies,
@@ -183,8 +183,8 @@ namespace :import do
       full_sync = args[:full] == 'true'
 
       puts "Enqueueing TmdbSyncJob (full_sync: #{full_sync})..."
-      TmdbSyncJob.perform_later(media_type: :all, full_sync:)
-      puts "Job enqueued! Check Sidekiq for progress."
+      TmdbSyncJob.perform_later(media_type: :all, full_sync: full_sync)
+      puts 'Job enqueued! Check Sidekiq for progress.'
     end
 
     desc 'Run the weekly TMDB sync job synchronously (for testing)'
@@ -192,8 +192,8 @@ namespace :import do
       full_sync = args[:full] == 'true'
 
       puts "Running TmdbSyncJob synchronously (full_sync: #{full_sync})..."
-      TmdbSyncJob.new.perform(media_type: :all, full_sync:)
-      puts "Done!"
+      TmdbSyncJob.new.perform(media_type: :all, full_sync: full_sync)
+      puts 'Done!'
     end
   end
 

@@ -3,7 +3,7 @@
 class MigrateWorkSynopsisToActionText < ActiveRecord::Migration[8.1]
   def up
     # Migrate existing synopsis data to Action Text using raw SQL for safety
-    execute <<-SQL.squish
+    execute <<~SQL.squish
       INSERT INTO action_text_rich_texts (record_type, record_id, name, body, created_at, updated_at)
       SELECT 'Work', id, 'synopsis', synopsis, NOW(), NOW()
       FROM works
@@ -18,7 +18,7 @@ class MigrateWorkSynopsisToActionText < ActiveRecord::Migration[8.1]
     add_column :works, :synopsis, :text
 
     # Migrate Action Text data back to column
-    execute <<-SQL.squish
+    execute <<~SQL.squish
       UPDATE works
       SET synopsis = action_text_rich_texts.body
       FROM action_text_rich_texts
@@ -28,7 +28,7 @@ class MigrateWorkSynopsisToActionText < ActiveRecord::Migration[8.1]
     SQL
 
     # Remove Action Text records
-    execute <<-SQL.squish
+    execute <<~SQL.squish
       DELETE FROM action_text_rich_texts
       WHERE record_type = 'Work' AND name = 'synopsis'
     SQL

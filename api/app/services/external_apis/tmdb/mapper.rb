@@ -85,7 +85,7 @@ module ExternalApis
         # @param data [Hash] TMDB response data
         # @return [Array<Integer>] Array of TMDB genre IDs
         def extract_genre_ids(data)
-          data['genre_ids'] || data['genres']&.map { |g| g['id'] } || []
+          data['genre_ids'] || data['genres']&.pluck('id') || []
         end
 
         def movie_status(tmdb_movie)
@@ -112,7 +112,7 @@ module ExternalApis
 
         def determine_work_type(tmdb_tv, default_type)
           # TMDB genre ID 16 = Animation
-          genre_ids = tmdb_tv['genre_ids'] || tmdb_tv['genres']&.map { |g| g['id'] } || []
+          genre_ids = tmdb_tv['genre_ids'] || tmdb_tv['genres']&.pluck('id') || []
 
           if genre_ids.include?(16) && japanese_origin?(tmdb_tv)
             'anime'

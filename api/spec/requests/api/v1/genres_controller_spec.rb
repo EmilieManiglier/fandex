@@ -27,8 +27,11 @@ RSpec.describe Api::V1::GenresController do
 
       before { get '/api/v1/genres' }
 
-      it 'uses the default view' do
+      it 'includes the default fields' do
         expect(json_response).to all(include('name', 'slug'))
+      end
+
+      it 'does not include the admin field' do
         expect(json_response).to all(satisfy { |genre| genre.exclude?('id') })
       end
     end

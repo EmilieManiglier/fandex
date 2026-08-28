@@ -15,7 +15,7 @@ class Genre < ApplicationRecord
   scope :from_tmdb, -> { where.not(tmdb_id: nil) }
   scope :custom, -> { where(tmdb_id: nil) }
 
-  def self.ransackable_attributes(auth_object = nil)
+  def self.ransackable_attributes(_auth_object = nil)
     ['created_at', 'id', 'id_value', 'name', 'slug', 'tmdb_id', 'updated_at']
   end
 
