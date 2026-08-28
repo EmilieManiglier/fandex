@@ -13,13 +13,15 @@ const sanitizedContent = computed(() => sanitizeHtml(props.content ?? ''));
   ul {
     list-style: disc;
     list-style-position: inside;
-    padding-left: 1.25rem;
+
+    li > p {
+      display: inline;
+    }
   }
 
   ol {
     list-style: decimal;
     list-style-position: inside;
-    padding-left: 1.25rem;
   }
 
   p {

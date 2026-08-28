@@ -1,11 +1,17 @@
 <script lang="ts" setup>
 import { workTypeLabels, workTypes, type Work, type WorkType } from '~/types/work';
+import { useAuthStore } from '~/stores/auth';
 import AddToListModal from './-components/AddToListModal.vue';
+import { ROUTES } from '~/constants/routeNames';
 
 const props = defineProps<{ workType: WorkType }>();
 
 const route = useRoute();
 const toast = useToast();
+const authStore = useAuthStore();
+const { currentUser } = storeToRefs(authStore);
+
+const isAdmin = computed(() => currentUser.value?.admin ?? false);
 
 const slug = computed(() => route.params.slug as string);
 const workStatus = computed(() => {
@@ -161,6 +167,18 @@ useSeoMeta({
               </span>
             </button>
 
+            <NuxtLink
+              v-if="isAdmin"
+              :to="`${ROUTES.adminWorks}/${work.slug}`"
+              class="flex-center-center group h-8 w-8 shrink-0 rounded-full bg-white"
+            >
+              <UIcon
+                name="material-symbols-light:edit-outline-rounded"
+                class="text-secondary h-5 w-5 transition-transform group-hover:scale-110"
+              />
+              <span class="sr-only">Modifier</span>
+            </NuxtLink>
+
             <h1 class="text-3xl font-bold md:text-4xl">{{ work.title }}</h1>
           </div>
 
@@ -171,7 +189,10 @@ useSeoMeta({
               year="numeric"
               class="block text-xs"
             />
-            <UIcon v-if="getCountryName(work.original_language ?? '')" name="ci:dot-01-xs" />
+            <UIcon
+              v-if="work.release_date && getCountryName(work.original_language ?? '')"
+              name="ci:dot-01-xs"
+            />
             <span>{{ getCountryName(work.original_language ?? '') }}</span>
           </p>
 

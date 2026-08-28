@@ -91,7 +91,7 @@ const handleSearch = () => {
         <UForm class="flex w-full grow items-center" @submit.prevent="handleSearch">
           <UInput
             v-model="searchTerm"
-            placeholder="Rechercher..."
+            placeholder="Rechercher un film, une série, un animé..."
             trailing-icon="lets-icons:search-alt-duotone-line"
             class="w-full"
           />
