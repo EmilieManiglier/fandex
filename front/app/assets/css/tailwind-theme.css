@@ -1,6 +1,14 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
 
+@font-face {
+  font-family: 'Radja';
+  src: url('~/assets/fonts/radja.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --color-primary: #2196f3;
   --color-primary-glow: rgba(33, 150, 243, 0.8);
@@ -11,6 +19,7 @@
   --color-success: #16a34a;
   --color-success-light: #dcfce7;
   --font-content: 'Space Grotesk', sans-serif;
+  --font-title: 'Radja', sans-serif;
 
   --breakpoint-xs: 480px;
 }
