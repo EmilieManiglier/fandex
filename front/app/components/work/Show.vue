@@ -280,15 +280,17 @@ useSeoMeta({
             </div>
 
             <div>
-              <UInputRating
-                readonly
-                color="warning"
-                empty-icon="i-ph-star"
-                icon="i-ph-star-fill"
-                :model-value="Number(work.global_rating ?? 0)"
-                :length="10"
-                :step="0.5"
-              />
+              <ClientOnly>
+                <UInputRating
+                  readonly
+                  color="warning"
+                  empty-icon="i-ph-star"
+                  icon="i-ph-star-fill"
+                  :model-value="Number(work.global_rating ?? 0)"
+                  :length="10"
+                  :step="0.5"
+                />
+              </ClientOnly>
               <p class="mt-1 text-xs">Note moyenne Fandex</p>
             </div>
           </div>
@@ -302,17 +304,20 @@ useSeoMeta({
             </div>
 
             <div>
-              <UInputRating
-                v-if="currentUser"
-                color="warning"
-                empty-icon="i-ph-star"
-                icon="i-ph-star-fill"
-                :length="10"
-                :step="0.5"
-                :disabled="isRatingLoading"
-                :model-value="Number(work.user_rating ?? 0)"
-                @update:model-value="handleRatingChange"
-              />
+              <ClientOnly>
+                <UInputRating
+                  v-if="currentUser"
+                  color="warning"
+                  empty-icon="i-ph-star"
+                  icon="i-ph-star-fill"
+                  hoverable
+                  :length="10"
+                  :step="0.5"
+                  :disabled="isRatingLoading"
+                  :model-value="Number(work.user_rating ?? 0)"
+                  @update:model-value="handleRatingChange"
+                />
+              </ClientOnly>
               <p v-if="currentUser" class="mt-1 text-xs">Ma note</p>
               <p v-else class="text-sm">Connectez-vous pour ajouter ou voir votre note</p>
             </div>
