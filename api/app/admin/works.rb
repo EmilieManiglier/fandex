@@ -7,7 +7,6 @@ ActiveAdmin.register Work do
                 :banner_image,
                 :custom_genres,
                 :franchise_id,
-                :global_rating,
                 :original_language,
                 :poster,
                 :poster_image,
@@ -20,6 +19,7 @@ ActiveAdmin.register Work do
                 :synopsis,
                 :title,
                 :tmdb_id,
+                :tmdb_rating,
                 :work_type,
                 alternative_titles: [],
                 genre_ids: []
@@ -29,6 +29,8 @@ ActiveAdmin.register Work do
   filter :work_type
   filter :status
   filter :release_date
+  filter :tmdb_rating
+  filter :global_rating
 
   index do
     selectable_column
@@ -51,6 +53,7 @@ ActiveAdmin.register Work do
       row :release_date
       row :original_language
       row :global_rating
+      row :tmdb_rating
       row :tmdb_id
       row :franchise
       row :alternative_titles
@@ -84,7 +87,7 @@ ActiveAdmin.register Work do
       f.input :synopsis, as: :rich_text_area
       f.input :release_date, as: :date_picker
       f.input :original_language
-      f.input :global_rating
+      f.input :tmdb_rating
       f.input :tmdb_id
       f.input :franchise
       f.input :genres, as: :check_boxes, collection: Genre.order(:name)

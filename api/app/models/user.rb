@@ -12,6 +12,7 @@ class User < ApplicationRecord
   has_many :lists, dependent: :destroy
   has_many :user_season_entries, dependent: :destroy
   has_many :ratings, dependent: :destroy
+  has_many :work_ratings, dependent: :destroy
 
   validates :email, presence: true, uniqueness: true, format: { with: /\A[^@\s]+@([^@\s]+\.)+[^@\s]+\z/ }
   validates :username, presence: true,

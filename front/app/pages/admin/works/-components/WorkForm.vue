@@ -40,7 +40,7 @@ const schema = object({
   synopsis: string(),
   release_date: string(),
   original_language: string(),
-  global_rating: number().nullable().min(0, 'Min: 0').max(5, 'Max: 5'),
+  user_rating: number().nullable().min(0, 'Min: 0').max(10, 'Max: 10'),
   poster: string().url('URL invalide'),
   banner: string().url('URL invalide'),
   genre_ids: array().of(number().required()).default([]),
@@ -85,7 +85,7 @@ const form = reactive<FormState>({
   synopsis: '',
   release_date: '',
   original_language: '',
-  global_rating: null,
+  user_rating: null,
   poster: '',
   banner: '',
   genre_ids: [],
@@ -106,7 +106,7 @@ watch(
     form.synopsis = work.synopsis ?? '';
     form.release_date = work.release_date ?? '';
     form.original_language = work.original_language ?? '';
-    form.global_rating = work.global_rating;
+    form.user_rating = work.user_rating ?? null;
     form.poster = work.poster ?? '';
     form.banner = work.banner ?? '';
     form.genre_ids = work.genres?.map((g) => g.id!).filter(Boolean) ?? [];
@@ -149,8 +149,6 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
     if (event.data.release_date) formData.append('release_date', event.data.release_date);
     if (event.data.original_language)
       formData.append('original_language', event.data.original_language);
-    if (event.data.global_rating != null)
-      formData.append('global_rating', String(event.data.global_rating));
     if (event.data.poster) formData.append('poster', event.data.poster);
     if (event.data.banner) formData.append('banner', event.data.banner);
     event.data.genre_ids?.forEach((id) => formData.append('genre_ids[]', String(id)));
@@ -170,7 +168,6 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
       synopsis: event.data.synopsis || undefined,
       release_date: event.data.release_date || undefined,
       original_language: event.data.original_language || undefined,
-      global_rating: event.data.global_rating,
       poster: event.data.poster || undefined,
       banner: event.data.banner || undefined,
       genre_ids: event.data.genre_ids,
@@ -180,7 +177,14 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
   }
 
   try {
-    const work = await apiFetch<Work>(endpoint, { method, body });
+    let work = await apiFetch<Work>(endpoint, { method, body });
+
+    if (event.data.user_rating != null) {
+      work = await apiFetch<Work>(`/works/${work.slug}/rating`, {
+        method: 'POST',
+        body: { score: event.data.user_rating }
+      });
+    }
 
     toast.add({
       title: isEditMode.value ? 'Œuvre mise à jour' : 'Nouvelle œuvre créée',
@@ -237,15 +241,15 @@ const bannerFile = ref<File | null>(null);
         />
       </UFormField>
 
-      <UFormField label="Note globale" name="global_rating" hint="Entre 0 et 5">
+      <UFormField label="Ma note" name="user_rating" hint="Entre 0 et 10">
         <UInput
-          :model-value="form.global_rating ?? undefined"
+          :model-value="form.user_rating ?? undefined"
           type="number"
           step="0.1"
           min="0"
-          max="5"
+          max="10"
           class="w-full"
-          @update:model-value="form.global_rating = $event ? Number($event) : null"
+          @update:model-value="form.user_rating = Number.isFinite($event) ? $event : null"
         />
       </UFormField>
 
@@ -287,7 +291,7 @@ const bannerFile = ref<File | null>(null);
       >
         <UInput
           v-model="form.custom_genres"
-          placeholder="Action, Aventure, Comédie"
+          placeholder="Ex: Action, Aventure, Comédie"
           class="w-full"
         />
       </UFormField>
@@ -300,7 +304,7 @@ const bannerFile = ref<File | null>(null);
       >
         <UInput
           v-model="form.alternative_titles_input"
-          placeholder="Titre 1, Titre 2, Titre 3"
+          placeholder="Ex: Titre 1, Titre 2, Titre 3"
           class="w-full"
         />
       </UFormField>

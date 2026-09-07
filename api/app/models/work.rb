@@ -11,6 +11,7 @@ class Work < ApplicationRecord
   has_many :genres, through: :work_genres
   has_many :list_works, dependent: :destroy
   has_many :lists, through: :list_works
+  has_many :work_ratings, dependent: :destroy
 
   has_one_attached :poster_image
   has_one_attached :banner_image
@@ -77,10 +78,19 @@ class Work < ApplicationRecord
 
   # Automatically create a default season for movies after creation
   after_create :create_default_season, if: :movie?
+  after_save :recalculate_global_rating!, if: :saved_change_to_tmdb_rating?
 
   def self.ransackable_attributes(_auth_object = nil)
     ['alternative_titles', 'banner', 'created_at', 'franchise_id', 'global_rating', 'id', 'id_value',
-     'original_language', 'poster', 'release_date', 'slug', 'source', 'status', 'title', 'tmdb_id', 'updated_at', 'work_type']
+     'original_language', 'poster', 'release_date', 'slug', 'source', 'status', 'title', 'tmdb_id', 'tmdb_rating',
+     'updated_at', 'work_type']
+  end
+
+  def recalculate_global_rating!
+    scores = work_ratings.pluck(:score)
+    scores << tmdb_rating if tmdb_rating.present?
+
+    update_column(:global_rating, scores.present? ? (scores.sum / scores.size).round(1) : nil)
   end
 
   # Returns the poster URL: uploaded image takes priority over TMDB URL

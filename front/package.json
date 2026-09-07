@@ -15,11 +15,10 @@
   },
   "dependencies": {
     "@nuxt/image": "^2.0.0",
-    "@nuxt/ui": "^4.5.0",
+    "@nuxt/ui": "^4.11.0",
     "@pinia/nuxt": "^1.0.1",
     "isomorphic-dompurify": "^3.23.0",
     "nuxt": "^4.3.1",
-    "nuxt-rating": "^0.1.6",
     "pinia": "^4.0.2",
     "tailwindcss": "^4.2.1",
     "vue": "^3.5.28",

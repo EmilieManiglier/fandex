@@ -41,6 +41,7 @@ export type Work = {
   synopsis: string | null;
   title: string;
   work_type: WorkType;
+  user_rating?: number | null;
 };
 
 export type PaginatedWorks = {

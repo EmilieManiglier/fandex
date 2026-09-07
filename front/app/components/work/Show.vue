@@ -25,11 +25,13 @@ const workStatus = computed(() => {
 });
 
 const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
+const apiFetch = useApiFetchRaw();
 
 const { fetchFavorites, isInFavorites, toggleFavorite, isAuthenticated } = useFavorites();
 
 const isFavorite = ref(false);
 const isFavoriteLoading = ref(false);
+const isRatingLoading = ref(false);
 
 // Fetch user favorites only on client side to avoid hydration mismatch
 onMounted(async () => {
@@ -88,6 +90,25 @@ const favoriteIcon = computed(() =>
     ? 'material-symbols-light:heart-check'
     : 'material-symbols-light:heart-plus-outline-rounded'
 );
+
+async function handleRatingChange(score: number) {
+  if (!currentUser.value || !work.value || isRatingLoading.value) return;
+
+  isRatingLoading.value = true;
+
+  try {
+    const updatedWork = await apiFetch<Work>(`/works/${work.value.slug}/rating`, {
+      method: 'POST',
+      body: { score }
+    });
+
+    work.value = updatedWork;
+  } catch {
+    toast.add({ title: 'Impossible d’enregistrer la note', color: 'error' });
+  } finally {
+    isRatingLoading.value = false;
+  }
+}
 
 useSeoMeta({
   title: work.value ? `${work.value.title} - Fandex` : 'Fandex',
@@ -251,24 +272,50 @@ useSeoMeta({
         <h2 class="mb-4 text-xl font-bold">Note</h2>
         <div class="flex flex-col gap-8 sm:flex-row">
           <div class="flex items-center gap-4">
-            <div class="text-primary text-4xl font-bold">
-              {{ work.global_rating ? work.global_rating.toFixed(1) : 'N/A' }}
+            <div class="text-primary flex items-baseline gap-1 font-bold">
+              <span class="text-4xl">
+                {{ work.global_rating ? Number(work.global_rating).toFixed(1) : 'N/A' }}
+              </span>
+              <span v-if="work.global_rating" class="text-xl">/ 10</span>
             </div>
 
             <div>
-              <NuxtRating
-                read-only
-                :rating-value="Number(work.global_rating ?? 0)"
-                :rating-size="20"
+              <UInputRating
+                readonly
+                color="warning"
+                empty-icon="i-ph-star"
+                icon="i-ph-star-fill"
+                :model-value="Number(work.global_rating ?? 0)"
+                :length="10"
+                :step="0.5"
               />
               <p class="mt-1 text-xs">Note moyenne Fandex</p>
             </div>
           </div>
 
-          <div class="border-l border-(--color-border) pl-8">
-            <!-- TODO: add user rating functionality -->
-            <NuxtRating :read-only="false" :rating-value="0" :rating-step="0.5" :rating-size="20" />
-            <p class="mt-1 text-xs">Ma note</p>
+          <div class="flex items-center gap-4 md:border-l md:border-(--color-border) md:pl-8">
+            <div class="text-primary flex items-baseline gap-1 font-bold">
+              <span class="text-4xl">
+                {{ work.user_rating ? Number(work.user_rating).toFixed(1) : 'N/A' }}
+              </span>
+              <span v-if="work.user_rating" class="text-xl">/ 10</span>
+            </div>
+
+            <div>
+              <UInputRating
+                v-if="currentUser"
+                color="warning"
+                empty-icon="i-ph-star"
+                icon="i-ph-star-fill"
+                :length="10"
+                :step="0.5"
+                :disabled="isRatingLoading"
+                :model-value="Number(work.user_rating ?? 0)"
+                @update:model-value="handleRatingChange"
+              />
+              <p v-if="currentUser" class="mt-1 text-xs">Ma note</p>
+              <p v-else class="text-sm">Connectez-vous pour ajouter ou voir votre note</p>
+            </div>
           </div>
         </div>
       </section>
@@ -302,7 +349,13 @@ useSeoMeta({
               :alt="season.title"
               class="h-full w-full object-cover"
             />
-            <div v-else class="bg-primary-glow h-full w-full"></div>
+            <div
+              v-else
+              class="font-title flex h-full w-full flex-col items-center justify-center gap-4 bg-(--color-description)/10 text-xl text-(--color-description)"
+            >
+              <UIcon name="streamline-freehand:movies-reel-rating" />
+              Fandex
+            </div>
           </div>
 
           <div class="flex-1 space-y-4">
