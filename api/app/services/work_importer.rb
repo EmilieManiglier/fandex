@@ -5,6 +5,7 @@
 class WorkImporter < ApplicationService
   MAX_TMDB_PAGES = 500
   TMDB_REQUEST_DELAY = 0.25
+  ALLOWED_ORIGIN_COUNTRIES = 'US|FR|CN|JP|KR'
 
   attr_reader :source, :options
 
@@ -193,6 +194,6 @@ class WorkImporter < ApplicationService
       :with_genres,
       :'primary_release_date.gte',
       :'first_air_date.gte'
-    )
+    ).merge('with_origin_country': options.fetch(:with_origin_country, ALLOWED_ORIGIN_COUNTRIES))
   end
 end
