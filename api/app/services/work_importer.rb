@@ -3,10 +3,12 @@
 # Service to import works from external APIs (TMDB, etc.)
 # Handles deduplication and updates of existing records
 class WorkImporter < ApplicationService
+  MAX_TMDB_PAGES = 500
+  TMDB_REQUEST_DELAY = 0.25
+  ALLOWED_ORIGIN_COUNTRIES = 'US|FR|CN|JP|KR'
+
   attr_reader :source, :options
 
-  # @param source [Symbol] :tmdb
-  # @param options [Hash] Import options (pages, filters, etc.)
   def initialize(source:, **options)
     super()
     @source = source
@@ -25,7 +27,7 @@ class WorkImporter < ApplicationService
   private
 
   def import_from_tmdb
-    results = { imported: 0, updated: 0, skipped: 0, errors: [] }
+    results = { imported: 0, updated: 0, skipped: 0, errors: [], next_page: nil }
     media_type = options[:media_type] || :movies
 
     case media_type
@@ -40,19 +42,20 @@ class WorkImporter < ApplicationService
 
   def import_tmdb_movies(results)
     client = ExternalApis::Tmdb::Client.new
+    page_start = [options[:page_start].to_i, 1].max
     pages = options[:pages] || 1
+    first_response = client.discover_movies(page: page_start, **discovery_options)
+    total_pages = [first_response['total_pages'].to_i, MAX_TMDB_PAGES].min
+    page_end = pages == :all ? total_pages : [page_start + pages.to_i - 1, total_pages].min
 
-    (1..pages).each do |page|
-      Rails.logger.info "[WorkImporter] Fetching TMDB movies page #{page}/#{pages}"
-      response = client.discover_movies(page: page, **discovery_options)
-
-      response['results'].each do |tmdb_movie|
-        import_tmdb_movie(tmdb_movie, results)
-      end
-
-      # Respect rate limits
-      sleep(0.25) if page < pages
+    (page_start..page_end).each do |page|
+      Rails.logger.info "[WorkImporter] Fetching TMDB movies page #{page}/#{total_pages}"
+      response = page == page_start ? first_response : client.discover_movies(page: page, **discovery_options)
+      response['results'].each { |movie| import_tmdb_movie(movie, results) }
+      sleep(TMDB_REQUEST_DELAY) if page < page_end
     end
+
+    results[:next_page] = page_end + 1 if page_end < total_pages
   end
 
   def import_tmdb_movie(tmdb_movie, results)
@@ -67,7 +70,6 @@ class WorkImporter < ApplicationService
         existing.update!(attributes.except(:slug))
         assign_genres_to_work(existing, tmdb_genre_ids)
         results[:updated] += 1
-        Rails.logger.info "[WorkImporter] Updated: #{existing.title}"
       else
         results[:skipped] += 1
       end
@@ -77,27 +79,28 @@ class WorkImporter < ApplicationService
       work.save!
       assign_genres_to_work(work, tmdb_genre_ids)
       results[:imported] += 1
-      Rails.logger.info "[WorkImporter] Imported: #{attributes[:title]}"
+      register_potential_duplicate(work)
     end
   rescue ActiveRecord::RecordInvalid => e
     results[:errors] << { tmdb_id: tmdb_movie['id'], title: tmdb_movie['title'], error: e.message }
-    Rails.logger.error "[WorkImporter] Error importing #{tmdb_movie['title']}: #{e.message}"
   end
 
   def import_tmdb_tv(results)
     client = ExternalApis::Tmdb::Client.new
+    page_start = [options[:page_start].to_i, 1].max
     pages = options[:pages] || 1
+    first_response = client.discover_tv(page: page_start, **discovery_options)
+    total_pages = [first_response['total_pages'].to_i, MAX_TMDB_PAGES].min
+    page_end = pages == :all ? total_pages : [page_start + pages.to_i - 1, total_pages].min
 
-    (1..pages).each do |page|
-      Rails.logger.info "[WorkImporter] Fetching TMDB TV shows page #{page}/#{pages}"
-      response = client.discover_tv(page: page, **discovery_options)
-
-      response['results'].each do |tmdb_tv|
-        import_tmdb_tv_show(tmdb_tv, results, client)
-      end
-
-      sleep(0.25) if page < pages
+    (page_start..page_end).each do |page|
+      Rails.logger.info "[WorkImporter] Fetching TMDB TV page #{page}/#{total_pages}"
+      response = page == page_start ? first_response : client.discover_tv(page: page, **discovery_options)
+      response['results'].each { |show| import_tmdb_tv_show(show, results, client) }
+      sleep(TMDB_REQUEST_DELAY) if page < page_end
     end
+
+    results[:next_page] = page_end + 1 if page_end < total_pages
   end
 
   def import_tmdb_tv_show(tmdb_tv, results, client)
@@ -112,7 +115,6 @@ class WorkImporter < ApplicationService
         assign_genres_to_work(existing, tmdb_genre_ids)
         import_seasons_for_work(existing, client) if options[:import_seasons]
         results[:updated] += 1
-        Rails.logger.info "[WorkImporter] Updated: #{existing.title}"
       else
         results[:skipped] += 1
       end
@@ -121,21 +123,18 @@ class WorkImporter < ApplicationService
       assign_genres_to_work(work, tmdb_genre_ids)
       import_seasons_for_work(work, client) if options[:import_seasons]
       results[:imported] += 1
-      Rails.logger.info "[WorkImporter] Imported: #{attributes[:title]}"
+      register_potential_duplicate(work)
     end
   rescue ActiveRecord::RecordInvalid => e
     results[:errors] << { tmdb_id: tmdb_tv['id'], title: tmdb_tv['name'], error: e.message }
-    Rails.logger.error "[WorkImporter] Error importing #{tmdb_tv['name']}: #{e.message}"
   end
 
   def import_seasons_for_work(work, client)
     return unless work.tmdb_id
 
     tv_details = client.tv_details(work.tmdb_id)
-    seasons_data = tv_details['seasons'] || []
-
-    seasons_data.each do |season_data|
-      # Skip season 0 (specials) unless explicitly requested
+    sleep(TMDB_REQUEST_DELAY)
+    (tv_details['seasons'] || []).each do |season_data|
       next if season_data['season_number'].zero? && !options[:include_specials]
 
       season_attrs = ExternalApis::Tmdb::Mapper.tv_season_to_season(season_data)
@@ -151,19 +150,12 @@ class WorkImporter < ApplicationService
     Rails.logger.error "[WorkImporter] Error importing seasons for #{work.title}: #{e.message}"
   end
 
-  # Associate genres with a work based on TMDB genre IDs
-  # @param work [Work] The work to assign genres to
-  # @param tmdb_genre_ids [Array<Integer>] Array of TMDB genre IDs
   def assign_genres_to_work(work, tmdb_genre_ids)
     return if tmdb_genre_ids.blank?
 
-    genres = Genre.where(tmdb_id: tmdb_genre_ids)
-    work.genres = genres
+    work.genres = Genre.where(tmdb_id: tmdb_genre_ids)
   end
 
-  # Associate franchise with a work based on TMDB collection data
-  # @param work [Work] The work to assign franchise to
-  # @param tmdb_collection [Hash, nil] TMDB collection data { id, name, poster_path, backdrop_path }
   def assign_franchise_to_work(work, tmdb_collection)
     return if tmdb_collection.blank?
 
@@ -171,7 +163,37 @@ class WorkImporter < ApplicationService
     work.franchise = franchise if franchise
   end
 
+  def register_potential_duplicate(work)
+    Work.where(work_type: work.work_type, source: :manual).where.not(id: work.id).find_each do |candidate|
+      next unless similar_titles?(work.title, candidate.title)
+
+      work_ids = [work.id, candidate.id].sort
+      WorkDuplicate.find_or_create_by!(work_id: work_ids.first, duplicate_work_id: work_ids.last)
+    end
+  end
+
+  def similar_titles?(first_title, second_title)
+    first_tokens = normalize_title(first_title).split
+    second_tokens = normalize_title(second_title).split
+    return false if first_tokens.empty? || second_tokens.empty?
+    return true if first_tokens == second_tokens
+
+    shorter, longer = [first_tokens, second_tokens].sort_by(&:length)
+    (shorter - longer).empty? && (longer - shorter).length <= 2
+  end
+
+  def normalize_title(title)
+    title.to_s.downcase.parameterize(separator: ' ')
+  end
+
   def discovery_options
-    options.slice(:sort_by, :year, :first_air_date_year, :with_genres)
+    options.slice(
+      :sort_by,
+      :year,
+      :first_air_date_year,
+      :with_genres,
+      :'primary_release_date.gte',
+      :'first_air_date.gte'
+    ).merge('with_origin_country': options.fetch(:with_origin_country, ALLOWED_ORIGIN_COUNTRIES))
   end
 end
