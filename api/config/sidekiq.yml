@@ -2,7 +2,7 @@
 # Queues can be named by priorities : high, default and low for example but queues have to be ordered by priorities,
 # the second queue will be processed only when the first is empty
 :queues:
-  - pdf
+  - tmdb
   - emails
   - default
   - logs

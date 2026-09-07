@@ -12,6 +12,9 @@ class Work < ApplicationRecord
   has_many :list_works, dependent: :destroy
   has_many :lists, through: :list_works
   has_many :work_ratings, dependent: :destroy
+  has_many :duplicate_reports, class_name: 'WorkDuplicate', dependent: :destroy
+  has_many :reported_as_duplicate, class_name: 'WorkDuplicate', foreign_key: :duplicate_work_id,
+                                   dependent: :destroy, inverse_of: :duplicate_work
 
   has_one_attached :poster_image
   has_one_attached :banner_image

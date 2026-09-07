@@ -129,9 +129,9 @@ namespace :import do
 
     desc 'Full initial import for preprod/prod (movies + TV + anime)'
     task :full_import, [:movie_pages, :tv_pages, :anime_pages] => :environment do |_task, args|
-      movie_pages = (args[:movie_pages] || 50).to_i
-      tv_pages = (args[:tv_pages] || 50).to_i
-      anime_pages = (args[:anime_pages] || 20).to_i
+      movie_pages = args[:movie_pages] ? args[:movie_pages].to_i : :all
+      tv_pages = args[:tv_pages] ? args[:tv_pages].to_i : :all
+      anime_pages = args[:anime_pages] ? args[:anime_pages].to_i : :all
 
       puts '=== Starting Full TMDB Import ==='
       puts "Movies: #{movie_pages} pages, TV: #{tv_pages} pages, Anime: #{anime_pages} pages"
