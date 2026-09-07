@@ -42,7 +42,7 @@ async function logoutUser() {
 
   if (!error.value) {
     authStore.setCurrentUser(null);
-    await navigateTo(ROUTES.login);
+    window.location.assign(ROUTES.login);
   }
 }
 </script>

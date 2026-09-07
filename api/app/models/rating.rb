@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+# Model representing a user's rating for a season
 class Rating < ApplicationRecord
   belongs_to :user
   belongs_to :season

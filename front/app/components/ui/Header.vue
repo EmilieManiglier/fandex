@@ -68,10 +68,7 @@ const handleSearch = () => {
 <template>
   <header class="fixed top-0 right-0 left-0 z-50" v-click-outside="closeMenu">
     <nav class="navbar" :class="{ scrolled: scrolledPage, 'nav-active': mobileMenuOpen }">
-      <NuxtLink :to="ROUTES.home" class="logo">
-        <UIcon name="streamline-freehand:movies-reel-rating" class="text-primary" />
-        Fandex
-      </NuxtLink>
+      <NuxtLink :to="ROUTES.home" class="logo font-title"> Fandex </NuxtLink>
 
       <div class="nav-actions">
         <ul class="nav-menu">

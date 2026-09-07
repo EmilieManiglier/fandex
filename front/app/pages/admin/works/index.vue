@@ -96,7 +96,7 @@ const columns: TableColumn<Work>[] = [
               'div',
               {
                 class:
-                  'flex h-12 w-8 items-center justify-center rounded bg-(--color-description)/20'
+                  'flex h-12 w-10 shrink-0 items-center justify-center rounded bg-(--color-description)/20'
               },
               [h(UIcon, { name: 'material-symbols:image', class: 'text-(--color-description)' })]
             ),

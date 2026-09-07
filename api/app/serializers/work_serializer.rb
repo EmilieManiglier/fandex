@@ -32,6 +32,10 @@ class WorkSerializer < ApplicationSerializer
   end
 
   view :show do
+    field :user_rating do |work, options|
+      options[:current_user]&.work_ratings&.find_by(work: work)&.score
+    end
+
     field :seasons do |work|
       SeasonSerializer.render_as_json(work.seasons.order(:number))
     end

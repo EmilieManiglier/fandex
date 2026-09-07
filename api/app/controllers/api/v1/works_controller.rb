@@ -21,7 +21,7 @@ module Api
       def show
         return render404 unless @work
 
-        render json: WorkSerializer.render(@work, view: :show), status: :ok
+        render json: WorkSerializer.render(@work, view: :show, current_user: current_user), status: :ok
       end
 
       def create
@@ -30,7 +30,7 @@ module Api
 
         if work.save
           assign_genres(work)
-          render json: WorkSerializer.render(work, view: :show), status: :created
+          render json: WorkSerializer.render(work, view: :show, current_user: current_user), status: :created
         else
           render json: { errors: work.errors.full_messages }, status: :unprocessable_content
         end
@@ -41,7 +41,7 @@ module Api
 
         if @work.update(work_update_params)
           assign_genres(@work)
-          render json: WorkSerializer.render(@work.reload, view: :show), status: :ok
+          render json: WorkSerializer.render(@work.reload, view: :show, current_user: current_user), status: :ok
         else
           render json: { errors: @work.errors.full_messages }, status: :unprocessable_content
         end
@@ -76,7 +76,7 @@ module Api
           :synopsis,
           :release_date,
           :original_language,
-          :global_rating,
+          :tmdb_rating,
           :poster,
           :banner,
           :poster_image,
@@ -166,7 +166,7 @@ module Api
           order = { global_rating: :desc }
         end
 
-        Work.includes(:genres, :work_genres, :poster_image_attachment, :banner_image_attachment)
+        Work.includes(:genres, :work_genres, :poster_image_attachment, :banner_image_attachment, :rich_text_synopsis)
             .then { |scope| apply_filters(scope) }
             .order(order)
             .distinct

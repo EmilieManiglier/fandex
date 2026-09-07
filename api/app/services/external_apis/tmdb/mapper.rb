@@ -23,7 +23,8 @@ module ExternalApis
           tmdb_id: tmdb_movie['id'],
           tmdb_genre_ids: extract_genre_ids(tmdb_movie),
           tmdb_collection: tmdb_movie['belongs_to_collection'],
-          global_rating: tmdb_movie['vote_average']&.positive? ? (tmdb_movie['vote_average'] / 2.0).round(1) : nil,
+          tmdb_rating: tmdb_movie['vote_average']&.positive? ? tmdb_movie['vote_average'].round(1) : nil,
+          global_rating: tmdb_movie['vote_average']&.positive? ? tmdb_movie['vote_average'].round(1) : nil,
           original_language: tmdb_movie['original_language'] || nil
         }
       end
@@ -45,7 +46,8 @@ module ExternalApis
           release_date: parse_date(tmdb_tv['first_air_date']),
           tmdb_id: tmdb_tv['id'],
           tmdb_genre_ids: extract_genre_ids(tmdb_tv),
-          global_rating: tmdb_tv['vote_average']&.positive? ? (tmdb_tv['vote_average'] / 2.0).round(1) : nil,
+          tmdb_rating: tmdb_tv['vote_average']&.positive? ? tmdb_tv['vote_average'].round(1) : nil,
+          global_rating: tmdb_tv['vote_average']&.positive? ? tmdb_tv['vote_average'].round(1) : nil,
           original_language: tmdb_tv['original_language'] || nil
         }
       end

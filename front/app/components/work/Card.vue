@@ -41,8 +41,9 @@ const workShowLink = computed(() => {
 
       <div
         v-else
-        class="flex h-full w-full items-center justify-center bg-(--color-description)/10 text-3xl text-(--color-description)"
+        class="font-title flex h-full w-full flex-col items-center justify-center gap-4 bg-(--color-description)/10 text-3xl text-(--color-description)"
       >
+        <UIcon name="streamline-freehand:movies-reel-rating" />
         Fandex
       </div>
 

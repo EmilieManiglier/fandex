@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_28_085533) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_31_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -217,6 +217,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_28_085533) do
     t.index ["work_id"], name: "index_work_genres_on_work_id"
   end
 
+  create_table "work_ratings", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.float "score", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.bigint "work_id", null: false
+    t.index ["user_id", "work_id"], name: "index_work_ratings_on_user_id_and_work_id", unique: true
+    t.index ["user_id"], name: "index_work_ratings_on_user_id"
+    t.index ["work_id"], name: "index_work_ratings_on_work_id"
+  end
+
   create_table "works", force: :cascade do |t|
     t.string "alternative_titles", default: [], array: true
     t.string "banner"
@@ -231,6 +242,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_28_085533) do
     t.string "status"
     t.string "title", null: false
     t.integer "tmdb_id"
+    t.float "tmdb_rating"
     t.datetime "updated_at", null: false
     t.string "work_type", null: false
     t.index ["franchise_id"], name: "index_works_on_franchise_id"
@@ -254,5 +266,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_28_085533) do
   add_foreign_key "user_terms", "users"
   add_foreign_key "work_genres", "genres"
   add_foreign_key "work_genres", "works"
+  add_foreign_key "work_ratings", "users"
+  add_foreign_key "work_ratings", "works"
   add_foreign_key "works", "franchises"
 end
