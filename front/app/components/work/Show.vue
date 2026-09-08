@@ -1,8 +1,16 @@
 <script lang="ts" setup>
-import { workTypeLabels, workTypes, type Work, type WorkType } from '~/types/work';
+import {
+  workTypeLabels,
+  workTypes,
+  type Work,
+  type WorkComment,
+  type WorkType
+} from '~/types/work';
 import { useAuthStore } from '~/stores/auth';
 import AddToListModal from './-components/AddToListModal.vue';
 import { ROUTES } from '~/constants/routeNames';
+import SectionComments from './-components/SectionComments.vue';
+import SectionRating from './-components/SectionRating.vue';
 
 const props = defineProps<{ workType: WorkType }>();
 
@@ -12,6 +20,7 @@ const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 
 const isAdmin = computed(() => currentUser.value?.admin ?? false);
+const isAuthenticated = computed(() => !!authStore.currentUser);
 
 const slug = computed(() => route.params.slug as string);
 const workStatus = computed(() => {
@@ -25,19 +34,28 @@ const workStatus = computed(() => {
 });
 
 const { data: work } = await useApiFetch<Work>(`/works/${slug.value}`);
-const apiFetch = useApiFetchRaw();
+const { fetchFavorites, isInFavorites, toggleFavorite } = useFavorites();
 
-const { fetchFavorites, isInFavorites, toggleFavorite, isAuthenticated } = useFavorites();
+const {
+  data: comments,
+  status: commentsStatus,
+  refresh: refreshComments
+} = await useApiFetch<WorkComment[]>(`/works/${slug.value}/comments`, {
+  immediate: false,
+  onResponseError: () =>
+    toast.add({ title: 'Impossible de charger les commentaires', color: 'error' })
+});
 
 const isFavorite = ref(false);
 const isFavoriteLoading = ref(false);
-const isRatingLoading = ref(false);
+const isCommentsLoading = computed(() => commentsStatus.value === 'pending');
 
 // Fetch user favorites only on client side to avoid hydration mismatch
 onMounted(async () => {
   if (isAuthenticated.value && work.value) {
     await fetchFavorites();
     isFavorite.value = isInFavorites(work.value.slug);
+    await refreshComments();
   }
 });
 
@@ -46,8 +64,10 @@ watch(isAuthenticated, async (authenticated) => {
   if (authenticated && work.value) {
     await fetchFavorites();
     isFavorite.value = isInFavorites(work.value.slug);
+    await refreshComments();
   } else {
     isFavorite.value = false;
+    comments.value = [];
   }
 });
 
@@ -90,25 +110,6 @@ const favoriteIcon = computed(() =>
     ? 'material-symbols-light:heart-check'
     : 'material-symbols-light:heart-plus-outline-rounded'
 );
-
-async function handleRatingChange(score: number) {
-  if (!currentUser.value || !work.value || isRatingLoading.value) return;
-
-  isRatingLoading.value = true;
-
-  try {
-    const updatedWork = await apiFetch<Work>(`/works/${work.value.slug}/rating`, {
-      method: 'POST',
-      body: { score }
-    });
-
-    work.value = updatedWork;
-  } catch {
-    toast.add({ title: 'Impossible d’enregistrer la note', color: 'error' });
-  } finally {
-    isRatingLoading.value = false;
-  }
-}
 
 useSeoMeta({
   title: work.value ? `${work.value.title} - Fandex` : 'Fandex',
@@ -267,63 +268,19 @@ useSeoMeta({
         </div>
       </div>
 
-      <!-- Rating section -->
-      <section class="my-8 border-t border-b border-(--color-border) py-8">
-        <h2 class="mb-4 text-xl font-bold">Note</h2>
-        <div class="flex flex-col gap-8 sm:flex-row">
-          <div class="flex items-center gap-4">
-            <div class="text-primary flex items-baseline gap-1 font-bold">
-              <span class="text-4xl">
-                {{ work.global_rating ? Number(work.global_rating).toFixed(1) : 'N/A' }}
-              </span>
-              <span v-if="work.global_rating" class="text-xl">/ 10</span>
-            </div>
+      <SectionRating
+        :work="work"
+        @rating-changed="(updatedWork: Work) => (work = { ...updatedWork })"
+      />
 
-            <div>
-              <ClientOnly>
-                <UInputRating
-                  readonly
-                  color="warning"
-                  empty-icon="i-ph-star"
-                  icon="i-ph-star-fill"
-                  :model-value="Number(work.global_rating ?? 0)"
-                  :length="10"
-                  :step="0.5"
-                />
-              </ClientOnly>
-              <p class="mt-1 text-xs">Note moyenne Fandex</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-4 md:border-l md:border-(--color-border) md:pl-8">
-            <div class="text-primary flex items-baseline gap-1 font-bold">
-              <span class="text-4xl">
-                {{ work.user_rating ? Number(work.user_rating).toFixed(1) : 'N/A' }}
-              </span>
-              <span v-if="work.user_rating" class="text-xl">/ 10</span>
-            </div>
-
-            <div>
-              <ClientOnly>
-                <UInputRating
-                  v-if="currentUser"
-                  color="warning"
-                  empty-icon="i-ph-star"
-                  icon="i-ph-star-fill"
-                  hoverable
-                  :length="10"
-                  :step="0.5"
-                  :disabled="isRatingLoading"
-                  :model-value="Number(work.user_rating ?? 0)"
-                  @update:model-value="handleRatingChange"
-                />
-              </ClientOnly>
-              <p v-if="currentUser" class="mt-1 text-xs">Ma note</p>
-              <p v-else class="text-sm">Connectez-vous pour ajouter ou voir votre note</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <SectionComments
+        :comments="comments ?? []"
+        :work-slug="work.slug"
+        :loading="isCommentsLoading"
+        @comment-added="refreshComments()"
+        @comment-deleted="refreshComments()"
+        @comment-updated="refreshComments()"
+      />
 
       <section
         v-if="work.franchise?.works?.length"

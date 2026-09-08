@@ -47,6 +47,7 @@ Rails.application.routes.draw do
       resources :genres, only: [:index]
       resources :works, only: [:index, :show, :create, :update, :destroy] do
         resource :rating, only: [:create, :update, :destroy], controller: :work_ratings
+        resources :comments, only: [:index, :create, :update, :destroy]
       end
       resources :seasons, only: [:index, :show]
       resources :sessions, only: [:index]

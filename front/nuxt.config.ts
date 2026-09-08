@@ -13,7 +13,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   components: [{ path: '~/components/ui', pathPrefix: false }, '~/components'],
   devtools: { enabled: true },
-  modules: ['@nuxt/ui', '@nuxt/image', '@pinia/nuxt'],
+  modules: ['@nuxt/ui', '@nuxt/image', '@pinia/nuxt', 'nuxt-tiptap-editor'],
   css: ['@/assets/css/main.css'],
   colorMode: {
     preference: 'dark', // default mode
