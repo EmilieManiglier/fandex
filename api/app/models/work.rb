@@ -12,6 +12,7 @@ class Work < ApplicationRecord
   has_many :list_works, dependent: :destroy
   has_many :lists, through: :list_works
   has_many :work_ratings, dependent: :destroy
+  has_many :comments, dependent: :destroy
   has_many :duplicate_reports, class_name: 'WorkDuplicate', dependent: :destroy
   has_many :reported_as_duplicate, class_name: 'WorkDuplicate', foreign_key: :duplicate_work_id,
                                    dependent: :destroy, inverse_of: :duplicate_work
@@ -93,7 +94,7 @@ class Work < ApplicationRecord
     scores = work_ratings.pluck(:score)
     scores << tmdb_rating if tmdb_rating.present?
 
-    update_column(:global_rating, scores.present? ? (scores.sum / scores.size).round(1) : nil)
+    update!(global_rating: scores.present? ? (scores.sum / scores.size).round(1) : nil)
   end
 
   # Returns the poster URL: uploaded image takes priority over TMDB URL

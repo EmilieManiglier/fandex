@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_07_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_09_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_07_120000) do
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_admin_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_admin_users_on_reset_password_token", unique: true
+  end
+
+  create_table "comments", force: :cascade do |t|
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.string "visibility", default: "private", null: false
+    t.bigint "work_id", null: false
+    t.index ["user_id"], name: "index_comments_on_user_id"
+    t.index ["work_id", "user_id"], name: "index_comments_on_work_id_and_user_id"
+    t.index ["work_id"], name: "index_comments_on_work_id"
   end
 
   create_table "franchises", force: :cascade do |t|
@@ -260,12 +272,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_07_120000) do
     t.string "work_type", null: false
     t.index ["franchise_id"], name: "index_works_on_franchise_id"
     t.index ["slug"], name: "index_works_on_slug", unique: true
-    t.index ["tmdb_id"], name: "index_works_on_tmdb_id"
+    t.index ["tmdb_id"], name: "index_works_on_tmdb_id", unique: true
     t.index ["work_type"], name: "index_works_on_work_type"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "comments", "users"
+  add_foreign_key "comments", "works"
   add_foreign_key "list_works", "lists"
   add_foreign_key "list_works", "works"
   add_foreign_key "lists", "users"

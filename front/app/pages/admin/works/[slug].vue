@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { Work, Genre } from '~/types/work';
+import { type Work, type Genre, workTypes } from '~/types/work';
 import WorkForm from './-components/WorkForm.vue';
+import { ROUTES } from '~/constants/routeNames.js';
 
 type GenreWithId = Genre & { id: number };
 
@@ -30,18 +31,43 @@ async function handleSuccess(updatedWork: Work) {
     await navigateTo(`/admin/works/${updatedWork.slug}`);
   }
 }
+
+const workPath = computed(() => {
+  if (!work.value?.work_type) return undefined;
+  switch (work.value.work_type) {
+    case workTypes.MOVIE:
+      return `${ROUTES.movies}/${work.value.slug}`;
+    case workTypes.SERIE:
+      return `${ROUTES.series}/${work.value.slug}`;
+    case workTypes.ANIME:
+      return `${ROUTES.animes}/${work.value.slug}`;
+    case workTypes.MANGA:
+      return `${ROUTES.mangas}/${work.value.slug}`;
+    default:
+      return undefined;
+  }
+});
 </script>
 
 <template>
   <section class="mx-auto max-w-4xl p-6">
     <div class="mb-8">
-      <NuxtLink
-        to="/admin/works"
-        class="text-primary mb-4 flex items-center gap-1 text-sm hover:underline"
-      >
-        <UIcon name="material-symbols:arrow-back" />
-        Retour à la liste
-      </NuxtLink>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <NuxtLink
+          to="/admin/works"
+          class="text-primary mb-4 flex items-center gap-1 text-sm hover:underline"
+        >
+          <UIcon name="material-symbols:arrow-back" />
+          Retour à la liste
+        </NuxtLink>
+
+        <NuxtLink
+          :to="workPath"
+          class="text-primary mb-4 flex items-center gap-1 text-sm hover:underline"
+        >
+          Voir la page de l'œuvre
+        </NuxtLink>
+      </div>
       <h1 class="text-3xl font-bold">Modifier : {{ work?.title }}</h1>
     </div>
 

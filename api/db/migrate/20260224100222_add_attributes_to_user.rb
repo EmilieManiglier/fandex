@@ -2,8 +2,10 @@
 
 class AddAttributesToUser < ActiveRecord::Migration[8.1]
   def change
-    add_column :users, :username, :string
-    add_column :users, :avatar, :string
+    change_table :users, bulk: true do |t|
+      t.string :username
+      t.string :avatar
+    end
 
     add_index :users, :username, unique: true
   end

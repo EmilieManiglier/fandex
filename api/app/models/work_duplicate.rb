@@ -16,7 +16,7 @@ class WorkDuplicate < ApplicationRecord
   before_validation :order_work_ids
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[id work_id duplicate_work_id status reason created_at updated_at]
+    ['id', 'work_id', 'duplicate_work_id', 'status', 'reason', 'created_at', 'updated_at']
   end
 
   private

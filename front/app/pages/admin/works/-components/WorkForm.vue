@@ -2,9 +2,9 @@
 import { object, string, number, array } from 'yup';
 import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
-import type { EditorToolbarItem } from '@nuxt/ui';
 import type { Work, Genre } from '~/types/work';
-import { workTypeLabels } from '~/types/work';
+import { workTypeLabels, workTypes } from '~/types/work';
+import { ROUTES } from '~/constants/routeNames';
 
 type GenreWithId = Genre & { id: number };
 
@@ -19,25 +19,12 @@ const emit = defineEmits<{
 
 const toast = useToast();
 
-const items: EditorToolbarItem[] = [
-  { kind: 'mark', mark: 'bold', icon: 'i-lucide-bold' },
-  { kind: 'mark', mark: 'italic', icon: 'i-lucide-italic' },
-  { kind: 'heading', level: 1, icon: 'i-lucide-heading-1' },
-  { kind: 'heading', level: 2, icon: 'i-lucide-heading-2' },
-  { kind: 'textAlign', align: 'left', icon: 'i-lucide-align-left' },
-  { kind: 'textAlign', align: 'center', icon: 'i-lucide-align-center' },
-  { kind: 'bulletList', icon: 'i-lucide-list' },
-  { kind: 'orderedList', icon: 'i-lucide-list-ordered' },
-  { kind: 'blockquote', icon: 'i-lucide-quote' },
-  { kind: 'link', icon: 'i-lucide-link' }
-];
-
 const schema = object({
   title: string().required('Le titre est requis'),
   slug: string(),
   work_type: string().required('Le type est requis'),
   status: string().required('Le status est requis'),
-  synopsis: string(),
+  synopsis: string().defined(),
   release_date: string(),
   original_language: string(),
   user_rating: number().nullable().min(0, 'Min: 0').max(10, 'Max: 10'),
@@ -254,18 +241,7 @@ const bannerFile = ref<File | null>(null);
       </UFormField>
 
       <UFormField label="Synopsis" name="synopsis" class="md:col-span-2">
-        <UEditor
-          v-slot="{ editor }"
-          v-model="form.synopsis"
-          :ui="{
-            base: 'w-full',
-            content:
-              'rounded-xl w-full border border-(--color-border) bg-(--color-input-bg) [&>div]:min-h-35 [&>div]:px-2',
-            root: 'flex! flex-col!'
-          }"
-        >
-          <UEditorToolbar :editor="editor" :items="items" />
-        </UEditor>
+        <FormTextEditor v-model="form.synopsis" />
       </UFormField>
 
       <UFormField label="Genres" name="genre_ids" class="md:col-span-2">

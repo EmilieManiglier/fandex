@@ -44,6 +44,14 @@ export type Work = {
   user_rating?: number | null;
 };
 
+export type WorkComment = {
+  id: number;
+  content: string;
+  visibility: 'private' | 'public';
+  created_at: string;
+  updated_at: string;
+};
+
 export type PaginatedWorks = {
   works: Work[];
   meta: {
