@@ -19,6 +19,9 @@ export const useApiFetch = <T>(url: string, fetchOptions: UseApiFetchOptions<T> 
       ...fetchOptions.headers,
       ...requestHeaders, // Forward cookies during SSR
       'X-CSRF-Token': csrfToken.value || ''
+    },
+    onResponse() {
+      refreshCookie('_fandex_csrf_token');
     }
   } as never);
 };
@@ -35,6 +38,9 @@ export const useApiFetchRaw = () => {
       headers: {
         ...(fetchOptions.headers as Record<string, string>),
         'X-CSRF-Token': csrfToken.value || ''
+      },
+      onResponse() {
+        refreshCookie('_fandex_csrf_token');
       }
     } as NitroFetchOptions<NitroFetchRequest>);
 };

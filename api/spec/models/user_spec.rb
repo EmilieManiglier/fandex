@@ -49,4 +49,30 @@ RSpec.describe User do
       expect(user.status).to eq(:invited)
     end
   end
+
+  describe 'avatar_image' do
+    it 'is valid when attached with an image under 2MB' do
+      user = valid_user
+      user.avatar_image.attach(
+        io: StringIO.new('avatar'), filename: 'avatar.jpg', content_type: 'image/jpeg'
+      )
+      expect(user).to be_valid
+    end
+
+    it 'is invalid when the content type is not an image' do
+      user = valid_user
+      user.avatar_image.attach(
+        io: StringIO.new('avatar'), filename: 'avatar.pdf', content_type: 'application/pdf'
+      )
+      expect(user).not_to be_valid
+    end
+
+    it 'is invalid when the file exceeds 2MB' do
+      user = valid_user
+      user.avatar_image.attach(
+        io: StringIO.new('a' * (described_class::MAX_AVATAR_SIZE + 1)), filename: 'avatar.jpg', content_type: 'image/jpeg'
+      )
+      expect(user).not_to be_valid
+    end
+  end
 end

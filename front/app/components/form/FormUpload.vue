@@ -5,9 +5,17 @@ const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/web
 const props = withDefaults(
   defineProps<{
     description?: string;
+    class?: string;
+    previewUrl?: string | null;
+    previewAlt?: string;
+    ui?: Record<string, string> | undefined;
   }>(),
   {
-    description: 'JPG, PNG ou WEBP. 2MB Max.'
+    description: 'JPG, PNG ou WEBP. 2MB Max.',
+    class: 'min-h-48',
+    previewUrl: null,
+    previewAlt: '',
+    ui: undefined
   }
 );
 
@@ -61,12 +69,23 @@ function handleFileChange(selectedFile: File | null | undefined) {
       icon="i-lucide-image"
       :description="description"
       accept="image/*"
-      class="min-h-48"
+      position="inside"
+      :class="class"
       :highlight="!!error"
       :color="error ? 'error' : 'primary'"
-      :ui="{ wrapper: '[&>span>span]:text-white' }"
+      :ui="{ wrapper: '[&>span>span]:text-white', ...(ui ?? {}) }"
       @update:model-value="handleFileChange"
-    />
+    >
+      <template #leading="{ ui: fileUploadUi }">
+        <UAvatar
+          v-if="previewUrl && !file"
+          :src="previewUrl"
+          :alt="previewAlt"
+          :class="fileUploadUi.avatar({ class: ui?.avatar })"
+        />
+        <UAvatar v-else icon="i-lucide-image" :class="fileUploadUi.avatar({ class: ui?.avatar })" />
+      </template>
+    </UFileUpload>
     <p v-if="error" class="text-error text-sm">{{ error }}</p>
   </div>
 </template>

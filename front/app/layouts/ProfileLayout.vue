@@ -68,13 +68,9 @@ const navigateToTab = (tabValue: string) => {
 
 <template>
   <div v-if="currentUser" class="p-6 lg:p-12">
-    <div class="mb-12 flex items-center gap-4">
-      <UAvatar :alt="userFullname" class="h-20 w-20 shrink-0 text-2xl" />
-
-      <div>
-        <h1 class="title-xl">{{ userFullname }}</h1>
-        <p>@{{ currentUser.username }}</p>
-      </div>
+    <div class="mb-12">
+      <h1 class="title-xl">{{ userFullname }}</h1>
+      <p>@{{ currentUser.username }}</p>
     </div>
 
     <div class="relative flex gap-4 border-b border-(--color-border)/80 pb-2">

@@ -11,7 +11,8 @@
   },
   "type": "module",
   "devDependencies": {
-    "prettier-plugin-tailwindcss": "^0.8.1"
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "vue-tsc": "^3.3.11"
   },
   "dependencies": {
     "@nuxt/image": "^2.0.0",

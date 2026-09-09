@@ -31,6 +31,14 @@ module Api
           devise_parameter_sanitizer.permit(:account_update, keys: account_update_attributes)
         end
 
+        # Only require the current password when the password itself is being changed
+        def update_resource(resource, params)
+          return resource.update_with_password(params) if params[:password].present?
+
+          params.delete(:current_password)
+          resource.update_without_password(params)
+        end
+
         private
 
         def sign_up_attributes
@@ -42,9 +50,11 @@ module Api
 
         def account_update_attributes
           [
+            :firstname,
+            :lastname,
             :username,
-            :password,
-            :password_confirmation
+            :email,
+            :avatar_image
           ]
         end
       end

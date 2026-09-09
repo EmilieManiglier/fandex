@@ -23,10 +23,50 @@ export const useAuthStore = defineStore('auth', () => {
     currentUser.value = userData;
   }
 
+  async function updateProfile(profileData: {
+    firstname: string;
+    lastname: string;
+    username: string;
+    email: string;
+    avatarFile?: File | null;
+  }) {
+    const apiFetch = useApiFetchRaw();
+
+    let body: FormData | Record<string, unknown>;
+
+    if (profileData.avatarFile) {
+      const formData = new FormData();
+      formData.append('user[firstname]', profileData.firstname);
+      formData.append('user[lastname]', profileData.lastname);
+      formData.append('user[username]', profileData.username);
+      formData.append('user[email]', profileData.email);
+      formData.append('user[avatar_image]', profileData.avatarFile);
+      body = formData;
+    } else {
+      body = {
+        user: {
+          firstname: profileData.firstname,
+          lastname: profileData.lastname,
+          username: profileData.username,
+          email: profileData.email
+        }
+      };
+    }
+
+    try {
+      await apiFetch<User>('/users/profile', { method: 'PUT', body });
+      await getCurrentUser();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   return {
     currentUser,
     setCurrentUser,
     getCurrentUser,
+    updateProfile,
     userFullname
   };
 });

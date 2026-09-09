@@ -41,6 +41,11 @@ export default defineAppConfig({
         separator: 'dropdown-separator'
       }
     },
+    formField: {
+      slots: {
+        error: 'text-xs text-error'
+      }
+    },
     input: {
       slots: {
         base: 'app-input'

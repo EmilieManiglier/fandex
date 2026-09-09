@@ -3,9 +3,10 @@
 # User Serializer
 class UserSerializer < ApplicationSerializer
   fields :admin,
-         :avatar,
-         :email,
-         :firstname,
-         :lastname,
-         :username
+        :email,
+        :firstname,
+        :lastname,
+        :username
+
+  field :avatar, &:avatar_url
 end
