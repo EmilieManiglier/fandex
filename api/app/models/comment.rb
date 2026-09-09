@@ -6,5 +6,5 @@ class Comment < ApplicationRecord
   belongs_to :work
 
   validates :content, presence: true, length: { maximum: 5_000 }
-  validates :visibility, inclusion: { in: %w[private public] }
+  validates :visibility, inclusion: { in: ['private', 'public'] }
 end

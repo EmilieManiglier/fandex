@@ -194,6 +194,6 @@ class WorkImporter < ApplicationService
       :with_genres,
       :'primary_release_date.gte',
       :'first_air_date.gte'
-    ).merge('with_origin_country': options.fetch(:with_origin_country, ALLOWED_ORIGIN_COUNTRIES))
+    ).merge(with_origin_country: options.fetch(:with_origin_country, ALLOWED_ORIGIN_COUNTRIES))
   end
 end

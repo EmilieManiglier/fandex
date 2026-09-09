@@ -155,7 +155,7 @@ async function handleDeleteComment(comment: WorkComment) {
 
           <div
             v-if="editingCommentId !== comment.id"
-            class="flex items-center gap-4 transition-opacity duration-300 lg:opacity-0 lg:group-hover:opacity-100"
+            class="flex items-center gap-4 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100"
           >
             <UButton
               icon="lucide:pen"

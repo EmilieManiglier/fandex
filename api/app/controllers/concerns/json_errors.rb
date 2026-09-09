@@ -4,7 +4,6 @@
 module JsonErrors
   extend ActiveSupport::Concern
 
-  # rubocop:disable Metrics/BlockLength
   included do
     rescue_from StandardError, with: :render500_and_report_to_sentry
     rescue_from ActionController::InvalidAuthenticityToken, with: :render_invalid_authenticity_token
@@ -86,5 +85,4 @@ module JsonErrors
       end
     end
   end
-  # rubocop:enable Metrics/BlockLength
 end

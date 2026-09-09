@@ -35,7 +35,7 @@ class TmdbSyncJob < ApplicationJob
 
   def enqueue_backfill(media_type, page_start:, batch_size:)
     if media_type.to_sym == :all && page_start.to_i == 1
-      %i[movies tv anime].each do |type|
+      [:movies, :tv, :anime].each do |type|
         self.class.perform_later(media_type: type, full_sync: true, page_start: 1, batch_size: batch_size)
       end
       return
@@ -113,8 +113,10 @@ class TmdbSyncJob < ApplicationJob
                       "Updated: #{results[:updated]}, Skipped: #{results[:skipped]}, " \
                       "Errors: #{results[:errors].count}"
 
+    return if results[:errors].empty?
+
     results[:errors].each do |error|
       Rails.logger.warn "[TmdbSyncJob] #{category} error - #{error[:title]}: #{error[:error]}"
-    end unless results[:errors].empty?
+    end
   end
 end

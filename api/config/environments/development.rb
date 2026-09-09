@@ -2,7 +2,6 @@
 
 require 'active_support/core_ext/integer/time'
 
-# rubocop:disable Metrics/BlockLength
 Rails.application.configure do
   config.after_initialize do
     Bullet.enable        = true
@@ -90,4 +89,3 @@ Rails.application.configure do
   # Allow all cloudflare tunnels subdomains (useful for webhooks)
   config.hosts << 'fandex.fr'
 end
-# rubocop:enable Metrics/BlockLength

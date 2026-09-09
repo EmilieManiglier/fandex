@@ -94,7 +94,7 @@ class Work < ApplicationRecord
     scores = work_ratings.pluck(:score)
     scores << tmdb_rating if tmdb_rating.present?
 
-    update_column(:global_rating, scores.present? ? (scores.sum / scores.size).round(1) : nil)
+    update!(global_rating: scores.present? ? (scores.sum / scores.size).round(1) : nil)
   end
 
   # Returns the poster URL: uploaded image takes priority over TMDB URL
