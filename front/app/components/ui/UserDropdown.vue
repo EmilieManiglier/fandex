@@ -3,7 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 import { ROUTES } from '~/constants/routeNames';
 
 const authStore = useAuthStore();
-const { currentUser } = storeToRefs(authStore);
+const { currentUser, userFullname } = storeToRefs(authStore);
 const config = useRuntimeConfig();
 
 const items = computed<DropdownMenuItem[]>(() => [
@@ -61,7 +61,12 @@ async function logoutUser() {
     }"
   >
     <UButton variant="link">
-      <UAvatar :alt="currentUser.username" size="lg" class="uppercase" />
+      <UAvatar
+        :alt="userFullname"
+        :src="currentUser?.avatar ?? undefined"
+        size="lg"
+        class="uppercase"
+      />
     </UButton>
   </UDropdownMenu>
 </template>

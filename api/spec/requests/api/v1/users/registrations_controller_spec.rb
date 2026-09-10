@@ -73,6 +73,38 @@ RSpec.describe Api::V1::Users::RegistrationsController do
         expect(json_response['errors']).to have_key('current_password')
       end
     end
+
+    context 'with profile information updated' do
+      let(:params) do
+        {
+          firstname: 'Jane',
+          lastname: 'Doe',
+          email: 'jane.doe@fandex.fr'
+        }
+      end
+
+      it_behaves_like 'no_content status'
+
+      it 'updates the profile without requiring the current password' do
+        expect(user.firstname).to eq('Jane')
+        expect(user.lastname).to eq('Doe')
+        expect(user.email).to eq('jane.doe@fandex.fr')
+      end
+    end
+
+    context 'with avatar_image updated' do
+      let(:params) do
+        {
+          avatar_image: fixture_file_upload('test_image.png', 'image/png')
+        }
+      end
+
+      it_behaves_like 'no_content status'
+
+      it 'attaches the avatar image' do
+        expect(user.avatar_image).to be_attached
+      end
+    end
   end
 
   describe '#GET /api/v1/users/check_username' do

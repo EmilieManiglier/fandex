@@ -9,6 +9,8 @@ export default defineNuxtPlugin(async () => {
         baseURL: `${config.public.apiBaseUrl}/api/v1`,
         credentials: 'include'
       });
+      // The cookie set by the response isn't picked up automatically, it must be resynced.
+      refreshCookie('_fandex_csrf_token');
     } catch (error) {
       console.error('Failed to initialize CSRF token:', error);
     }
