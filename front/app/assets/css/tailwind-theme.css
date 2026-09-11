@@ -48,8 +48,15 @@
   --color-border: #2d3244;
   --color-error-light: #ff5c5c;
   --color-success-light: #dcfce7;
+
+  /* Shadows */
+  --shadow-card: 0 12px 32px 0 rgba(139 124 255 / 33%);
+
+  /* Fonts */
   --font-content: 'Space Grotesk', sans-serif;
   --font-title: 'Radja', sans-serif;
 
+  /* Screens */
   --breakpoint-xs: 480px;
+  --breakpoint-4xl: 1920px;
 }

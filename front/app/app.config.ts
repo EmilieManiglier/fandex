@@ -44,7 +44,7 @@ export default defineAppConfig({
     },
     button: {
       slots: {
-        base: 'rounded-lg w-fit'
+        base: 'rounded-lg w-fit flex items-center justify-center'
       },
       compoundVariants: [
         {

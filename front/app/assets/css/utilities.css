@@ -1,6 +1,6 @@
 /* TEXT */
 @utility heading-1 {
-  font-size: 3rem;
+  font-size: clamp(1.875rem, 2.079vw + 1.337rem, 3rem);
   line-height: 105%;
 }
 

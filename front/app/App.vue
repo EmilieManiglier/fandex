@@ -5,9 +5,7 @@ const toaster = { expand: false };
 
 <template>
   <UApp :toaster="toaster" :scroll-body="false">
-    <Header />
-
-    <main class="min-h-screen pt-18">
+    <main class="min-h-screen">
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>
