@@ -49,7 +49,6 @@ async function logoutUser() {
 
 <template>
   <UDropdownMenu
-    v-if="currentUser"
     :items="items"
     :content="{
       align: 'end',
@@ -61,12 +60,15 @@ async function logoutUser() {
     }"
   >
     <UButton variant="link">
-      <UAvatar
-        :alt="userFullname"
-        :src="currentUser?.avatar ?? undefined"
-        size="lg"
-        class="uppercase"
-      />
+      <div class="flex shrink-0 items-center justify-start gap-2">
+        <UAvatar :alt="userFullname" :src="currentUser?.avatar ?? undefined" size="lg" />
+        <div class="flex flex-col items-start">
+          <span class="font-bold text-gray-200">{{ userFullname }}</span>
+          <span class="text-xs text-gray-300">
+            {{ currentUser?.admin ? 'Admin' : 'Utilisateur standard' }}
+          </span>
+        </div>
+      </div>
     </UButton>
   </UDropdownMenu>
 </template>

@@ -5,7 +5,9 @@ export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref<User | null>(null);
 
   const userFullname = computed(() => {
-    if (!currentUser.value) return '';
+    if (!currentUser.value || !currentUser.value.username) return '';
+    if (!currentUser.value.firstname && !currentUser.value.lastname)
+      return currentUser.value.username;
     return `${currentUser.value.firstname} ${currentUser.value.lastname}`;
   });
 

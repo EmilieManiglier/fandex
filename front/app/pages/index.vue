@@ -57,7 +57,7 @@ const features: { icon: string; title: string; description: string }[] = [
 
 <template>
   <section
-    class="app-container relative mb-16 flex w-full flex-col items-center justify-between gap-12 overflow-visible lg:flex-row"
+    class="app-container relative mb-16 flex w-full flex-col items-center justify-between gap-12 overflow-visible max-md:pt-12 md:pt-32 lg:flex-row"
   >
     <div
       class="flex w-full shrink-0 flex-col items-center justify-center gap-6 lg:max-w-120 lg:items-start"

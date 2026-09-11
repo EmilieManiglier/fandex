@@ -71,9 +71,9 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
 
       <div class="flex h-full max-w-130 flex-col justify-center">
         <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
-          Heureux de vous revoir
+          Bon retour sur Fandex
         </span>
-        <h1 class="heading-1 mb-3 font-bold text-pretty">Reconnectez-vous à votre catalogue</h1>
+        <h1 class="heading-1 mb-3 font-bold text-pretty">Connectez-vous à votre catalogue</h1>
         <h2 class="mb-8 text-gray-300">
           Retrouvez vos listes, vos favoris et toutes vos prochaines découvertes
         </h2>

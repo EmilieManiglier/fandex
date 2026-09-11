@@ -22,6 +22,8 @@ const showPassword = ref(false);
       placeholder="********"
       class="w-full"
       :autocomplete="autoComplete"
+      icon="lucide:lock-keyhole"
+      :ui="{ base: 'pl-10!' }"
       @update:model-value="$emit('update:model-value', $event)"
     >
       <template #trailing>
