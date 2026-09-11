@@ -1,38 +1,22 @@
 /* TEXT */
-@utility title-4xl {
-  font-weight: 700;
-  font-size: clamp(calc(1rem * 4), 2rem, 3rem);
-  line-height: 1.375;
+@utility heading-1 {
+  font-size: 3rem;
+  line-height: 105%;
 }
 
-@utility title-3xl {
-  font-weight: 700;
-  font-size: clamp(calc(1rem * 3), 1.5rem, 2.5rem);
-  line-height: 1.375;
+@utility heading-2 {
+  font-size: 2.25rem;
+  line-height: 1.25;
 }
 
-@utility title-xl {
-  font-weight: 700;
-  font-size: clamp(calc(1rem * 2), 2rem, 3rem);
-  line-height: 1.375;
+@utility heading-3 {
+  font-size: 1.75rem;
+  line-height: 1.25;
 }
 
-@utility title-lg {
-  font-weight: 700;
-  font-size: clamp(calc(1rem * 1.5), 1.5rem, 2.5rem);
-  line-height: 1.375;
-}
-
-@utility title-md {
-  font-weight: 700;
-  font-size: clamp(calc(1rem * 1.2), 1.2rem, 2rem);
-  line-height: 1.375;
-}
-
-@utility title-sm {
-  font-weight: 700;
-  font-size: clamp(calc(1rem * 1), 1rem, 2rem);
-  line-height: 1.375;
+@utility heading-4 {
+  font-size: 1.38rem;
+  line-height: 1.25;
 }
 
 @utility text-pretty-center {
@@ -52,20 +36,4 @@
 
 @utility flex-center-between {
   @apply flex items-center justify-between;
-}
-
-/* GRADIENTS */
-@utility gradient-surface {
-  background: var(--gradient-surface);
-}
-
-@utility gradient-colors {
-  background: linear-gradient(45deg, var(--color-primary), var(--color-secondary));
-}
-
-@utility bg-text-gradient {
-  background: linear-gradient(45deg, var(--color-primary), var(--color-secondary));
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 0 15px rgba(33, 150, 243, 0.3);
 }

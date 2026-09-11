@@ -15,5 +15,5 @@ html {
 
 body {
   font-family: 'Space Grotesk', sans-serif;
-  background: var(--gradient-surface);
+  background: var(--color-surface);
 }

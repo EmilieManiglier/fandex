@@ -6,32 +6,76 @@ export default defineAppConfig({
     },
     avatar: {
       slots: {
-        root: 'app-avatar',
-        fallback: 'app-avatar'
+        root: 'bg-primary! border-2 border-primary-300 min-w-12 min-h-12',
+        fallback: 'bg-primary! text-primary-300!'
+      }
+    },
+    badge: {
+      slots: {
+        base: 'rounded-full! border font-bold px-3!'
+      },
+      compoundVariants: [
+        {
+          color: 'primary',
+          variant: 'solid',
+          class: 'text-primary-400 border-primary-400 bg-primary-800'
+        },
+        {
+          color: 'secondary',
+          variant: 'solid',
+          class: 'text-secondary-400 border-secondary-400 bg-secondary-800!'
+        },
+        {
+          color: 'warning',
+          variant: 'solid',
+          class: 'text-warning border-warning bg-warning-hover'
+        },
+        {
+          color: 'error',
+          variant: 'solid',
+          class: 'text-error-400 border-error-400'
+        }
+      ],
+      variants: {
+        color: {
+          purple: 'text-purple border-purple bg-purple-hover'
+        }
       }
     },
     button: {
       slots: {
-        base: 'rounded-full w-fit'
+        base: 'rounded-lg w-fit'
       },
       compoundVariants: [
         {
           color: 'primary',
           variant: 'solid',
           class:
-            'px-4 py-2 h-fit gap-2 bg-primary text-white hover:bg-primary/70 focus-visible:ring-2 focus-visible:ring-primary-light'
+            'p-3 text-white disabled:bg-primary-600 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         },
         {
-          color: 'primary',
-          variant: 'outline',
+          color: 'secondary',
+          variant: 'solid',
           class:
-            'px-4 py-2 h-fit gap-2 border border-primary bg-[var(--color-background)] text-primary hover:bg-[var(--color-background)]/20 focus-visible:ring-2 focus-visible:ring-primary-light'
+            'p-3 text-white disabled:bg-secondary-600 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         },
         {
           color: 'error',
           variant: 'solid',
           class:
-            'px-4 py-2 h-fit gap-2 bg-error text-white hover:bg-error/70 focus-visible:ring-2 focus-visible:ring-error-light'
+            'p-3 text-white focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+        },
+        {
+          color: 'neutral',
+          variant: 'solid',
+          class:
+            'p-3 text-white bg-gray-600 border-border border hover:bg-gray-500 disabled:bg-gray-700 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+        },
+        {
+          color: 'neutral',
+          variant: 'ghost',
+          class:
+            'p-3 text-white bg-transparent hover:bg-gray-500 disabled:text-gray-300 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         }
       ]
     },
@@ -43,12 +87,13 @@ export default defineAppConfig({
     },
     formField: {
       slots: {
+        label: 'text-gray-300 font-bold text-sm',
         error: 'text-xs text-error'
       }
     },
     input: {
       slots: {
-        base: 'app-input'
+        base: 'rounded-lg bg-gray-900! text-gray-300 p-3! focus-visible:ring-2'
       }
     },
     selectMenu: {
