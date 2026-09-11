@@ -5,8 +5,6 @@ import type { FormSubmitEvent } from '@nuxt/ui';
 import type { User } from '~/types/user';
 import { useAuthStore } from '~/stores/auth';
 import { ROUTES } from '~/constants/routeNames';
-import MobilePosters from './-components/MobilePosters.vue';
-import DesktopPosters from './-components/DesktopPosters.vue';
 
 useSeoMeta({
   title: 'Fandex - Connexion',
@@ -62,12 +60,12 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     >
       <NuxtLink to="/" class="font-title mb-8 block text-xl font-bold lg:hidden">Fandex</NuxtLink>
 
-      <MobilePosters />
-      <DesktopPosters />
+      <AuthMobilePosters />
+      <AuthDesktopPosters />
     </div>
 
     <div
-      class="flex max-w-120 shrink-0 flex-col justify-center p-4 max-lg:mx-auto lg:p-16 2xl:max-w-153"
+      class="flex max-w-120 shrink-0 flex-col justify-center p-4 max-lg:mx-auto lg:p-16 xl:max-w-160"
     >
       <NuxtLink to="/" class="font-title hidden w-fit text-xl font-bold lg:block">Fandex</NuxtLink>
 
@@ -102,32 +100,13 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
             />
           </UFormField>
 
-          <UFormField label="Mot de passe" name="password" class="w-full">
-            <UInput
-              v-model="loginForm.password"
-              :type="showPassword ? 'text' : 'password'"
-              placeholder="********"
-              icon="lucide:lock-keyhole"
-              class="w-full"
-              autocomplete="current-password"
-              :ui="{ base: 'pl-10!' }"
-            >
-              <template #trailing>
-                <UButton
-                  color="neutral"
-                  variant="link"
-                  size="sm"
-                  :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-                  :aria-label="
-                    showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
-                  "
-                  :aria-pressed="showPassword"
-                  aria-controls="password"
-                  @click="showPassword = !showPassword"
-                />
-              </template>
-            </UInput>
-          </UFormField>
+          <FormPasswordInput
+            v-model="loginForm.password"
+            label="Mot de passe"
+            name="password"
+            required
+            auto-complete="current-password"
+          />
 
           <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">
             Se connecter

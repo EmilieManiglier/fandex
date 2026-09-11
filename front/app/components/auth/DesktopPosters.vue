@@ -29,7 +29,7 @@
 
     <div class="relative h-full min-h-155 grow">
       <div
-        class="absolute top-1/2 left-1/2 h-120 w-80 -translate-x-1/2 -translate-y-1/2 2xl:h-140 2xl:w-100"
+        class="absolute top-1/2 left-1/2 h-100 w-60 -translate-x-1/2 -translate-y-1/2 2xl:h-140 2xl:w-100"
       >
         <div
           class="border-border absolute top-1/2 -left-56 h-88 w-61 -translate-y-1/2 rotate-6 overflow-hidden rounded-xl border"
