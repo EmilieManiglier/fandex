@@ -62,7 +62,8 @@ async function logoutUser() {
     <UButton variant="link">
       <div class="flex shrink-0 items-center justify-start gap-2">
         <UAvatar :alt="userFullname" :src="currentUser?.avatar ?? undefined" size="lg" />
-        <div class="flex flex-col items-start">
+
+        <div class="hidden flex-col items-start md:flex">
           <span class="font-bold text-gray-200">{{ userFullname }}</span>
           <span class="text-xs text-gray-300">
             {{ currentUser?.admin ? 'Admin' : 'Utilisateur standard' }}

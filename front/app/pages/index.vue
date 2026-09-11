@@ -56,62 +56,69 @@ const features: { icon: string; title: string; description: string }[] = [
 </script>
 
 <template>
-  <section
-    class="app-container relative mb-16 flex w-full flex-col items-center justify-between gap-12 overflow-visible max-md:pt-12 md:pt-32 lg:flex-row"
-  >
-    <div
-      class="flex w-full shrink-0 flex-col items-center justify-center gap-6 lg:max-w-120 lg:items-start"
-    >
+  <section class="app-container relative mb-16 w-full overflow-hidden pt-32">
+    <div class="relative mb-32 flex flex-col items-center justify-between gap-12 lg:flex-row">
       <div
-        class="bg-secondary-800 border-secondary-500 text-secondary-500 flex w-fit items-center gap-1 rounded-full border px-4 py-2 text-xs uppercase"
-      >
-        <UIcon name="lucide:sparkle" class="h-4 w-4" />
-        Votre culture, réunie
-      </div>
-      <h1 class="heading-1 font-bold">Tout votre univers Multimedia</h1>
-      <p class="max-w-md text-pretty">
-        Films, séries, animés, mangas. Suivez, notez et découvrez vos prochains coups de cœur
-      </p>
-
-      <div class="flex flex-wrap items-center gap-4">
-        <UButton :to="ROUTES.login" trailing-icon="lucide:arrow-up-right">
-          Commencer à explorer
-        </UButton>
-
-        <UButton :to="ROUTES.catalogue" color="neutral"> Voir le catalogue </UButton>
-      </div>
-
-      <p class="text-sm text-gray-300">
-        Gratuit · Sans publicité intrusive · Votre liste vous suit partout
-      </p>
-    </div>
-
-    <div class="w-full grow">
-      <AuthMobilePosters hide-headlines />
-      <AuthDesktopPosters hide-headlines class="pl-16" />
-    </div>
-  </section>
-
-  <section class="app-container relative mb-16">
-    <p class="text-secondary text-balance-center mb-3 text-sm font-bold text-pretty uppercase">
-      Tout ce qu'il faut pour gérer vos médias
-    </p>
-
-    <h2 class="heading-2 text-balance-center mb-12 font-bold">
-      Moins de recherche. Plus de découvertes.
-    </h2>
-
-    <div class="relative z-20 grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12">
-      <TileCard
-        v-for="feature in features"
-        :key="`feature-card-${feature.title}`"
-        :feature="feature"
+        class="bg-primary-400/20 absolute -top-84 -right-54 hidden h-162 w-162 rounded-full blur-[5rem] lg:block"
       />
+
+      <div
+        class="bg-secondary-400/10 absolute -bottom-25 left-40 hidden h-162 w-162 rounded-full blur-[5rem] lg:block"
+      />
+      <div
+        class="flex w-full shrink-0 flex-col items-center justify-center gap-6 lg:max-w-120 lg:items-start"
+      >
+        <div
+          class="bg-secondary-800 border-secondary-500 text-secondary-500 flex w-fit items-center gap-1 rounded-full border px-4 py-2 text-xs uppercase"
+        >
+          <UIcon name="lucide:sparkle" class="h-4 w-4" />
+          Votre culture, réunie
+        </div>
+        <h1 class="heading-1 font-bold">Tout votre univers Multimedia</h1>
+        <p class="max-w-md text-pretty">
+          Films, séries, animés, mangas. Suivez, notez et découvrez vos prochains coups de cœur
+        </p>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <UButton :to="ROUTES.login" trailing-icon="lucide:arrow-up-right">
+            Commencer à explorer
+          </UButton>
+
+          <UButton :to="ROUTES.catalogue" color="neutral"> Voir le catalogue </UButton>
+        </div>
+
+        <p class="text-sm text-gray-300">
+          Gratuit · Sans publicité intrusive · Votre liste vous suit partout
+        </p>
+      </div>
+
+      <div class="w-full">
+        <AuthMobilePosters hide-headlines />
+        <AuthDesktopPosters hide-headlines hide-gradient />
+      </div>
     </div>
 
-    <div
-      class="bg-primary-400/10 absolute -bottom-20 left-1/2 h-162 w-162 -translate-x-1/2 rounded-full blur-[5rem]"
-    />
+    <div class="pb-10">
+      <p class="text-secondary text-balance-center mb-3 text-sm font-bold text-pretty uppercase">
+        Tout ce qu'il faut pour gérer vos médias
+      </p>
+
+      <h2 class="heading-2 text-balance-center mb-12 font-bold">
+        Moins de recherche. Plus de découvertes.
+      </h2>
+
+      <div class="relative z-20 grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12">
+        <TileCard
+          v-for="feature in features"
+          :key="`feature-card-${feature.title}`"
+          :feature="feature"
+        />
+
+        <div
+          class="bg-primary-400/10 absolute bottom-0 left-1/2 -z-1 w-64 -translate-x-1/2 rounded-full blur-[5rem] lg:h-116 lg:w-116"
+        />
+      </div>
+    </div>
   </section>
 
   <section class="app-container mb-16">

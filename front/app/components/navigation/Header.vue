@@ -90,6 +90,8 @@ const handleSearch = () => {
           </li>
         </ul>
 
+        <UserDropdown v-if="currentUser" />
+
         <button type="button" class="nav-toggle" @click="handleMenuClick">
           <div class="hamburger">
             <span></span>
@@ -97,8 +99,6 @@ const handleSearch = () => {
             <span></span>
           </div>
         </button>
-
-        <UserDropdown v-if="currentUser" />
       </div>
     </nav>
   </header>
@@ -140,6 +140,8 @@ header:has(.nav-active) + main {
   padding: 0.25rem;
   border-radius: 0.75rem;
   position: relative;
+  width: 100%;
+  display: block;
 
   &:hover {
     &::after {

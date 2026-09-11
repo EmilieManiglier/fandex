@@ -1,14 +1,16 @@
 <script setup lang="ts">
-defineProps<{ hideHeadlines?: boolean }>();
+defineProps<{ hideHeadlines?: boolean; hideGradient?: boolean }>();
 </script>
 
 <template>
   <div class="hidden lg:relative lg:flex lg:h-full lg:flex-col lg:justify-between lg:gap-6">
     <div
+      v-if="!hideGradient"
       class="bg-primary-400/20 absolute -top-84 -right-54 h-162 w-162 rounded-full blur-[5rem]"
     />
 
     <div
+      v-if="!hideGradient"
       class="bg-secondary-400/10 absolute -bottom-50 -left-54 h-162 w-162 rounded-full blur-[5rem]"
     />
 
@@ -36,7 +38,7 @@ defineProps<{ hideHeadlines?: boolean }>();
         class="absolute top-1/2 left-1/2 h-100 w-60 -translate-x-1/2 -translate-y-1/2 2xl:h-140 2xl:w-100"
       >
         <div
-          class="border-border absolute top-1/2 -left-40 h-64 w-42 -translate-y-1/2 rotate-6 overflow-hidden rounded-xl border xl:-left-56 xl:h-88 xl:w-61"
+          class="border-border absolute top-1/2 -left-40 h-64 w-42 -translate-y-1/2 rotate-6 overflow-hidden rounded-xl border xl:-left-50 xl:h-88 xl:w-61"
         >
           <img
             src="~/assets/img/poster1.webp"
@@ -52,7 +54,7 @@ defineProps<{ hideHeadlines?: boolean }>();
           />
         </div>
         <div
-          class="border-border absolute top-1/2 -right-40 h-64 w-42 -translate-y-1/2 -rotate-5 overflow-hidden rounded-xl border xl:-right-56 xl:h-88 xl:w-61"
+          class="border-border absolute top-1/2 -right-40 h-64 w-42 -translate-y-1/2 -rotate-5 overflow-hidden rounded-xl border xl:-right-50 xl:h-88 xl:w-61"
         >
           <img
             src="~/assets/img/poster3.webp"
