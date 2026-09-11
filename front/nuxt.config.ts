@@ -18,7 +18,8 @@ export default defineNuxtConfig({
     '@nuxt/image',
     '@pinia/nuxt',
     'nuxt-tiptap-editor',
-    'nuxt-lucide-icons'
+    'nuxt-lucide-icons',
+    'nuxt-viewport'
   ],
   css: ['@/assets/css/main.css'],
   colorMode: {

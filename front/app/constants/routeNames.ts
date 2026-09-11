@@ -1,5 +1,6 @@
 export const ROUTES = {
   home: '/',
+  catalogue: '/catalogue',
   animes: '/animes',
   movies: '/films',
   series: '/series',

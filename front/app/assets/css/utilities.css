@@ -1,3 +1,16 @@
+/* LAYOUT */
+@utility app-container {
+  padding: 1rem;
+
+  @media (width >= 1024px) {
+    padding: 2rem;
+  }
+
+  @media (width >= 1536px) {
+    padding: 4rem;
+  }
+}
+
 /* TEXT */
 @utility heading-1 {
   font-size: clamp(1.875rem, 2.079vw + 1.337rem, 3rem);

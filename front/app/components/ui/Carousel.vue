@@ -8,10 +8,11 @@ export type CarouselItem = {
 
 <script setup lang="ts">
 const props = defineProps<{ items: CarouselItem[] }>();
+const { $viewport } = useNuxtApp();
 
 const SPEED_DRAG = -0.1;
 
-const progress = ref(20);
+const progress = ref($viewport.isLessThan('tablet') ? 10 : 20);
 const startX = ref(0);
 const isDown = ref(false);
 

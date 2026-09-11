@@ -91,7 +91,7 @@ defineProps<{ feature: Feature }>();
       background-image: conic-gradient(
         from 205deg at 50% 50%,
         rgba(33, 150, 243, 0) 0deg,
-        #2196f3 25deg,
+        #14b8a6 25deg,
         rgba(33, 150, 243, 0.18) 295deg,
         rgba(33, 150, 243, 0) 360deg
       );
@@ -181,7 +181,7 @@ defineProps<{ feature: Feature }>();
     .icon {
       background-color: var(--card-hover-icon-background-color);
       border-color: var(--card-hover-icon-border-color);
-      color: var(--color-primary);
+      color: var(--color-secondary);
     }
 
     .shine {

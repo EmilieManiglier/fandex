@@ -10,5 +10,7 @@ const toaster = { expand: false };
         <NuxtPage />
       </NuxtLayout>
     </main>
+
+    <NavigationFooter />
   </UApp>
 </template>

@@ -1,6 +1,11 @@
+<script setup lang="ts">
+defineProps<{ hideHeadlines?: boolean }>();
+</script>
+
 <template>
   <div class="shadow-card relative mx-auto h-68 max-w-lg rounded-3xl lg:hidden">
     <div
+      v-if="!hideHeadlines"
       class="bg-secondary-800 border-secondary-500 text-secondary-500 absolute -top-4 left-0 z-20 flex w-fit items-center gap-1 rounded-full border px-4 py-2 text-xs uppercase"
     >
       <UIcon name="lucide:sparkle" class="h-4 w-4" />

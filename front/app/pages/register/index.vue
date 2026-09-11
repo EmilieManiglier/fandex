@@ -104,7 +104,7 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     color: 'success'
   });
 
-  await navigateTo('/connexion');
+  await navigateTo(ROUTES.login);
 }
 </script>
 
@@ -196,7 +196,7 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
         </UForm>
 
         <NuxtLink
-          to="/connexion"
+          :to="ROUTES.login"
           class="link-hover-dotted mx-auto mt-12 mb-4 block w-fit text-sm text-gray-300"
         >
           Déjà un compte ? Se connecter

@@ -1,3 +1,7 @@
+<script setup lang="ts">
+defineProps<{ hideHeadlines?: boolean }>();
+</script>
+
 <template>
   <div class="hidden lg:relative lg:flex lg:h-full lg:flex-col lg:justify-between lg:gap-6">
     <div
@@ -8,7 +12,7 @@
       class="bg-secondary-400/10 absolute -bottom-50 -left-54 h-162 w-162 rounded-full blur-[5rem]"
     />
 
-    <div class="flex items-center justify-between gap-4">
+    <div v-if="!hideHeadlines" class="flex items-center justify-between gap-4">
       <div
         class="bg-secondary-800 border-secondary-500 text-secondary-500 flex w-fit items-center gap-1 rounded-full border px-4 py-2 text-xs uppercase"
       >
@@ -32,7 +36,7 @@
         class="absolute top-1/2 left-1/2 h-100 w-60 -translate-x-1/2 -translate-y-1/2 2xl:h-140 2xl:w-100"
       >
         <div
-          class="border-border absolute top-1/2 -left-56 h-88 w-61 -translate-y-1/2 rotate-6 overflow-hidden rounded-xl border"
+          class="border-border absolute top-1/2 -left-40 h-64 w-42 -translate-y-1/2 rotate-6 overflow-hidden rounded-xl border xl:-left-56 xl:h-88 xl:w-61"
         >
           <img
             src="~/assets/img/poster1.webp"
@@ -48,7 +52,7 @@
           />
         </div>
         <div
-          class="border-border absolute top-1/2 -right-56 h-88 w-61 -translate-y-1/2 -rotate-5 overflow-hidden rounded-xl border"
+          class="border-border absolute top-1/2 -right-40 h-64 w-42 -translate-y-1/2 -rotate-5 overflow-hidden rounded-xl border xl:-right-56 xl:h-88 xl:w-61"
         >
           <img
             src="~/assets/img/poster3.webp"
@@ -59,7 +63,7 @@
       </div>
     </div>
 
-    <p class="heading-4 hidden text-center font-bold 2xl:block">
+    <p v-if="!hideHeadlines" class="heading-4 hidden text-center font-bold 2xl:block">
       Votre catalogue personnel, partout avec vous.
     </p>
   </div>
