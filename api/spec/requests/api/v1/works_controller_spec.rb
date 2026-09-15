@@ -357,6 +357,7 @@ RSpec.describe Api::V1::WorksController do
     describe 'sorting' do
       let!(:alpha) { create(:work, title: 'Alpha', global_rating: 2, release_date: '2020-01-01') }
       let!(:zulu) { create(:work, title: 'Zulu', global_rating: 5, release_date: '2025-01-01') }
+      let!(:unrated) { create(:work, global_rating: nil) }
 
       it 'sorts an allowed column ascending by default' do
         get '/api/v1/works', params: { sort_by: 'title' }
@@ -389,6 +390,13 @@ RSpec.describe Api::V1::WorksController do
 
         slugs = json_response['works'].pluck('slug')
         expect(slugs.index(zulu.slug)).to be < slugs.index(alpha.slug)
+      end
+
+      it 'does not include unrated works when sorting by rating' do
+        get '/api/v1/works', params: { rating: 'desc' }
+
+        slugs = json_response['works'].pluck('slug')
+        expect(slugs).not_to include(unrated.slug)
       end
     end
   end

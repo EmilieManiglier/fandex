@@ -18,7 +18,7 @@
     </div>
   </footer>
 
-  <p class="app-container border-t border-gray-300 py-6 text-xs text-gray-300">
+  <p class="app-container border-t border-gray-600 py-6 text-xs text-gray-300">
     &copy; {{ new Date().getFullYear() }} Fandex. Tous droits réservés.
   </p>
 </template>

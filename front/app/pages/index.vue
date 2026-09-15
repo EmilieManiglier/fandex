@@ -84,7 +84,9 @@ const features: { icon: string; title: string; description: string }[] = [
             Commencer à explorer
           </UButton>
 
-          <UButton :to="ROUTES.catalogue" color="neutral"> Voir le catalogue </UButton>
+          <UButton :to="ROUTES.catalogue" color="neutral" class="relative z-1">
+            Voir le catalogue
+          </UButton>
         </div>
 
         <p class="text-sm text-gray-300">
@@ -99,7 +101,7 @@ const features: { icon: string; title: string; description: string }[] = [
     </div>
 
     <div class="pb-10">
-      <p class="text-secondary text-balance-center mb-3 text-sm font-bold text-pretty uppercase">
+      <p class="text-secondary text-balance-center mb-3 text-sm font-bold uppercase">
         Tout ce qu'il faut pour gérer vos médias
       </p>
 
@@ -122,7 +124,7 @@ const features: { icon: string; title: string; description: string }[] = [
   </section>
 
   <section class="app-container mb-16">
-    <p class="text-secondary text-balance-center mb-3 text-sm font-bold text-pretty uppercase">
+    <p class="text-secondary text-balance-center mb-3 text-sm font-bold uppercase">
       Découvrez les derniers ajouts à notre catalogue
     </p>
     <h2 class="heading-2 text-balance-center font-bold">Contenus les plus récents</h2>
@@ -131,7 +133,7 @@ const features: { icon: string; title: string; description: string }[] = [
 
   <section class="mb-16">
     <div class="mx-auto max-w-3xl px-6 pb-20 lg:max-w-5xl">
-      <p class="text-secondary text-balance-center mb-3 text-sm font-bold text-pretty uppercase">
+      <p class="text-secondary text-balance-center mb-3 text-sm font-bold uppercase">
         Retrouvez les coups de cœur de la communauté
       </p>
       <h2 class="heading-2 text-balance-center mb-12 font-bold">Les contenus les mieux notés</h2>

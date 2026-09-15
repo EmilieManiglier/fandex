@@ -77,3 +77,10 @@ export const workTypeLabels: Record<WorkType, string> = {
   anime: 'Animé',
   manga: 'Manga'
 } as const;
+
+export const workTypeLabelPlurals: Record<WorkType, string> = {
+  movie: 'Films',
+  serie: 'Séries',
+  anime: 'Animés',
+  manga: 'Mangas'
+} as const;

@@ -113,6 +113,44 @@ header:has(.nav-active) + main {
 </style>
 
 <style scoped>
+.logo {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-gray-200);
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  position: relative;
+  display: block;
+  transition: all 0.2s ease-in-out;
+
+  @media (min-width: 768px) {
+    font-size: 1.5rem;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+
+    &::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background: var(--color-gray-200);
+    bottom: -4px;
+    left: 0;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.2s ease-in-out;
+  }
+}
+
 .navbar {
   display: flex;
   justify-content: space-between;

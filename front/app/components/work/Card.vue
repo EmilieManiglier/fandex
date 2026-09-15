@@ -1,33 +1,26 @@
 <script lang="ts" setup>
 import { ROUTES } from '~/constants/routeNames';
-import { workTypes, type FranchiseWork, type Work } from '~/types/work';
+import { workTypeLabels, type FranchiseWork, type Work } from '~/types/work';
 
-const props = defineProps<{ work: Work | FranchiseWork; posterClass?: string }>();
-
-const workShowLink = computed(() => {
-  switch (props.work.work_type) {
-    case workTypes.MOVIE:
-      return `${ROUTES.movies}/${props.work.slug}`;
-    case workTypes.SERIE:
-      return `${ROUTES.series}/${props.work.slug}`;
-    case workTypes.ANIME:
-      return `${ROUTES.animes}/${props.work.slug}`;
-    case workTypes.MANGA:
-      return `${ROUTES.mangas}/${props.work.slug}`;
-    default:
-      return '#';
-  }
-});
+defineProps<{ work: Work | FranchiseWork; posterClass?: string }>();
 </script>
 
 <template>
   <article class="group card-hover relative">
-    <NuxtLink :to="workShowLink" class="absolute inset-0 z-20 opacity-0">
+    <NuxtLink :to="`${ROUTES.catalogue}/${work.slug}`" class="absolute inset-0 z-20 opacity-0">
       Voir la page détail de {{ work.title }}
     </NuxtLink>
 
-    <div class="relative h-64 overflow-hidden rounded-lg" :class="[posterClass]">
+    <div class="relative h-64 overflow-hidden rounded-lg lg:h-72 xl:h-86" :class="[posterClass]">
       <slot name="action-top" />
+
+      <UBadge
+        v-if="work.work_type"
+        class="absolute top-2 left-2"
+        :color="workTypeColor(work.work_type)"
+      >
+        {{ workTypeLabels[work.work_type] }}
+      </UBadge>
 
       <NuxtImg
         v-if="work.poster"
@@ -41,21 +34,14 @@ const workShowLink = computed(() => {
 
       <div
         v-else
-        class="font-title flex h-full w-full flex-col items-center justify-center gap-4 bg-(--color-description)/10 text-3xl text-(--color-description)"
+        class="font-title bg-surface-elevated border-border flex h-full w-full flex-col items-center justify-center gap-4 border text-3xl text-gray-200"
       >
         <UIcon name="streamline-freehand:movies-reel-rating" />
         Fandex
       </div>
 
       <div
-        v-if="work.global_rating"
-        class="absolute top-1 right-1 flex items-center gap-1 rounded-full bg-black/50 px-2 py-1"
-      >
-        <UIcon name="line-md:star-filled" class="size-4 text-yellow-400" />
-        <span class="text-xs text-white">{{ work.global_rating }}</span>
-      </div>
-
-      <div
+        v-if="work.genres?.length || work.synopsis"
         class="absolute bottom-0 left-0 z-10 flex h-26 w-full flex-col justify-end bg-linear-to-t from-black via-black/75 to-transparent p-2 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
       >
         <UBadge v-if="work.genres?.length" class="mb-2 w-fit rounded-full text-[0.6rem]">
@@ -72,7 +58,12 @@ const workShowLink = computed(() => {
 
     <p class="mt-2 mb-1 line-clamp-3 text-sm font-semibold">{{ work.title }}</p>
 
-    <p class="flex flex-wrap items-center gap-1 text-xs text-(--color-description)/80">
+    <div v-if="work.global_rating" class="flex items-center gap-1">
+      <UIcon name="i-ph-star-fill" class="text-warning h-3 w-3 shrink-0" />
+      <span class="text-warning text-xs">{{ work.global_rating }}</span>
+    </div>
+
+    <p class="flex flex-wrap items-center gap-1 text-xs text-gray-400">
       <NuxtTime
         v-if="work.release_date"
         :datetime="work.release_date"

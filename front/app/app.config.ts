@@ -12,7 +12,7 @@ export default defineAppConfig({
     },
     badge: {
       slots: {
-        base: 'rounded-full! border font-bold px-3!'
+        base: 'rounded-full! border font-bold px-2! text-[0.7rem]!'
       },
       compoundVariants: [
         {
@@ -33,7 +33,7 @@ export default defineAppConfig({
         {
           color: 'error',
           variant: 'solid',
-          class: 'text-error-400 border-error-400'
+          class: 'text-error-light border-error-light'
         }
       ],
       variants: {
@@ -69,7 +69,7 @@ export default defineAppConfig({
           color: 'neutral',
           variant: 'solid',
           class:
-            'p-3 text-white bg-gray-600 border-border border hover:bg-gray-500 disabled:bg-gray-700 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+            'p-3 text-white bg-surface-elevated border-border border hover:bg-gray-500 disabled:bg-gray-700 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         },
         {
           color: 'neutral',
@@ -93,25 +93,22 @@ export default defineAppConfig({
     },
     input: {
       slots: {
-        base: 'rounded-lg bg-gray-900! text-gray-300 p-3! focus-visible:ring-2'
+        base: 'rounded-lg bg-surface-light text-gray-300 p-3!'
       }
     },
     selectMenu: {
       slots: {
-        base: 'select-menu',
-        placeholder: 'select-menu-placeholder',
-        input: 'select-menu-input',
-        leadingIcon: 'select-menu-leading-icon',
-        trailingClear: 'select-menu-trailing-clear'
+        base: 'rounded-lg! p-3! bg-surface-light w-full border border-border',
+        input: 'focus-visible:ring-0! ring-0!',
+        viewport: 'bg-surface-light',
+        item: 'hover:bg-primary-700 hover:font-bold hover:text-primary-300'
       }
     },
     select: {
       slots: {
-        base: 'select-menu',
-        placeholder: 'select-menu-placeholder',
-        input: 'select-menu-input',
-        leadingIcon: 'select-menu-leading-icon',
-        trailing: 'select-trailing'
+        base: 'rounded-lg! p-3! bg-surface-light w-full',
+        viewport: 'bg-surface-light',
+        item: 'hover:bg-primary-700 hover:font-bold hover:text-primary-300'
       }
     }
   }
