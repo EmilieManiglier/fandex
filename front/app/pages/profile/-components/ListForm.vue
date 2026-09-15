@@ -19,8 +19,9 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  created: [];
-  updated: [];
+  (e: 'created'): void;
+  (e: 'updated'): void;
+  (e: 'close'): void;
 }>();
 
 const visibilityOptions = [
@@ -128,14 +129,18 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
         />
       </UFormField>
 
-      <UButton
-        type="submit"
-        :loading="isSubmitting"
-        :disabled="isSubmitting"
-        class="btn-primary h-fit py-2!"
-      >
-        {{ isEditMode ? 'Enregistrer' : 'Créer' }}
-      </UButton>
+      <div class="mt-8 flex justify-end gap-3">
+        <UButton color="neutral" variant="outline" @click="$emit('close')"> Annuler </UButton>
+
+        <UButton
+          type="submit"
+          :loading="isSubmitting"
+          :disabled="isSubmitting"
+          class="btn-primary h-fit py-2!"
+        >
+          {{ isEditMode ? 'Enregistrer' : 'Créer' }}
+        </UButton>
+      </div>
     </UForm>
   </div>
 </template>

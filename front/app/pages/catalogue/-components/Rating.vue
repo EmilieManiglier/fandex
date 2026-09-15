@@ -42,7 +42,7 @@ async function handleRatingChange(score: number) {
       <div class="text-warning flex items-center gap-1 text-lg">
         <UIcon name="i-ph-star-fill" class="h-3 w-3 shrink-0 md:h-4 md:w-4" />
         <span class="text-sm font-bold">
-          {{ Number(work.global_rating).toFixed(1) || '? / 10' }}
+          {{ work.global_rating ? Number(work.global_rating).toFixed(1) : '? / 10' }}
         </span>
       </div>
     </div>

@@ -28,25 +28,9 @@ const genres = computed(() => genresData.value ?? []);
 async function handleSuccess(updatedWork: Work) {
   // If slug changed, redirect to new URL
   if (updatedWork.slug !== slug.value) {
-    await navigateTo(`/admin/works/${updatedWork.slug}`);
+    await navigateTo(`${ROUTES.adminWorks}/${updatedWork.slug}`);
   }
 }
-
-const workPath = computed(() => {
-  if (!work.value?.work_type) return undefined;
-  switch (work.value.work_type) {
-    case workTypes.MOVIE:
-      return `${ROUTES.movies}/${work.value.slug}`;
-    case workTypes.SERIE:
-      return `${ROUTES.series}/${work.value.slug}`;
-    case workTypes.ANIME:
-      return `${ROUTES.animes}/${work.value.slug}`;
-    case workTypes.MANGA:
-      return `${ROUTES.mangas}/${work.value.slug}`;
-    default:
-      return undefined;
-  }
-});
 </script>
 
 <template>
@@ -62,7 +46,8 @@ const workPath = computed(() => {
         </NuxtLink>
 
         <NuxtLink
-          :to="workPath"
+          v-if="work && work.slug"
+          :to="`${ROUTES.catalogue}/${work.slug}`"
           class="text-primary mb-4 flex items-center gap-1 text-sm hover:underline"
         >
           Voir la page de l'œuvre
@@ -71,7 +56,7 @@ const workPath = computed(() => {
       <h1 class="text-3xl font-bold">Modifier : {{ work?.title }}</h1>
     </div>
 
-    <div class="rounded-lg border border-(--color-border) bg-(--color-description)/5 p-6">
+    <div class="border-border bg-surface-elevated rounded-lg border p-6">
       <WorkForm :work="work" :genres="genres" @success="handleSuccess" />
     </div>
   </section>

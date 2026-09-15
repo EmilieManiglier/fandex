@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { workTypeLabels, type Work } from '~/types/work';
-import Rating from './Rating.vue';
+import type { BreadcrumbItem } from '@nuxt/ui';
 import { ROUTES } from '~/constants/routeNames.ts';
+import { workTypeLabelPlurals, workTypeLabels, type Work } from '~/types/work';
+
+import Rating from './Rating.vue';
+import AddToListModal from './AddToListModal.vue';
 
 const props = defineProps<{ work: Work }>();
 
@@ -15,8 +18,10 @@ const { currentUser } = storeToRefs(authStore);
 const isAdmin = computed(() => currentUser.value?.admin ?? false);
 
 const { isInFavorites, toggleFavorite } = useFavorites();
+
 const isFavoriteLoading = ref(false);
 const isFavorite = ref(false);
+const showListModal = ref(false);
 
 const workStatus = computed(() => {
   if (!props.work?.status) return '';
@@ -26,6 +31,19 @@ const workStatus = computed(() => {
   if (props.work.status === 'cancelled') return 'Annulé';
 
   return '';
+});
+
+const breadcrumbs = computed<BreadcrumbItem[]>(() => {
+  const label = workTypeLabelPlurals[props.work.work_type];
+
+  return [
+    { label: 'Accueil', to: ROUTES.home },
+    {
+      label: label ?? 'Catalogue',
+      to: label ? `${ROUTES.catalogue}?work_type=${props.work.work_type}` : ROUTES.catalogue
+    },
+    { label: props.work.title }
+  ];
 });
 
 async function handleFavoriteClick() {
@@ -50,16 +68,29 @@ async function handleFavoriteClick() {
 
 <template>
   <section class="hero">
+    <UBreadcrumb
+      :items="breadcrumbs"
+      class="absolute top-30 left-4 z-20 lg:left-6"
+      separator-icon="stash:chevron-right-duotone"
+    />
+
+    <div class="hero-banner" :style="{ backgroundImage: `url(${work.banner})` }" />
+
     <div
-      class="hero-banner"
-      :style="{ background: `url(${work.banner}) center 42% / cover no-repeat` }"
+      v-if="!work.banner"
+      class="bg-primary-400/20 absolute -top-2 right-0 h-80 w-80 rounded-full blur-[5rem] md:-top-84 md:-right-54 md:h-162 md:w-162"
     />
 
     <div
-      class="app-container relative z-1 flex flex-col items-start gap-8 pt-55 md:min-h-155 md:flex-row"
+      v-if="!work.banner"
+      class="bg-secondary-400/8 absolute -bottom-10 -left-40 hidden h-120 w-120 rounded-full blur-[5rem] lg:block"
+    />
+
+    <div
+      class="app-container relative z-1 flex flex-col items-start gap-8 pt-72 md:min-h-155 md:flex-row"
     >
       <div
-        class="border-border h-50 w-35 shrink-0 overflow-hidden rounded-2xl border md:h-64 md:w-48"
+        class="border-border h-50 w-35 shrink-0 overflow-hidden rounded-2xl border md:h-64 md:w-48 lg:h-80 lg:w-52"
       >
         <NuxtImg
           v-if="work.poster"
@@ -87,7 +118,7 @@ async function handleFavoriteClick() {
         </div>
 
         <div>
-          <h1 class="heading-1 font-bold">{{ work.title }}</h1>
+          <h1 class="heading-1 font-bold text-pretty">{{ work.title }}</h1>
           <p
             v-if="work.alternative_titles && work.alternative_titles.length"
             class="my-3 text-sm text-gray-300"
@@ -136,7 +167,7 @@ async function handleFavoriteClick() {
           </div>
         </div>
 
-        <div class="mt-6 flex w-full flex-col gap-2 md:flex-row md:gap-4">
+        <div class="mt-6 flex w-full flex-col gap-2 md:gap-4 lg:flex-row">
           <UTooltip
             text="Connectez-vous pour ajouter ce contenu dans vos favoris"
             :delay-duration="0"
@@ -148,7 +179,7 @@ async function handleFavoriteClick() {
             :disabled="!!currentUser"
           >
             <UButton
-              class="max-md:w-full"
+              class="max-lg:w-full"
               :icon="isFavorite ? 'ic:round-favorite' : 'lucide:heart'"
               @click="handleFavoriteClick"
             >
@@ -165,18 +196,26 @@ async function handleFavoriteClick() {
               sideOffset: 8
             }"
             :disabled="!!currentUser"
+            @click="showListModal = true"
           >
-            <UButton color="neutral" class="max-md:w-full" icon="lucide:bookmark-plus">
+            <UButton
+              color="neutral"
+              class="max-lg:w-full"
+              icon="lucide:bookmark-plus"
+              @click="showListModal = true"
+            >
               Ajouter à une liste
             </UButton>
           </UTooltip>
+
+          <AddToListModal v-model:open="showListModal" :work="work" />
 
           <UButton
             v-if="isAdmin"
             :to="`${ROUTES.adminWorks}/${work.slug}`"
             color="neutral"
             icon="lucide:clipboard-pen-line"
-            class="max-md:w-full"
+            class="max-lg:w-full"
           >
             Administrer
           </UButton>
@@ -197,7 +236,10 @@ async function handleFavoriteClick() {
 .hero-banner {
   position: absolute;
   inset: 0 0 auto;
-  height: 412px;
+  height: 500px;
+  margin-top: 4rem;
+  background-repeat: no-repeat;
+  background: center 42% / cover;
 
   &::after {
     content: '';
@@ -211,6 +253,11 @@ async function handleFavoriteClick() {
       rgb(9, 11, 16) 100%
     );
   }
+
+  @media (width > 1024px) {
+    margin-top: 5.5rem;
+    height: 600px;
+  }
 }
 
 .hero__poster {
@@ -219,13 +266,5 @@ async function handleFavoriteClick() {
   height: 350px;
   object-fit: cover;
   border-radius: 16px;
-}
-/* Responsive */
-
-@media (max-width: 800px) {
-  .hero {
-    min-height: auto;
-    padding-bottom: 40px;
-  }
 }
 </style>

@@ -27,7 +27,11 @@ const schema = object({
   synopsis: string().defined(),
   release_date: string(),
   original_language: string(),
-  user_rating: number().nullable().min(0, 'Min: 0').max(10, 'Max: 10'),
+  user_rating: number()
+    .transform((value, originalValue) => (originalValue === '' ? null : value))
+    .nullable()
+    .min(0, 'Min: 0')
+    .max(10, 'Max: 10'),
   poster: string().url('URL invalide'),
   banner: string().url('URL invalide'),
   genre_ids: array().of(number().required()).default([]),
@@ -336,10 +340,9 @@ const bannerFile = ref<File | null>(null);
       </div>
     </div>
 
-    <div class="flex justify-end gap-3 pt-4">
-      <NuxtLink to="/admin/works">
-        <UButton variant="ghost">Annuler</UButton>
-      </NuxtLink>
+    <div class="flex items-center justify-end gap-6 pt-4">
+      <UButton :to="ROUTES.adminWorks" variant="ghost">Annuler</UButton>
+
       <UButton type="submit" :loading="isSubmitting">
         {{ isEditMode ? 'Mettre à jour' : 'Créer' }}
       </UButton>

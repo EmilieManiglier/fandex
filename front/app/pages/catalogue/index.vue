@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { workTypeLabelPlurals, type PaginatedWorks, type WorkType } from '~/types/work';
+import { workTypeLabelPlurals, workTypes, type PaginatedWorks, type WorkType } from '~/types/work';
 
 const props = defineProps<{ workType?: WorkType; onSearchPage?: boolean }>();
 
@@ -15,7 +15,7 @@ useSeoMeta({
 const route = useRoute();
 const router = useRouter();
 
-const workTypes = computed(() => ({
+const workTypeOptions = computed(() => ({
   all: 'Toutes les œuvres',
   ...workTypeLabelPlurals
 }));
@@ -24,7 +24,13 @@ const filterCountries = computed(() => route.query.countries ?? []);
 const filterStatus = computed(() => (route.query.status as string) || undefined);
 const filterRating = computed(() => (route.query.rating as string) || undefined);
 
-const selectedType = ref<WorkType | 'all'>('all');
+const validWorkTypes = Object.values(workTypes);
+const initialWorkType = route.query.work_type as string | undefined;
+const selectedType = ref<WorkType | 'all'>(
+  initialWorkType && validWorkTypes.includes(initialWorkType as WorkType)
+    ? (initialWorkType as WorkType)
+    : 'all'
+);
 const filterWorkType = computed(() =>
   selectedType.value === 'all' ? undefined : selectedType.value
 );
@@ -32,9 +38,29 @@ const searchTerm = ref((route.query.search as string) || '');
 const debouncedSearch = ref(searchTerm.value);
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
-watch(selectedType, () => {
+watch(selectedType, (value) => {
   currentPage.value = 1;
+  router.push({
+    query: {
+      ...route.query,
+      work_type: value === 'all' ? undefined : value,
+      page: undefined
+    }
+  });
 });
+
+// Sync selectedType when route.query.work_type changes externally (e.g., from breadcrumb navigation)
+watch(
+  () => route.query.work_type,
+  (newWorkType) => {
+    const value = newWorkType as string | undefined;
+    const nextType =
+      value && validWorkTypes.includes(value as WorkType) ? (value as WorkType) : 'all';
+    if (nextType !== selectedType.value) {
+      selectedType.value = nextType;
+    }
+  }
+);
 
 // Sync searchTerm when route.query.search changes externally (e.g., from Header search)
 watch(
@@ -121,7 +147,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
     >
       <div class="col-span-12 flex flex-wrap gap-2">
         <UButton
-          v-for="(label, workType) in workTypes"
+          v-for="(label, workType) in workTypeOptions"
           :key="workType"
           :color="selectedType === workType ? 'primary' : 'neutral'"
           @click="selectedType = workType"

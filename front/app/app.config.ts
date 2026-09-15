@@ -47,6 +47,11 @@ export default defineAppConfig({
         }
       }
     },
+    breadcrumb: {
+      slots: {
+        root: 'bg-surface-light/90 rounded-full border border-border p-3'
+      }
+    },
     button: {
       slots: {
         base: 'rounded-lg w-fit flex items-center justify-center'

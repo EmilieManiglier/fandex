@@ -89,51 +89,61 @@ async function handleDeleteComment(comment: WorkComment) {
 </script>
 
 <template>
-  <section v-if="isAuthenticated" class="app-container my-8">
+  <section class="app-container my-8">
     <div class="border-border mb-6 gap-6 border-t pt-12">
-      <h2 class="mb-4 flex items-center gap-2 text-xl font-bold">
-        Commentaires
-        <span v-if="!loading && comments && comments.length"> ({{ comments.length }}) </span>
-      </h2>
+      <p class="text-secondary mb-1 text-sm font-bold uppercase">Espace membres</p>
 
-      <p class="flex items-center gap-1">
-        <span class="bg-secondary block h-2 w-2 shrink-0 rounded-full" />
-        <span class="text-sm text-gray-400">Espace réservé aux membres connectés</span>
-      </p>
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <h2 class="heading-2 font-bold">Commentaires</h2>
+        <span v-if="!loading && comments && comments.length" class="text-sm text-gray-400">
+          {{ comments.length }} commentaire{{ comments.length > 1 ? 's' : '' }}
+        </span>
+      </div>
     </div>
 
-    <form @submit.prevent="handleCommentSubmit">
+    <p v-if="!currentUser" class="mb-6 text-sm text-gray-300">
+      Connectez-vous pour ajouter un commentaire
+    </p>
+
+    <form v-else @submit.prevent="handleCommentSubmit">
       <FormTextEditor v-model="comment" />
 
-      <UTooltip
-        text="Connectez-vous pour ajouter un commentaire"
-        :delay-duration="0"
-        :content="{
-          align: 'center',
-          side: 'top',
-          sideOffset: 8
-        }"
-        :disabled="!!currentUser"
+      <UButton
+        type="submit"
+        class="mt-3 mb-6"
+        :loading="isCommentSaving"
+        :disabled="isCommentSaving"
       >
-        <UButton type="submit" class="my-6" :loading="isCommentSaving" :disabled="isCommentSaving">
-          Publier
-        </UButton>
-      </UTooltip>
+        Publier
+      </UButton>
     </form>
 
     <div v-if="loading" class="text-sm text-gray-300">Chargement des commentaires...</div>
+
+    <div
+      v-else-if="!comments.length && isAuthenticated"
+      class="flex-center-center border-border flex-col rounded-lg border border-dashed p-4"
+    >
+      <UIcon name="lucide:messages-square" class="mb-8 h-9 w-9" />
+
+      <p class="mb-2 text-lg font-bold text-gray-300">Aucun commentaire pour le moment</p>
+      <p class="mb-8 text-sm text-gray-400">
+        Ajoutez votre premier commentaire pour commencer la discussion.
+      </p>
+    </div>
 
     <div v-else-if="comments.length" class="space-y-4">
       <article
         v-for="comment in comments"
         :key="comment.id"
-        class="border-border bg-surface-elevated rounded-lg border p-4"
+        class="border-border bg-surface-elevated relative rounded-lg border p-4"
       >
         <div class="mb-6 flex items-center gap-2">
           <UAvatar
             :alt="comment.author?.username"
             :src="comment.author?.avatar ?? undefined"
             size="lg"
+            class="uppercase"
           />
 
           <div class="flex flex-col gap-1">
@@ -156,12 +166,10 @@ async function handleDeleteComment(comment: WorkComment) {
                 month="numeric"
                 day="numeric"
               />
-              <!-- <template v-if="comment.updated_at !== comment.created_at"> -->
-              <!-- :datetime="comment.updated_at" -->
-              <template v-if="true">
+              <template v-if="comment.updated_at !== comment.created_at">
                 <span>· modifié le</span>
                 <NuxtTime
-                  :datetime="new Date()"
+                  :datetime="comment.updated_at"
                   locale="fr-FR"
                   year="numeric"
                   month="numeric"
@@ -189,7 +197,7 @@ async function handleDeleteComment(comment: WorkComment) {
             comment.author &&
             comment.author.username === currentUser?.username
           "
-          class="mt-4 -ml-2 flex items-center gap-4 transition-opacity duration-300"
+          class="mt-4 -ml-2 flex items-center gap-4 transition-opacity duration-300 lg:absolute lg:top-0 lg:right-0"
         >
           <UButton class="shrink-0" variant="ghost" @click="startEditComment(comment)">
             <span>Modifier</span>
