@@ -34,6 +34,11 @@ export default defineAppConfig({
           color: 'error',
           variant: 'solid',
           class: 'text-error-light border-error-light'
+        },
+        {
+          color: 'neutral',
+          variant: 'solid',
+          class: 'bg-surface-light text-white border-border'
         }
       ],
       variants: {

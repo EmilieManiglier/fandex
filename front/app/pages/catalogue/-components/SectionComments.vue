@@ -10,6 +10,7 @@ const emit = defineEmits<{
 
 const toast = useToast();
 const authStore = useAuthStore();
+const { currentUser } = storeToRefs(authStore);
 const apiFetch = useApiFetchRaw();
 
 const comment = ref('');
@@ -88,93 +89,86 @@ async function handleDeleteComment(comment: WorkComment) {
 </script>
 
 <template>
-  <section v-if="isAuthenticated" class="my-8">
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-6">
-      <h2 class="flex items-center gap-2 text-xl font-bold">
-        Mes commentaires
+  <section v-if="isAuthenticated" class="app-container my-8">
+    <div class="border-border mb-6 gap-6 border-t pt-12">
+      <h2 class="mb-4 flex items-center gap-2 text-xl font-bold">
+        Commentaires
         <span v-if="!loading && comments && comments.length"> ({{ comments.length }}) </span>
       </h2>
-      <UButton
-        icon="lucide:pencil-line"
-        @click="commentFormVisible = !commentFormVisible"
-        class="mb-4"
-      >
-        {{ commentFormVisible ? 'Masquer le formulaire' : 'Ajouter un commentaire' }}
-      </UButton>
+
+      <p class="flex items-center gap-1">
+        <span class="bg-secondary block h-2 w-2 shrink-0 rounded-full" />
+        <span class="text-sm text-gray-400">Espace réservé aux membres connectés</span>
+      </p>
     </div>
 
-    <form v-show="commentFormVisible" @submit.prevent="handleCommentSubmit">
-      <UFormField label="Commentaire" name="comment">
-        <FormTextEditor v-model="comment" />
-      </UFormField>
+    <form @submit.prevent="handleCommentSubmit">
+      <FormTextEditor v-model="comment" />
 
-      <UButton type="submit" class="my-6" :loading="isCommentSaving">Enregistrer</UButton>
+      <UTooltip
+        text="Connectez-vous pour ajouter un commentaire"
+        :delay-duration="0"
+        :content="{
+          align: 'center',
+          side: 'top',
+          sideOffset: 8
+        }"
+        :disabled="!!currentUser"
+      >
+        <UButton type="submit" class="my-6" :loading="isCommentSaving" :disabled="isCommentSaving">
+          Publier
+        </UButton>
+      </UTooltip>
     </form>
 
-    <div v-if="loading" class="text-sm text-(--color-description)">
-      Chargement des commentaires...
-    </div>
-
-    <p
-      v-else-if="!commentFormVisible && comments && !comments.length"
-      class="text-sm text-(--color-description)"
-    >
-      Aucun commentaire pour le moment.
-    </p>
+    <div v-if="loading" class="text-sm text-gray-300">Chargement des commentaires...</div>
 
     <div v-else-if="comments.length" class="space-y-4">
       <article
         v-for="comment in comments"
         :key="comment.id"
-        class="group rounded-lg border border-(--color-border) bg-(--color-surface-700) p-4"
+        class="border-border bg-surface-elevated rounded-lg border p-4"
       >
-        <div class="mb-2 flex flex-wrap items-center justify-between gap-4">
-          <p class="flex flex-wrap items-center gap-1 text-xs text-(--color-description)">
-            <NuxtTime
-              :datetime="comment.created_at"
-              locale="fr-FR"
-              year="numeric"
-              month="numeric"
-              day="numeric"
-              hour="numeric"
-              minute="numeric"
-            />
-            <template v-if="comment.updated_at !== comment.created_at">
-              <span>· modifié le</span>
+        <div class="mb-6 flex items-center gap-2">
+          <UAvatar
+            :alt="comment.author?.username"
+            :src="comment.author?.avatar ?? undefined"
+            size="lg"
+          />
+
+          <div class="flex flex-col gap-1">
+            <span
+              class="font-bold"
+              :class="
+                comment.author && comment.author.username === currentUser?.username
+                  ? 'text-primary'
+                  : 'text-gray-100'
+              "
+            >
+              {{ comment.author?.username }}
+            </span>
+
+            <p class="flex flex-wrap items-center gap-1 text-xs text-gray-300">
               <NuxtTime
-                :datetime="comment.updated_at"
+                :datetime="comment.created_at"
                 locale="fr-FR"
                 year="numeric"
                 month="numeric"
                 day="numeric"
-                hour="numeric"
-                minute="numeric"
               />
-            </template>
-          </p>
-
-          <div
-            v-if="editingCommentId !== comment.id"
-            class="flex items-center gap-4 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100"
-          >
-            <UButton
-              icon="lucide:pen"
-              class="shrink-0"
-              :ui="{ base: 'p-2', leadingIcon: 'w-4 h-4' }"
-              @click="startEditComment(comment)"
-            >
-              <span class="sr-only">Modifier le commentaire</span>
-            </UButton>
-
-            <UButton
-              icon="lucide:trash"
-              class="shrink-0"
-              color="error"
-              :ui="{ base: 'p-2', leadingIcon: 'w-4 h-4' }"
-              @click="handleDeleteComment(comment)"
-            >
-              <span class="sr-only">Supprimer le commentaire</span>
-            </UButton>
+              <!-- <template v-if="comment.updated_at !== comment.created_at"> -->
+              <!-- :datetime="comment.updated_at" -->
+              <template v-if="true">
+                <span>· modifié le</span>
+                <NuxtTime
+                  :datetime="new Date()"
+                  locale="fr-FR"
+                  year="numeric"
+                  month="numeric"
+                  day="numeric"
+                />
+              </template>
+            </p>
           </div>
         </div>
 
@@ -188,6 +182,28 @@ async function handleDeleteComment(comment: WorkComment) {
         </form>
 
         <SanitizedHtml v-else :content="comment.content" class="text-sm leading-relaxed" />
+
+        <div
+          v-if="
+            editingCommentId !== comment.id &&
+            comment.author &&
+            comment.author.username === currentUser?.username
+          "
+          class="mt-4 -ml-2 flex items-center gap-4 transition-opacity duration-300"
+        >
+          <UButton class="shrink-0" variant="ghost" @click="startEditComment(comment)">
+            <span>Modifier</span>
+          </UButton>
+
+          <UButton
+            class="shrink-0"
+            color="error"
+            variant="ghost"
+            @click="handleDeleteComment(comment)"
+          >
+            <span>Supprimer</span>
+          </UButton>
+        </div>
       </article>
     </div>
   </section>

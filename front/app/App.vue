@@ -2,7 +2,7 @@
 import { ROUTES } from './constants/routeNames';
 
 // Global toaster configuration
-const toaster = { expand: false };
+const toaster = { expand: false, progress: false };
 const route = useRoute();
 
 const isAuthRoute = computed(() => [ROUTES.login, ROUTES.register].includes(route.path));

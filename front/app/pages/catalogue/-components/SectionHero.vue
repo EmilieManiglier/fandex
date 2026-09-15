@@ -1,0 +1,231 @@
+<script setup lang="ts">
+import { workTypeLabels, type Work } from '~/types/work';
+import Rating from './Rating.vue';
+import { ROUTES } from '~/constants/routeNames.ts';
+
+const props = defineProps<{ work: Work }>();
+
+const emit = defineEmits<{
+  (e: 'rating-changed'): void;
+}>();
+
+const toast = useToast();
+const authStore = useAuthStore();
+const { currentUser } = storeToRefs(authStore);
+const isAdmin = computed(() => currentUser.value?.admin ?? false);
+
+const { isInFavorites, toggleFavorite } = useFavorites();
+const isFavoriteLoading = ref(false);
+const isFavorite = ref(false);
+
+const workStatus = computed(() => {
+  if (!props.work?.status) return '';
+
+  if (props.work.status === 'finished') return 'Terminé';
+  if (props.work.status === 'ongoing') return 'En cours';
+  if (props.work.status === 'cancelled') return 'Annulé';
+
+  return '';
+});
+
+async function handleFavoriteClick() {
+  if (!currentUser.value || !props.work) return;
+
+  isFavoriteLoading.value = true;
+
+  const success = await toggleFavorite(props.work.slug);
+  if (success) {
+    isFavorite.value = isInFavorites(props.work.slug);
+
+    toast.add({
+      title: 'Favoris mis à jour',
+      description: `${props.work.title} a été ${isFavorite.value ? 'ajouté à' : 'retiré de'} vos favoris.`,
+      icon: isFavorite.value ? 'material-symbols-light:favorite-rounded' : 'i-lucide-heart',
+      color: 'success'
+    });
+  }
+  isFavoriteLoading.value = false;
+}
+</script>
+
+<template>
+  <section class="hero">
+    <div
+      class="hero-banner"
+      :style="{ background: `url(${work.banner}) center 42% / cover no-repeat` }"
+    />
+
+    <div
+      class="app-container relative z-1 flex flex-col items-start gap-8 pt-55 md:min-h-155 md:flex-row"
+    >
+      <div
+        class="border-border h-50 w-35 shrink-0 overflow-hidden rounded-2xl border md:h-64 md:w-48"
+      >
+        <NuxtImg
+          v-if="work.poster"
+          :src="work.poster"
+          :alt="work.title"
+          class="h-full w-full object-cover"
+        />
+        <div
+          v-else
+          class="font-title bg-surface-elevated flex h-full w-full flex-col items-center justify-center gap-4 text-xl text-gray-300"
+        >
+          <UIcon name="streamline-freehand:movies-reel-rating" />
+          Fandex
+        </div>
+      </div>
+
+      <div class="flex flex-1 flex-col items-start gap-4">
+        <div class="flex items-center gap-2">
+          <UBadge v-if="work.work_type" :color="workTypeColor(work.work_type)">
+            {{ workTypeLabels[work.work_type] }}
+          </UBadge>
+          <UBadge color="neutral">
+            {{ workStatus }}
+          </UBadge>
+        </div>
+
+        <div>
+          <h1 class="heading-1 font-bold">{{ work.title }}</h1>
+          <p
+            v-if="work.alternative_titles && work.alternative_titles.length"
+            class="my-3 text-sm text-gray-300"
+          >
+            Titres alternatifs : {{ work.alternative_titles.join(' · ') }}
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-6 md:flex-row">
+          <Rating :work="work" @rating-changed="emit('rating-changed')" />
+        </div>
+
+        <div class="flex flex-col gap-6 md:flex-row">
+          <div class="flex flex-col gap-1 whitespace-nowrap md:min-w-25">
+            <span class="text-xs font-bold tracking-wider text-gray-400 uppercase">Sortie</span>
+            <NuxtTime
+              v-if="work.release_date"
+              :datetime="work.release_date"
+              locale="fr-FR"
+              year="numeric"
+              month="numeric"
+              day="numeric"
+              class="block text-sm"
+            />
+          </div>
+
+          <div
+            class="md:border-border flex flex-col gap-1 whitespace-nowrap md:min-w-25 md:border-l md:pl-4"
+          >
+            <span class="text-xs font-bold tracking-wider text-gray-400 uppercase">
+              Pays d'origine
+            </span>
+            <span class="text-sm">{{ getCountryName(work.original_language ?? '') }}</span>
+          </div>
+
+          <div
+            v-if="work.genres && work.genres.length"
+            class="md:border-border flex flex-col gap-1 whitespace-nowrap md:border-l md:pl-4"
+          >
+            <span class="text-xs font-bold text-gray-400 uppercase">Genres</span>
+            <div class="flex flex-wrap gap-2">
+              <UBadge v-for="genre in work.genres" :key="genre.slug" color="neutral">
+                {{ genre.name }}
+              </UBadge>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex w-full flex-col gap-2 md:flex-row md:gap-4">
+          <UTooltip
+            text="Connectez-vous pour ajouter ce contenu dans vos favoris"
+            :delay-duration="0"
+            :content="{
+              align: 'center',
+              side: 'top',
+              sideOffset: 8
+            }"
+            :disabled="!!currentUser"
+          >
+            <UButton
+              class="max-md:w-full"
+              :icon="isFavorite ? 'ic:round-favorite' : 'lucide:heart'"
+              @click="handleFavoriteClick"
+            >
+              {{ isFavorite ? 'Dans vos favoris' : 'Ajouter aux favoris' }}
+            </UButton>
+          </UTooltip>
+
+          <UTooltip
+            text="Connectez-vous pour ajouter ce contenu dans une de vos listes"
+            :delay-duration="0"
+            :content="{
+              align: 'center',
+              side: 'top',
+              sideOffset: 8
+            }"
+            :disabled="!!currentUser"
+          >
+            <UButton color="neutral" class="max-md:w-full" icon="lucide:bookmark-plus">
+              Ajouter à une liste
+            </UButton>
+          </UTooltip>
+
+          <UButton
+            v-if="isAdmin"
+            :to="`${ROUTES.adminWorks}/${work.slug}`"
+            color="neutral"
+            icon="lucide:clipboard-pen-line"
+            class="max-md:w-full"
+          >
+            Administrer
+          </UButton>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.hero {
+  position: relative;
+  min-height: 650px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.hero-banner {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 412px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      rgba(9 11 16 / 13%) 0%,
+      rgba(9 11 16 / 47%) 58%,
+      rgb(9, 11, 16) 100%
+    );
+  }
+}
+
+.hero__poster {
+  flex: 0 0 244px;
+  width: 244px;
+  height: 350px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+/* Responsive */
+
+@media (max-width: 800px) {
+  .hero {
+    min-height: auto;
+    padding-bottom: 40px;
+  }
+}
+</style>

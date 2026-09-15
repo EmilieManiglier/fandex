@@ -44,9 +44,9 @@ const handleSearch = () => {
 
   if (!search) return;
 
-  if (route.path !== ROUTES.search) {
-    // Go to search page with query
-    router.push({ path: ROUTES.search, query: { search } });
+  if (route.path !== ROUTES.catalogue) {
+    // Go to cata page with query
+    router.push({ path: ROUTES.catalogue, query: { search } });
   } else {
     // Already on search page, just update query
     router.push({ query: { ...route.query, search }, replace: true });

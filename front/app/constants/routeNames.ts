@@ -4,7 +4,6 @@ export const ROUTES = {
   animes: '/animes',
   movies: '/films',
   series: '/series',
-  search: '/recherche',
   mangas: '/mangas',
 
   // Auth

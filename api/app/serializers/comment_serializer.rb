@@ -4,5 +4,10 @@
 class CommentSerializer < ApplicationSerializer
   identifier :id
 
-  fields :content, :visibility, :created_at, :updated_at
+  fields :content,
+        :created_at,
+        :updated_at,
+        :visibility
+
+  association :user, name: :author, blueprint: UserSerializer
 end

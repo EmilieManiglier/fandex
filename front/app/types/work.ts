@@ -1,4 +1,5 @@
 import type { Season } from '~/types/season';
+import type { User } from './user';
 
 export type Genre = {
   id?: number;
@@ -45,7 +46,8 @@ export type Work = {
 };
 
 export type WorkComment = {
-  id: number;
+  author: User;
+  readonly id: number;
   content: string;
   visibility: 'private' | 'public';
   created_at: string;
