@@ -74,16 +74,14 @@ async function handleFavoriteClick() {
       separator-icon="stash:chevron-right-duotone"
     />
 
-    <div class="hero-banner" :style="{ backgroundImage: `url(${work.banner})` }" />
-
     <div
       v-if="!work.banner"
-      class="bg-primary-400/20 absolute -top-2 right-0 h-80 w-80 rounded-full blur-[5rem] md:-top-84 md:-right-54 md:h-162 md:w-162"
+      class="hero-banner bg-[linear-gradient(105deg,#1a1d36_0%,#29234e_52%,#0b3535_100%)]"
     />
-
     <div
-      v-if="!work.banner"
-      class="bg-secondary-400/8 absolute -bottom-10 -left-40 hidden h-120 w-120 rounded-full blur-[5rem] lg:block"
+      v-else
+      class="hero-banner"
+      :style="{ background: `url(${work.banner}) no-repeat center 42% / cover` }"
     />
 
     <div
@@ -238,8 +236,6 @@ async function handleFavoriteClick() {
   inset: 0 0 auto;
   height: 500px;
   margin-top: 4rem;
-  background-repeat: no-repeat;
-  background: center 42% / cover;
 
   &::after {
     content: '';

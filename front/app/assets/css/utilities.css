@@ -11,6 +11,15 @@
   }
 }
 
+@utility no-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* Internet Explorer 10+ */
+
+  &::-webkit-scrollbar {
+    display: none; /* WebKit */
+  }
+}
+
 /* TEXT */
 @utility heading-1 {
   font-size: clamp(1.875rem, 2.079vw + 1.337rem, 3rem);
@@ -40,6 +49,14 @@
 @utility text-balance-center {
   text-align: center;
   text-wrap: balance;
+}
+
+@utility subtext {
+  color: var(--color-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 /* FLEXBOX */

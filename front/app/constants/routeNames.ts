@@ -1,10 +1,6 @@
 export const ROUTES = {
   home: '/',
   catalogue: '/catalogue',
-  animes: '/animes',
-  movies: '/films',
-  series: '/series',
-  mangas: '/mangas',
 
   // Auth
   login: '/connexion',
@@ -14,6 +10,7 @@ export const ROUTES = {
   profileIndex: '/profil',
   profileFavorites: '/profil/mes-favoris',
   profileLists: '/profil/mes-listes',
+  profileSettings: '/profil/mes-informations',
 
   // Admin
   adminWorks: '/admin/works'

@@ -75,7 +75,7 @@ useSeoMeta({
   <SectionHero :work="work" @rating-changed="refreshWork()" />
 
   <section class="app-container">
-    <p class="text-secondary mb-1 text-sm font-bold uppercase">L'histoire</p>
+    <p class="subtext mb-1">L'histoire</p>
     <h2 class="heading-2 mb-6 font-bold">Synopsis</h2>
 
     <SanitizedHtml
@@ -88,10 +88,8 @@ useSeoMeta({
     </p>
   </section>
 
-  <section v-if="work.franchise?.slug && work.franchise?.works?.length" class="app-container">
-    <p class="text-secondary border-border mb-1 border-t pt-12 text-sm font-bold uppercase">
-      Univers partagé
-    </p>
+  <section v-if="work.franchise?.slug && work.franchise?.works?.length" class="app-container pb-12">
+    <p class="subtext border-border mb-1 border-t pt-12">Univers partagé</p>
     <h2 class="heading-2 mb-2 font-bold">Franchise {{ work.franchise.name }}</h2>
     <span class="text-sm text-gray-300">
       {{ work.franchise.works.length }} œuvre{{ work.franchise.works.length > 1 ? 's' : '' }} dans
@@ -103,6 +101,7 @@ useSeoMeta({
         v-for="franchiseWork in work.franchise.works"
         :key="franchiseWork.slug"
         :work="franchiseWork"
+        class="h-50 w-35 md:h-64 md:w-48 lg:h-80 lg:w-52"
       />
     </div>
   </section>
