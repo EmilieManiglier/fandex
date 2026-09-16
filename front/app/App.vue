@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { ROUTES } from './constants/routeNames';
 
+type ToasterPosition = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+
 // Global toaster configuration
-const toaster = { expand: false, progress: false };
+const toaster = {
+  position: 'top-right' as ToasterPosition,
+  expand: false,
+  progress: false,
+  duration: 3000
+};
 const route = useRoute();
 
 const isAuthRoute = computed(() => [ROUTES.login, ROUTES.register].includes(route.path));

@@ -58,9 +58,8 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     <div
       class="lg:bg-surface-elevated order-0 w-full p-4 max-lg:mb-12 lg:order-1 lg:overflow-hidden lg:p-8 2xl:p-16"
     >
-      <NuxtLink to="/" class="font-title mb-8 block text-xl font-bold lg:hidden">Fandex</NuxtLink>
+      <NuxtLink to="/" class="font-title block text-xl font-bold lg:hidden">Fandex</NuxtLink>
 
-      <AuthMobilePosters />
       <AuthDesktopPosters />
     </div>
 

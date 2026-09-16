@@ -121,6 +121,22 @@ export default defineAppConfig({
         viewport: 'bg-surface-light',
         item: 'hover:bg-primary-700 hover:font-bold hover:text-primary-300'
       }
+    },
+    toast: {
+      slots: {
+        root: 'p-6 shadow-toast',
+        close: 'text-gray-100'
+      },
+      variants: {
+        color: {
+          success: {
+            root: 'bg-success text-gray-100 p-3 rounded-lg'
+          },
+          error: {
+            root: 'bg-error text-gray-100 p-3 rounded-lg'
+          }
+        }
+      }
     }
   }
 });

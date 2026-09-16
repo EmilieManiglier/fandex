@@ -52,6 +52,7 @@
   --color-success-light: #dcfce7;
 
   /* Shadows */
+  --shadow-toast: 0 4px 16px 0 rgba(170 179 197 / 25%);
   --shadow-card: 0 12px 32px 0 rgba(139 124 255 / 33%);
 
   /* Fonts */
