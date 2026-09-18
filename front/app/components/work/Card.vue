@@ -2,11 +2,38 @@
 import { ROUTES } from '~/constants/routeNames';
 import { workTypeLabels, type FranchiseWork, type Work } from '~/types/work';
 
-const { fixedSize = false } = defineProps<{
+const { work, fixedSize = false } = defineProps<{
   work: Work | FranchiseWork;
-  posterClass?: string;
   fixedSize?: boolean;
 }>();
+
+const toast = useToast();
+const authStore = useAuthStore();
+const { currentUser } = storeToRefs(authStore);
+const { isInFavorites, toggleFavorite } = useFavorites();
+
+const isFavoriteLoading = ref(false);
+const isFavorite = computed(() => isInFavorites(work.slug));
+
+async function handleFavoriteClick() {
+  if (!currentUser.value) return;
+
+  isFavoriteLoading.value = true;
+
+  try {
+    const success = await toggleFavorite(work.slug);
+    if (success) {
+      toast.add({
+        title: 'Favoris mis à jour',
+        description: `${work.title} a été ${isFavorite.value ? 'ajouté à' : 'retiré de'} vos favoris.`,
+        icon: isFavorite.value ? 'material-symbols-light:favorite-rounded' : 'i-lucide-heart',
+        color: 'success'
+      });
+    }
+  } finally {
+    isFavoriteLoading.value = false;
+  }
+}
 </script>
 
 <template>
@@ -20,15 +47,35 @@ const { fixedSize = false } = defineProps<{
       </NuxtLink>
 
       <div
-        class="relative overflow-hidden rounded-lg"
-        :class="[
-          posterClass,
-          fixedSize ? 'h-50 w-35 md:h-64 md:w-48 lg:h-80 lg:w-52' : 'h-64 lg:h-72 xl:h-86'
-        ]"
+        class="border-border relative overflow-hidden rounded-lg border"
+        :class="[fixedSize ? 'h-50 w-35 md:h-64 md:w-48 lg:h-80 lg:w-52' : 'h-64 lg:h-72 xl:h-86']"
       >
+        <UTooltip
+          text="Connectez-vous pour ajouter ce contenu dans vos favoris"
+          :delay-duration="0"
+          :content="{
+            align: 'center',
+            side: 'top',
+            sideOffset: 8
+          }"
+          :disabled="!!currentUser"
+        >
+          <UButton
+            class="absolute top-2 right-2 z-30 h-8 w-8 shrink-0 rounded-full opacity-0 group-hover:opacity-100"
+            :icon="isFavorite ? 'ic:round-favorite' : 'lucide:heart'"
+            :loading="isFavoriteLoading"
+            :variant="isFavorite ? 'solid' : 'outline'"
+            @click.stop.prevent="handleFavoriteClick"
+          >
+            <span class="sr-only">
+              {{ isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
+            </span>
+          </UButton>
+        </UTooltip>
+
         <UBadge
           v-if="work.work_type"
-          class="absolute top-2 left-2"
+          class="absolute top-2 left-2 z-30"
           :color="workTypeColor(work.work_type)"
         >
           {{ workTypeLabels[work.work_type] }}
@@ -46,7 +93,7 @@ const { fixedSize = false } = defineProps<{
 
         <div
           v-else
-          class="font-title bg-surface-elevated border-border flex h-full w-full flex-col items-center justify-center gap-4 border text-3xl text-gray-200"
+          class="font-title bg-surface-elevated flex h-full w-full flex-col items-center justify-center gap-4 text-3xl text-gray-200"
         >
           <UIcon name="streamline-freehand:movies-reel-rating" />
           Fandex

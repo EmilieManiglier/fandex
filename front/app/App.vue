@@ -11,8 +11,19 @@ const toaster = {
   duration: 3000
 };
 const route = useRoute();
+const authStore = useAuthStore();
+const { currentUser } = storeToRefs(authStore);
+const { fetchFavorites } = useFavorites();
 
 const isAuthRoute = computed(() => [ROUTES.login, ROUTES.register].includes(route.path));
+
+onMounted(() => {
+  if (currentUser.value) fetchFavorites();
+});
+
+watch(currentUser, (user) => {
+  if (user) fetchFavorites();
+});
 </script>
 
 <template>

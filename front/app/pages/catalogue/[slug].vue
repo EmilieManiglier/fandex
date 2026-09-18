@@ -81,7 +81,7 @@ useSeoMeta({
     <SanitizedHtml
       v-if="work.synopsis"
       :content="work.synopsis"
-      class="mb-4 max-w-4xl leading-relaxed text-gray-300"
+      class="mb-4 max-w-5xl leading-relaxed text-gray-300"
     />
     <p v-else class="mb-4 max-w-3xl leading-relaxed text-gray-300">
       Aucun synopsis disponible pour ce contenu

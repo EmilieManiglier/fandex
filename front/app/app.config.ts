@@ -65,6 +65,12 @@ export default defineAppConfig({
             'p-3 text-white disabled:bg-primary-600 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         },
         {
+          color: 'primary',
+          variant: 'outline',
+          class:
+            'p-3 text-primary bg-surface-light hover:bg-surface focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+        },
+        {
           color: 'secondary',
           variant: 'solid',
           class:
@@ -136,9 +142,10 @@ export default defineAppConfig({
       variants: {
         color: {
           success: {
-            root: 'bg-success-light border border-success p-3 rounded-lg',
+            root: 'bg-gray-100 border border-success p-3 rounded-lg',
             title: 'text-success',
-            close: 'text-success hover:text-gray-900'
+            close: 'text-success hover:text-gray-900',
+            description: 'text-success'
           },
           error: {
             root: 'bg-error-light border border-error p-3 rounded-lg',

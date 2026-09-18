@@ -20,7 +20,7 @@ const isAdmin = computed(() => currentUser.value?.admin ?? false);
 const { isInFavorites, toggleFavorite } = useFavorites();
 
 const isFavoriteLoading = ref(false);
-const isFavorite = ref(false);
+const isFavorite = computed(() => isInFavorites(props.work.slug));
 const showListModal = ref(false);
 
 const workStatus = computed(() => {
@@ -53,8 +53,6 @@ async function handleFavoriteClick() {
 
   const success = await toggleFavorite(props.work.slug);
   if (success) {
-    isFavorite.value = isInFavorites(props.work.slug);
-
     toast.add({
       title: 'Favoris mis à jour',
       description: `${props.work.title} a été ${isFavorite.value ? 'ajouté à' : 'retiré de'} vos favoris.`,

@@ -1,29 +1,25 @@
 <script setup lang="ts">
 definePageMeta({ path: '/profil/mes-favoris', layout: 'profile-layout' });
 
-const {
-  fetchFavorites,
-  isAuthenticated,
-  favoritesList,
-  isLoading: favoritesLoading
-} = useFavorites();
-
-onMounted(() => {
-  if (isAuthenticated.value) fetchFavorites();
-});
+const { favoritesList, isLoading: favoritesLoading } = useFavorites();
 </script>
 
 <template>
-  <h2 class="title-lg mt-10 mb-6">
-    Mes favoris
-    <span v-if="!favoritesLoading">({{ favoritesList?.works?.length ?? 0 }})</span>
-  </h2>
+  <div class="max-lg:p-4">
+    <div class="mt-10 mb-6 flex items-center justify-between gap-4">
+      <h2 class="heading-3 font-bold">Mes favoris</h2>
+      <span v-if="!favoritesLoading" class="text-sm text-gray-400">
+        {{ favoritesList?.works?.length ?? 0 }}
+        favori{{ (favoritesList?.works?.length ?? 0) > 1 ? 's' : '' }}
+      </span>
+    </div>
 
-  <div class="grid max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-    <WorkCard
-      v-for="favorite in favoritesList?.works ?? []"
-      :key="favorite.slug"
-      :work="favorite"
-    />
+    <div class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4">
+      <WorkCard
+        v-for="favorite in favoritesList?.works ?? []"
+        :key="favorite.slug"
+        :work="favorite"
+      />
+    </div>
   </div>
 </template>
