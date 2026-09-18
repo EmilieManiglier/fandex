@@ -20,7 +20,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'created'): void;
-  (e: 'updated'): void;
+  (e: 'updated', list: List): void;
   (e: 'close'): void;
 }>();
 
@@ -82,7 +82,7 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
   }
 
   if (isEditMode.value) {
-    emit('updated');
+    emit('updated', data.value);
     return;
   }
 
@@ -112,8 +112,13 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
         <UInput placeholder="Nom de la liste" class="w-full" v-model="listForm.name" />
       </UFormField>
 
-      <UFormField label="Description (facultatif)" name="description" class="w-full">
-        <UInput
+      <UFormField
+        label="Description (facultatif)"
+        name="description"
+        class="w-full"
+        help="max: 75 caractères"
+      >
+        <UTextarea
           placeholder="Description de la liste"
           class="w-full"
           v-model="listForm.description"

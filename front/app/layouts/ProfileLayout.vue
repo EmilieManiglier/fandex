@@ -1,7 +1,6 @@
 <script setup lang="ts">
+import type { BreadcrumbItem } from '@nuxt/ui';
 import { ROUTES } from '~/constants/routeNames';
-
-definePageMeta({ path: '/profil' });
 
 useSeoMeta({
   title: 'Fandex - Profil',
@@ -15,6 +14,7 @@ useSeoMeta({
 const route = useRoute();
 const authStore = useAuthStore();
 const { currentUser, userFullname } = storeToRefs(authStore);
+const breadcrumbLabel = useBreadcrumbLabel();
 
 if (!currentUser.value) {
   throw createError({ status: 404, fatal: true });
@@ -26,6 +26,29 @@ const menuItems = [
   { label: 'Mes listes', icon: 'lucide:book-marked', path: ROUTES.profileLists },
   { label: 'Mes informations', icon: 'lucide:settings', path: ROUTES.profileSettings }
 ];
+
+const breadcrumbs = computed<BreadcrumbItem[]>(() => {
+  const currentMenuItem = menuItems.find(
+    (item) =>
+      route.path === item.path ||
+      (item.path !== ROUTES.profileIndex && route.path.startsWith(`${item.path}/`))
+  );
+
+  const breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Accueil', to: ROUTES.home },
+    { label: 'Profil', to: ROUTES.profileIndex }
+  ];
+
+  if (currentMenuItem && currentMenuItem.path !== ROUTES.profileIndex) {
+    breadcrumbs.push({ label: currentMenuItem.label, to: currentMenuItem.path });
+
+    if (route.path !== currentMenuItem.path && breadcrumbLabel.value) {
+      breadcrumbs.push({ label: breadcrumbLabel.value, to: route.path });
+    }
+  }
+
+  return breadcrumbs;
+});
 </script>
 
 <template>
@@ -66,7 +89,7 @@ const menuItems = [
 
     <div class="lg:flex">
       <section class="max-lg:bg-surface-light shrink-0 px-4 py-6 lg:pr-0 lg:pl-8">
-        <nav class="lg:border-border lg:w-58 lg:rounded-xl lg:border lg:p-4">
+        <nav class="lg:border-border lg:w-58 lg:rounded-xl lg:border lg:p-4 2xl:w-80">
           <span class="mb-2 hidden text-xs font-bold tracking-wider uppercase lg:block">
             Espace personnel
           </span>
@@ -93,6 +116,12 @@ const menuItems = [
       </section>
 
       <div class="grow lg:p-6 xl:px-12 2xl:max-w-7xl">
+        <UBreadcrumb
+          :items="breadcrumbs"
+          separator-icon="stash:chevron-right-duotone"
+          class="w-fit max-lg:mx-4 max-lg:mt-6 lg:mb-6"
+        />
+
         <slot />
       </div>
     </div>

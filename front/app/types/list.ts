@@ -1,6 +1,7 @@
 import type { Work } from '~/types/work';
 
 export type List = {
+  readonly created_at: string;
   name: string;
   description: string | null;
   slug: string;

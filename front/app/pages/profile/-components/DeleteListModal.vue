@@ -11,12 +11,8 @@ const emit = defineEmits<{
 
 const toast = useToast();
 
-const deleteModalOpen = ref(false);
-
-async function handleDeleteList(list: List) {
-  deleteModalOpen.value = false;
-
-  const response = await useApiFetch(`/lists/${list.slug}`, { method: 'DELETE' });
+async function handleDeleteList() {
+  const response = await useApiFetch(`/lists/${props.list.slug}`, { method: 'DELETE' });
 
   if (response.status.value === 'success') {
     emit('deleted');
@@ -35,7 +31,12 @@ async function handleDeleteList(list: List) {
 </script>
 
 <template>
-  <UModal v-model:open="deleteModalOpen">
+  <ConfirmModal
+    title="Supprimer cette liste ?"
+    description="Cette action est irréversible. Les œuvres qu'elle contient ne seront pas supprimées."
+    confirm-label="Supprimer"
+    @confirm="handleDeleteList"
+  >
     <UButton
       icon="material-symbols:delete-outline-rounded"
       variant="outline"
@@ -44,33 +45,5 @@ async function handleDeleteList(list: List) {
     >
       <span class="sr-only">Supprimer la liste {{ list.name }}</span>
     </UButton>
-
-    <template #content>
-      <div class="p-6">
-        <p class="title-md mb-6 font-bold">Supprimer cette liste ?</p>
-
-        <p>Cette action est irréversible. Les œuvres qu'elle contient ne seront pas supprimées.</p>
-
-        <div class="mt-6 flex items-center gap-4">
-          <UButton
-            variant="outline"
-            color="neutral"
-            class="btn-secondary h-fit py-2!"
-            @click="deleteModalOpen = false"
-          >
-            Annuler
-          </UButton>
-
-          <UButton
-            variant="outline"
-            color="error"
-            class="btn-error h-fit py-2!"
-            @click="handleDeleteList(list)"
-          >
-            Supprimer
-          </UButton>
-        </div>
-      </div>
-    </template>
-  </UModal>
+  </ConfirmModal>
 </template>

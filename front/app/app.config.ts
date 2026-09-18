@@ -77,6 +77,12 @@ export default defineAppConfig({
             'p-3 text-white focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         },
         {
+          color: 'error',
+          variant: 'outline',
+          class:
+            'p-3 text-error border-error hover:bg-error/10 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+        },
+        {
           color: 'neutral',
           variant: 'solid',
           class:
@@ -99,7 +105,8 @@ export default defineAppConfig({
     formField: {
       slots: {
         label: 'text-gray-300 font-bold text-sm',
-        error: 'text-xs text-error'
+        error: 'text-xs text-error',
+        help: 'text-xs text-gray-300'
       }
     },
     input: {
@@ -124,16 +131,19 @@ export default defineAppConfig({
     },
     toast: {
       slots: {
-        root: 'p-6 shadow-toast',
-        close: 'text-gray-100'
+        root: 'p-6 shadow-toast'
       },
       variants: {
         color: {
           success: {
-            root: 'bg-success text-gray-100 p-3 rounded-lg'
+            root: 'bg-success-light border border-success p-3 rounded-lg',
+            title: 'text-success',
+            close: 'text-success hover:text-gray-900'
           },
           error: {
-            root: 'bg-error text-gray-100 p-3 rounded-lg'
+            root: 'bg-error-light border border-error p-3 rounded-lg',
+            title: 'text-gray-100',
+            close: 'text-gray-100 hover:text-gray-900'
           }
         }
       }
