@@ -65,9 +65,11 @@ function handleSearch() {
 <template>
   <header class="bg-surface-elevated fixed top-0 right-0 left-0 z-50">
     <nav
-      class="border-border flex max-w-screen items-center justify-between border-b px-4 py-2 md:gap-4 xl:gap-8"
+      class="border-border app-container flex max-w-screen items-center justify-between border-b py-4 md:gap-4 xl:gap-8"
     >
-      <NuxtLink :to="ROUTES.home" class="logo font-title"> Fandex </NuxtLink>
+      <NuxtLink :to="ROUTES.home" class="font-title text-lg font-bold uppercase lg:text-xl">
+        Fandex
+      </NuxtLink>
 
       <ul class="hidden items-center gap-4 lg:flex lg:grow">
         <li v-for="link in navLinks" :key="link.to">
@@ -76,15 +78,14 @@ function handleSearch() {
             :icon="isMobile ? (link.icon ?? null) : null"
             variant="ghost"
             :color="isLinkActive(link.to) ? 'primary' : 'neutral'"
-            class="flex-col"
-            :size="isMobile ? 'xs' : 'lg'"
+            class="flex-col text-xs whitespace-nowrap xl:text-sm"
           >
             {{ link.label }}
           </UButton>
         </li>
       </ul>
 
-      <div class="flex grow items-center justify-end gap-2">
+      <div class="flex grow items-center justify-end gap-2 lg:gap-4">
         <UButton
           color="neutral"
           variant="outline"
@@ -165,43 +166,5 @@ function handleSearch() {
   max-height: 0;
   padding-block: 0;
   opacity: 0;
-}
-
-.logo {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--color-gray-200);
-  text-decoration: none;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  position: relative;
-  display: block;
-  transition: all 0.2s ease-in-out;
-
-  @media (min-width: 768px) {
-    font-size: 1.5rem;
-  }
-
-  &:hover {
-    transform: translateY(-2px);
-
-    &::after {
-      transform: scaleX(1);
-      transform-origin: left;
-    }
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    width: 100%;
-    height: 2px;
-    background: var(--color-gray-200);
-    bottom: -4px;
-    left: 0;
-    transform: scaleX(0);
-    transform-origin: right;
-    transition: transform 0.2s ease-in-out;
-  }
 }
 </style>

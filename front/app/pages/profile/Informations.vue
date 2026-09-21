@@ -224,7 +224,7 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
           <div class="relative shrink-0">
             <UAvatar
               :src="avatarSrc"
-              :alt="userFullname"
+              :alt="currentUser?.username ?? ''"
               :ui="{ root: 'size-16 text-2xl uppercase' }"
             />
             <span

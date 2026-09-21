@@ -6,8 +6,8 @@ export default defineAppConfig({
     },
     avatar: {
       slots: {
-        root: 'bg-primary! border-2 border-primary-300 min-w-12 min-h-12',
-        fallback: 'bg-primary! text-primary-300!'
+        root: 'bg-primary! border-2 border-primary-300 min-w-12 min-h-12 uppercase',
+        fallback: 'bg-primary! text-primary-300! uppercase'
       }
     },
     badge: {
@@ -117,22 +117,22 @@ export default defineAppConfig({
     },
     input: {
       slots: {
-        base: 'rounded-lg bg-surface-light text-gray-300 p-3!'
+        base: 'rounded-lg bg-surface-light! text-gray-300 p-3! ring-border! focus-visible:ring-primary!'
       }
     },
     selectMenu: {
       slots: {
-        base: 'rounded-lg! p-3! bg-surface-light w-full border border-border',
-        input: 'focus-visible:ring-0! ring-0!',
+        base: 'rounded-lg! p-3! bg-surface-light! w-full ring-border! focus-visible:ring-primary!',
+        input: 'focus-visible:ring-0! ring-0! bg-surface-light!',
         viewport: 'bg-surface-light',
-        item: 'hover:bg-primary-700 hover:font-bold hover:text-primary-300'
+        item: 'hover:bg-primary-700/50 hover:font-bold hover:text-primary-300'
       }
     },
     select: {
       slots: {
-        base: 'rounded-lg! p-3! bg-surface-light w-full',
+        base: 'rounded-lg! p-3! bg-surface-light! w-full ring-border! focus-visible:ring-primary!',
         viewport: 'bg-surface-light',
-        item: 'hover:bg-primary-700 hover:font-bold hover:text-primary-300'
+        item: 'hover:bg-primary-700/50 hover:font-bold hover:text-primary-300'
       }
     },
     toast: {
