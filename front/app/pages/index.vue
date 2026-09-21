@@ -12,6 +12,9 @@ useSeoMeta({
     'Découvrez une vaste collection de films, séries, animés et mangas avec Fandex. Suivez, notez et partagez vos avis sur vos médias préférés.'
 });
 
+const authStore = useAuthStore();
+const { currentUser } = toRefs(authStore);
+
 const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
   query: { limit: 10, with_poster: true, with_release_date: true, latest: true }
 });
@@ -80,12 +83,12 @@ const features: { icon: string; title: string; description: string }[] = [
         </p>
 
         <div class="flex flex-wrap items-center gap-4">
-          <UButton :to="ROUTES.login" trailing-icon="lucide:arrow-up-right">
+          <UButton :to="ROUTES.catalogue" trailing-icon="lucide:arrow-up-right">
             Commencer à explorer
           </UButton>
 
-          <UButton :to="ROUTES.catalogue" color="neutral" class="relative z-1">
-            Voir le catalogue
+          <UButton v-if="!currentUser" :to="ROUTES.login" color="neutral" class="relative z-1">
+            Se connecter
           </UButton>
         </div>
 
@@ -132,7 +135,7 @@ const features: { icon: string; title: string; description: string }[] = [
   </section>
 
   <section class="mb-16">
-    <div class="mx-auto max-w-3xl px-6 pb-20 lg:max-w-5xl">
+    <div class="mx-auto max-w-4xl px-6 pb-20 lg:max-w-5xl 2xl:max-w-7xl">
       <p class="text-secondary text-balance-center mb-3 text-sm font-bold uppercase">
         Retrouvez les coups de cœur de la communauté
       </p>

@@ -49,8 +49,8 @@ export default defineAppConfig({
     },
     breadcrumb: {
       slots: {
-        root: 'bg-surface-light/90 rounded-full border border-border p-3',
-        linkLabel: 'max-md:min-w-14 whitespace-pre-wrap!'
+        root: 'bg-surface-light/90 rounded-full border border-border p-3 w-fit',
+        linkLabel: 'text-xs md:text-sm'
       }
     },
     button: {

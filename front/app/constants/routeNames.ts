@@ -13,5 +13,6 @@ export const ROUTES = {
   profileSettings: '/profil/mes-informations',
 
   // Admin
+  adminDashboard: '/admin',
   adminWorks: '/admin/works'
 };

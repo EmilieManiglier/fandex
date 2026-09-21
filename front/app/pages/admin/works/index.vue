@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { h, resolveComponent } from 'vue';
 import type { PaginatedWorks, Work } from '~/types/work';
-import type { TableColumn } from '@nuxt/ui';
+import type { BreadcrumbItem, TableColumn } from '@nuxt/ui';
 import type { Column } from '@tanstack/vue-table';
 import { workTypeLabels } from '~/types/work';
 import { ROUTES } from '~/constants/routeNames';
@@ -22,6 +22,12 @@ const currentPage = ref(1);
 const itemsPerPage = 20;
 const sortBy = ref<string | undefined>(undefined);
 const sortOrder = ref<'asc' | 'desc'>('asc');
+
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+  { label: 'Accueil', to: ROUTES.home },
+  { label: 'Admin', to: ROUTES.adminDashboard },
+  { label: 'Gérer les œuvres', to: ROUTES.adminWorks }
+]);
 
 const { data, refresh, status } = await useApiFetch<PaginatedWorks>('/works', {
   query: computed(() => ({
@@ -201,7 +207,13 @@ const searchDebounced = useDebounceFn(debouncedSearch, 300);
 </script>
 
 <template>
-  <section class="mx-auto max-w-7xl p-6">
+  <section class="app-container pt-32">
+    <UBreadcrumb
+      :items="breadcrumbs"
+      separator-icon="stash:chevron-right-duotone"
+      class="w-fit lg:mb-6"
+    />
+
     <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
       <h1 class="text-3xl font-bold">Admin - Gestion des œuvres</h1>
       <NuxtLink to="/admin/works/new">

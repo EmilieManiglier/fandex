@@ -3,6 +3,34 @@
 require 'rails_helper'
 
 RSpec.describe Api::V1::WorksController do
+  describe '#GET /api/v1/works/stats' do
+    before do
+      create_list(:work, 2, work_type: 'movie')
+      create(:work, work_type: 'serie')
+      create(:work, work_type: 'anime')
+
+      get '/api/v1/works/stats'
+    end
+
+    it_behaves_like 'successful status'
+    it_behaves_like 'json content type'
+
+    it 'returns the total works count' do
+      expect(json_response['total']).to eq(4)
+    end
+
+    it 'returns counts for every work type' do
+      expect(json_response['by_type']).to eq(
+        {
+          'movie' => 2,
+          'serie' => 1,
+          'anime' => 1,
+          'manga' => 0
+        }
+      )
+    end
+  end
+
   describe '#GET /api/v1/works' do
     before do
       create_list(:work, 10)

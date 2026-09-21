@@ -16,7 +16,7 @@ const items = computed<DropdownMenuItem[]>(() => [
     {
       label: 'Dashboard Admin',
       icon: 'material-symbols-light:admin-panel-settings',
-      onSelect: () => navigateTo(ROUTES.adminWorks)
+      onSelect: () => navigateTo(ROUTES.adminDashboard)
     },
     {
       label: 'Active Admin',

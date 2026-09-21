@@ -64,14 +64,19 @@ export type PaginatedWorks = {
   };
 };
 
+export type WorkStats = {
+  total: number;
+  by_type: Record<WorkType, number>;
+};
+
 export type WorkType = 'movie' | 'serie' | 'anime' | 'manga';
 
-export const workTypes: Record<string, WorkType> = {
+export const workTypes = {
   MOVIE: 'movie',
   SERIE: 'serie',
   ANIME: 'anime',
   MANGA: 'manga'
-} as const;
+} as const satisfies Record<string, WorkType>;
 
 export const workTypeLabels: Record<WorkType, string> = {
   movie: 'Film',

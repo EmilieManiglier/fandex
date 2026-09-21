@@ -28,7 +28,6 @@ const loginForm = reactive({
   email: '',
   password: ''
 });
-const showPassword = ref(false);
 const loginError = ref('');
 
 async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
@@ -49,7 +48,7 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
 
   authStore.setCurrentUser(data.value);
 
-  await navigateTo('/');
+  await navigateTo(ROUTES.catalogue);
 }
 </script>
 

@@ -209,7 +209,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
 
 <style scoped>
 .work-list-enter-active {
-  transition: var(--transition-medium);
+  transition: all 0.3s ease;
 }
 
 .work-list-enter-from {

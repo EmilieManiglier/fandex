@@ -24,6 +24,15 @@ module Api
         render json: WorkSerializer.render(@work, view: :show, current_user: current_user), status: :ok
       end
 
+      def stats
+        counts_by_type = Work.group(:work_type).count
+
+        render json: {
+          total: counts_by_type.values.sum,
+          by_type: Work.work_types.keys.index_with { |work_type| counts_by_type[work_type] || 0 }
+        }, status: :ok
+      end
+
       def create
         work = Work.new(work_create_params)
         work.source = :manual
