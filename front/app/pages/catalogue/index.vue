@@ -14,6 +14,8 @@ useSeoMeta({
 
 const route = useRoute();
 const router = useRouter();
+const { $viewport } = useNuxtApp();
+const isMobile = computed(() => $viewport.isLessThan('tablet'));
 
 const workTypeOptions = computed(() => ({
   all: 'Toutes les œuvres',
@@ -182,7 +184,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
 
     <p
       v-if="worksData && worksData.works.length === 0"
-      class="text-pretty-center mt-12 text-(--color-description)"
+      class="text-pretty-center mt-12 text-gray-300"
     >
       Aucun résultat trouvé, essayez d'ajuster vos filtres ou votre recherche.
     </p>
@@ -201,7 +203,8 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
       v-model:page="currentPage"
       :items-per-page="20"
       :total="worksData.meta.count"
-      show-edges
+      :sibling-count="isMobile ? 1 : 2"
+      :show-edges="!isMobile"
       class="flex-center-center mb-6"
     />
   </section>

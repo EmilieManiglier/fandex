@@ -102,13 +102,13 @@ const columns: TableColumn<Work>[] = [
               'div',
               {
                 class:
-                  'flex h-12 w-10 shrink-0 items-center justify-center rounded bg-(--color-description)/20'
+                  'flex h-12 w-10 shrink-0 items-center justify-center rounded bg-surface-light'
               },
-              [h(UIcon, { name: 'material-symbols:image', class: 'text-(--color-description)' })]
+              [h(UIcon, { name: 'material-symbols:image', class: 'text-gray-300' })]
             ),
         h('div', undefined, [
           h('p', { class: 'font-medium' }, work.title),
-          h('p', { class: 'text-xs text-(--color-description)' }, work.slug)
+          h('p', { class: 'text-xs text-gray-300' }, work.slug)
         ])
       ]);
     }
@@ -158,7 +158,7 @@ const columns: TableColumn<Work>[] = [
     cell: ({ row }) => {
       const work = row.original;
       return h('div', { class: 'flex items-center justify-end gap-2' }, [
-        h(NuxtLink, { to: `/admin/works/${work.slug}` }, () =>
+        h(NuxtLink, { to: `${ROUTES.adminWorks}/${work.slug}` }, () =>
           h(UButton, { icon: 'material-symbols:edit', variant: 'ghost', size: 'sm' })
         ),
         h(UButton, {
@@ -166,7 +166,10 @@ const columns: TableColumn<Work>[] = [
           variant: 'ghost',
           color: 'error',
           size: 'sm',
-          onClick: () => (workToDelete.value = work)
+          onClick: () => {
+            workToDelete.value = work;
+            isDeleteModalOpen.value = true;
+          }
         })
       ]);
     }
@@ -175,7 +178,7 @@ const columns: TableColumn<Work>[] = [
 
 // Delete work
 const workToDelete = ref<Work | null>(null);
-const isDeleteModalOpen = computed(() => (workToDelete.value ? true : false));
+const isDeleteModalOpen = ref(false);
 const isDeleting = ref(false);
 const deleteError = ref('');
 
@@ -208,15 +211,11 @@ const searchDebounced = useDebounceFn(debouncedSearch, 300);
 
 <template>
   <section class="app-container pt-32">
-    <UBreadcrumb
-      :items="breadcrumbs"
-      separator-icon="stash:chevron-right-duotone"
-      class="w-fit lg:mb-6"
-    />
+    <UBreadcrumb :items="breadcrumbs" separator-icon="stash:chevron-right-duotone" />
 
-    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+    <div class="mt-12 mb-8 flex flex-wrap items-center justify-between gap-4">
       <h1 class="text-3xl font-bold">Admin - Gestion des œuvres</h1>
-      <NuxtLink to="/admin/works/new">
+      <NuxtLink :to="ROUTES.adminWorksNew">
         <UButton icon="material-symbols:add-rounded" color="primary"> Nouvelle œuvre </UButton>
       </NuxtLink>
     </div>
@@ -234,13 +233,13 @@ const searchDebounced = useDebounceFn(debouncedSearch, 300);
       :columns="columns"
       :loading="status === 'pending'"
       :ui="{
-        root: 'rounded-lg border border-(--color-border)',
-        thead: 'bg-(--color-description)/10',
-        tr: 'hover:bg-(--color-description)/5'
+        root: 'rounded-lg border border-border',
+        thead: 'bg-surface-elevated',
+        tr: 'hover:bg-surface-light'
       }"
     >
       <template #empty>
-        <div class="px-4 py-12 text-center text-(--color-description)">Aucune œuvre trouvée</div>
+        <div class="px-4 py-12 text-center text-gray-300">Aucune œuvre trouvée</div>
       </template>
     </UTable>
 
@@ -255,23 +254,14 @@ const searchDebounced = useDebounceFn(debouncedSearch, 300);
       :ui="{ root: 'justify-center flex items-center' }"
     />
 
-    <UModal :open="isDeleteModalOpen" @update:open="workToDelete = null">
-      <template #content>
-        <div class="p-6">
-          <h2 class="mb-4 text-lg font-bold">Supprimer l'œuvre</h2>
-          <p class="mb-6 text-(--color-description)">
-            Êtes-vous sûr de vouloir supprimer "{{ workToDelete?.title }}" ? Cette action est
-            irréversible.
-          </p>
-
-          <p v-if="deleteError" class="text-error mb-4 text-sm">{{ deleteError }}</p>
-
-          <div class="flex justify-end gap-3">
-            <UButton variant="ghost" @click="workToDelete = null">Annuler</UButton>
-            <UButton color="error" :loading="isDeleting" @click="handleDelete"> Supprimer </UButton>
-          </div>
-        </div>
-      </template>
-    </UModal>
+    <ConfirmModal
+      v-model:open="isDeleteModalOpen"
+      title="Supprimer cette œuvre ?"
+      :description="`Êtes-vous sûr de vouloir supprimer ${workToDelete?.title} ? Cette action est irréversible.`"
+      confirm-label="Supprimer"
+      @confirm="handleDelete"
+    >
+      <UButton color="error" variant="ghost" size="sm">Supprimer</UButton>
+    </ConfirmModal>
   </section>
 </template>

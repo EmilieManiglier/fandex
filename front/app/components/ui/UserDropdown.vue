@@ -63,8 +63,10 @@ async function logoutUser() {
       <div class="flex shrink-0 items-center justify-start gap-2">
         <UAvatar :alt="userFullname" :src="currentUser?.avatar ?? undefined" size="lg" />
 
-        <div class="hidden flex-col items-start md:flex">
-          <span class="font-bold text-gray-200">{{ userFullname }}</span>
+        <div class="flex flex-col items-start">
+          <span class="max-w-14 truncate text-xs font-bold text-gray-200 md:max-w-full md:text-sm">
+            {{ userFullname }}
+          </span>
           <span class="text-xs text-gray-300">
             {{ currentUser?.admin ? 'Admin' : 'Utilisateur standard' }}
           </span>

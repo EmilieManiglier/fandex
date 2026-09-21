@@ -53,6 +53,8 @@
   --color-success-light: #dcfce7;
 
   /* Shadows */
+  --shadow-menu: 0 4px 6px 4px rgba(255 255 255 / 20%);
+  --shadow-search: 6px 2px 12px 0 rgba(255 255 255 / 20%);
   --shadow-toast: 2px 4px 16px 0 rgba(45 50 68 / 90%);
   --shadow-card: 0 12px 32px 0 rgba(139 124 255 / 33%);
 

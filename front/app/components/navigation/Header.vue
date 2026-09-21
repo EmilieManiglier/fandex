@@ -7,39 +7,45 @@ const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
+const { $viewport } = useNuxtApp();
 
-const mobileMenuOpen = ref(false);
+const searchBarVisible = ref(false);
 const searchTerm = ref('');
 
-const navLinks = [
-  { to: ROUTES.catalogue, label: 'Catalogue', icon: 'arcticons:emoji-movie-camera' },
-  { to: ROUTES.profileLists, label: 'Mes listes', icon: 'arcticons:fiitjee-recorded-lectures' }
-];
+const isMobile = computed(() => $viewport.isLessThan('desktop'));
+const navLinks = computed(() => {
+  const links = [
+    { to: ROUTES.home, label: 'Accueil', icon: 'lucide:house' },
+    { to: ROUTES.catalogue, label: 'Catalogue', icon: 'ion:library' }
+  ];
 
-const homeLinks = [
-  { to: ROUTES.catalogue, label: 'Découvrir' },
-  { to: ROUTES.login, label: 'Se connecter' }
-];
-
-const links = computed(() => (currentUser.value ? navLinks : homeLinks));
-
-const handleMenuClick = () => {
-  mobileMenuOpen.value = !mobileMenuOpen.value;
-
-  // Prevent scrolling inside page when menu is open
-  document.body.style.overflow = mobileMenuOpen.value ? 'hidden' : 'auto';
-};
-
-const closeMenu = () => {
-  if (mobileMenuOpen.value) {
-    mobileMenuOpen.value = false;
-    document.body.style.overflow = 'auto';
+  if (currentUser.value) {
+    links.push(
+      { to: ROUTES.profileLists, label: 'Mes listes', icon: 'lucide:book-marked' },
+      { to: ROUTES.profileIndex, label: 'Mon profil', icon: 'lucide:user-round' }
+    );
+  } else {
+    links.push({ to: ROUTES.login, label: 'Se connecter', icon: 'lucide:circle-user-round' });
   }
-};
 
-const isLinkActive = (path: string) => route.path.startsWith(path);
+  if (currentUser.value && currentUser.value.admin) {
+    links.push({
+      to: ROUTES.adminDashboard,
+      label: isMobile.value ? 'Admin' : 'Admin Dashboard',
+      icon: 'lucide:shield'
+    });
+  }
 
-const handleSearch = () => {
+  return links;
+});
+
+function isLinkActive(path: string): boolean {
+  if (path === ROUTES.home) return route.path === path;
+
+  return route.path === path || route.path.startsWith(`${path}/`);
+}
+
+function handleSearch() {
   const search = searchTerm.value.trim();
 
   if (!search) return;
@@ -53,66 +59,114 @@ const handleSearch = () => {
   }
 
   searchTerm.value = '';
-  closeMenu();
-};
+}
 </script>
 
 <template>
-  <header class="bg-surface-elevated fixed top-0 right-0 left-0 z-50" v-click-outside="closeMenu">
-    <nav class="navbar max-w-screen" :class="{ 'nav-active': mobileMenuOpen }">
+  <header class="bg-surface-elevated fixed top-0 right-0 left-0 z-50">
+    <nav
+      class="border-border flex max-w-screen items-center justify-between border-b px-4 py-2 md:gap-4 xl:gap-8"
+    >
       <NuxtLink :to="ROUTES.home" class="logo font-title"> Fandex </NuxtLink>
 
-      <div class="nav-actions">
-        <UForm class="hidden w-full grow items-center lg:flex" @submit.prevent="handleSearch">
+      <ul class="hidden items-center gap-4 lg:flex lg:grow">
+        <li v-for="link in navLinks" :key="link.to">
+          <UButton
+            :to="link.to"
+            :icon="isMobile ? (link.icon ?? null) : null"
+            variant="ghost"
+            :color="isLinkActive(link.to) ? 'primary' : 'neutral'"
+            class="flex-col"
+            :size="isMobile ? 'xs' : 'lg'"
+          >
+            {{ link.label }}
+          </UButton>
+        </li>
+      </ul>
+
+      <div class="flex grow items-center justify-end gap-2">
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="lucide:search"
+          class="shrink-0 lg:hidden"
+          :ui="{ base: 'rounded-full w-11 h-11' }"
+          @click="searchBarVisible = !searchBarVisible"
+        >
+          <span class="sr-only">
+            {{
+              searchBarVisible ? 'Cacher la barre de recherche' : 'Afficher la barre de recherche'
+            }}
+          </span>
+        </UButton>
+
+        <UForm class="hidden w-full items-center lg:block" @submit.prevent="handleSearch">
           <UInput
             v-model="searchTerm"
-            placeholder="Rechercher un film, une série, un animé..."
-            trailing-icon="lets-icons:search-alt-duotone-line"
+            :placeholder="'Rechercher un titre ou un contenu...'"
+            icon="lucide:search"
             class="w-full"
+            :ui="{ base: 'pl-10!' }"
           />
         </UForm>
 
-        <ul class="nav-menu lg:pr-4">
-          <li v-for="link in links" :key="link.to" class="w-full lg:w-fit">
-            <NuxtLink
-              :to="link.to"
-              class="nav-link"
-              :class="{ active: isLinkActive(link.to) }"
-              @click="closeMenu"
-            >
-              {{ link.label }}
-            </NuxtLink>
-          </li>
-          <li v-if="!currentUser">
-            <UButton :to="ROUTES.register" trailing-icon="lucide:arrow-up-right">
-              Créer un compte
-            </UButton>
-          </li>
-        </ul>
-
         <UserDropdown v-if="currentUser" />
-
-        <button type="button" class="nav-toggle" @click="handleMenuClick">
-          <div class="hamburger">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-        </button>
       </div>
     </nav>
+
+    <Transition name="search-bar">
+      <UForm
+        v-if="searchBarVisible"
+        class="bg-surface-elevated shadow-search absolute top-full left-0 flex max-h-20 w-full items-center overflow-hidden p-4 lg:hidden"
+        @submit.prevent="handleSearch"
+      >
+        <UInput
+          v-model="searchTerm"
+          :placeholder="'Rechercher un titre ou un contenu...'"
+          icon="lucide:search"
+          class="w-full"
+          :ui="{ base: 'pl-10!' }"
+        />
+      </UForm>
+    </Transition>
   </header>
+
+  <Teleport to="body">
+    <ul
+      class="bg-surface-light border-border shadow-menu fixed right-0 bottom-0 left-0 z-50 flex h-[calc(5rem+env(safe-area-inset-bottom))] max-w-screen items-center justify-around border-t p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden"
+    >
+      <li v-for="link in navLinks" :key="link.to">
+        <UButton
+          :to="link.to"
+          :icon="link.icon ?? ''"
+          variant="ghost"
+          :color="isLinkActive(link.to) ? 'primary' : 'neutral'"
+          class="flex-col"
+          size="xs"
+        >
+          {{ link.label }}
+        </UButton>
+      </li>
+    </ul>
+  </Teleport>
 </template>
 
-<style>
-/* Blur main content when mobile menu is open to enhance focus */
-header:has(.nav-active) + main {
-  filter: blur(0.25rem);
-  pointer-events: none; /* Prevent interaction with main content when menu is open */
-}
-</style>
-
 <style scoped>
+.search-bar-enter-active,
+.search-bar-leave-active {
+  transition:
+    max-height 0.25s ease,
+    padding 0.25s ease,
+    opacity 0.2s ease;
+}
+
+.search-bar-enter-from,
+.search-bar-leave-to {
+  max-height: 0;
+  padding-block: 0;
+  opacity: 0;
+}
+
 .logo {
   font-size: 1.1rem;
   font-weight: 700;
@@ -148,169 +202,6 @@ header:has(.nav-active) + main {
     transform: scaleX(0);
     transform-origin: right;
     transition: transform 0.2s ease-in-out;
-  }
-}
-
-.navbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 2rem;
-  backdrop-filter: var(--glass-effect);
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* Navigation Menu */
-.nav-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 1rem;
-  width: 100%;
-}
-
-.nav-link {
-  color: var(--color-text);
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.9rem;
-  padding: 0.25rem;
-  border-radius: 0.75rem;
-  position: relative;
-  width: 100%;
-  display: block;
-
-  &:hover {
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      border-bottom: 1px dotted currentColor;
-    }
-  }
-
-  &.active {
-    color: var(--color-primary-350);
-    font-weight: 700;
-  }
-}
-
-/* Hamburger Menu */
-.nav-toggle {
-  display: none;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  padding: 0.6rem;
-  transition: all 0.2s ease-in-out;
-}
-
-.hamburger {
-  width: 1rem;
-  height: 1rem;
-  position: relative;
-}
-
-.hamburger span {
-  display: block;
-  width: 100%;
-  height: 2px;
-  background: var(--color-gray-200);
-  position: absolute;
-  transition: all 0.2s ease-in-out;
-  border-radius: 0.63rem;
-}
-
-.hamburger span:first-child {
-  top: 0;
-}
-
-.hamburger span:nth-child(2) {
-  top: 0.5rem;
-  width: 70%;
-}
-
-.hamburger span:last-child {
-  top: 1rem;
-}
-
-/* Mobile Menu Active State */
-.nav-active .hamburger span:first-child {
-  transform: rotate(45deg);
-  top: 0.5rem;
-}
-
-.nav-active .hamburger span:nth-child(2) {
-  opacity: 0;
-  width: 0;
-}
-
-.nav-active .hamburger span:last-child {
-  transform: rotate(-45deg);
-  top: 0.5rem;
-}
-
-.nav-menu {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 0.25rem;
-}
-
-/* Responsive Design */
-@media (max-width: 1023px) {
-  .nav-actions {
-    flex-direction: row;
-  }
-
-  .nav-toggle {
-    display: flex;
-  }
-
-  .nav-menu {
-    position: fixed;
-    top: 4.6rem;
-    right: -100%;
-    z-index: 10;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.5rem;
-    backdrop-filter: blur(3rem);
-    background-color: var(--color-surface-elevated);
-    width: 60%;
-    height: 100dvh;
-    padding: 2rem;
-    transition: right 0.3s ease-in-out;
-  }
-
-  .nav-active .nav-menu {
-    right: 0;
-  }
-
-  .nav-link {
-    width: 100%;
-    padding: 1rem;
-    font-size: 1.25rem;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .nav-link.active {
-    background: rgba(33, 150, 243, 0.15);
-  }
-}
-
-@media (max-width: 576px) {
-  .navbar {
-    padding: 1rem;
-  }
-
-  .nav-menu {
-    width: 100%;
   }
 }
 </style>

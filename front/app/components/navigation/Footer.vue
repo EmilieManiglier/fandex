@@ -1,5 +1,5 @@
 <template>
-  <footer class="app-container flex flex-col justify-between gap-6 lg:flex-row">
+  <footer class="app-container flex flex-col justify-between gap-6 max-lg:pb-24 lg:flex-row">
     <div>
       <NuxtLink to="/" class="font-title text-lg font-bold lg:text-2xl">Fandex</NuxtLink>
       <p class="mt-2 text-sm text-gray-300">

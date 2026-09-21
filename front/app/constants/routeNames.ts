@@ -14,5 +14,6 @@ export const ROUTES = {
 
   // Admin
   adminDashboard: '/admin',
-  adminWorks: '/admin/works'
+  adminWorks: '/admin/works',
+  adminWorksNew: '/admin/works/new'
 };
