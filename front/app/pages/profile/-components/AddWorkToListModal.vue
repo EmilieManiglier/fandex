@@ -105,21 +105,19 @@ async function handleAddWork(work: Work) {
           v-model="searchTerm"
           type="search"
           placeholder="Titre de l'œuvre"
-          trailing
-          trailing-icon="lets-icons:search-alt-duotone-line"
+          icon="material-symbols:search"
           class="mb-4 w-full"
+          :ui="{ base: 'pl-10!' }"
         />
 
         <div class="max-h-72.5 overflow-y-auto rounded-lg">
-          <p v-if="isSearching" class="p-3 text-sm text-(--color-description)">
-            Recherche en cours...
-          </p>
+          <p v-if="isSearching" class="p-3 text-sm text-gray-300">Recherche en cours...</p>
 
           <p v-else-if="searchError" class="text-error p-3 text-sm">{{ searchError }}</p>
 
           <p
             v-else-if="searchTerm && !isSearching && searchResults.length === 0"
-            class="p-3 text-sm text-(--color-description)"
+            class="p-3 text-sm text-gray-300"
           >
             Aucun résultat trouvé.
           </p>
@@ -127,7 +125,7 @@ async function handleAddWork(work: Work) {
           <div
             v-for="work in searchResults"
             :key="work.slug"
-            class="relative flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-(--color-description)/10"
+            class="hover:bg-primary-600/20 relative flex w-full items-center gap-3 p-3 text-left transition-colors"
             :class="
               (isAddingWork || existingWorkSlugSet.has(work.slug)) &&
               'cursor-not-allowed opacity-60'
@@ -150,14 +148,14 @@ async function handleAddWork(work: Work) {
             />
             <div
               v-else
-              class="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-(--color-description)/20"
+              class="bg-surface-light flex h-14 w-14 shrink-0 items-center justify-center rounded"
             >
-              <UIcon name="mdi:image-off-outline" class="h-5 w-5 text-(--color-description)" />
+              <UIcon name="streamline-freehand:movies-reel-rating" class="h-5 w-5 text-gray-300" />
             </div>
 
             <div class="min-w-0 flex-1">
               <p class="truncate font-semibold">{{ work.title }}</p>
-              <p class="text-sm text-(--color-description)">
+              <p class="text-sm text-gray-300">
                 {{ workTypeLabels[work.work_type] }} • {{ extractYear(work.release_date) }}
               </p>
             </div>

@@ -60,17 +60,15 @@ const schema = object({
     .oneOf([yupRef('password')], 'Les mots de passe doivent correspondre')
 });
 
-const loginForm = reactive({
+const registerForm = reactive({
   username: '',
   email: '',
   password: '',
   passwordConfirmation: ''
 });
 
-const showPassword = ref(false);
-
 watch(
-  () => loginForm.username,
+  () => registerForm.username,
   (username) => checkUsernameAvailability(username)
 );
 
@@ -106,118 +104,108 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     color: 'success'
   });
 
-  await navigateTo('/connexion');
+  await navigateTo(ROUTES.login);
 }
 </script>
 
 <template>
-  <section class="p-4">
+  <section class="flex min-h-screen flex-col lg:flex-row">
     <div
-      class="shadow-card mx-auto my-12 flex max-w-md flex-col items-center gap-4 rounded-xl border border-(--color-border) bg-(--color-description)/10 p-6"
+      class="lg:bg-surface-elevated order-0 w-full p-4 max-lg:mb-12 lg:order-1 lg:overflow-hidden lg:p-8 2xl:p-16"
     >
-      <h1 class="text-primary text-4xl font-bold uppercase">Fandex</h1>
-      <h2 class="mb-4 text-sm">Créez votre compte pour suivre vos oeuvres préférées</h2>
+      <NuxtLink to="/" class="font-title mb-8 block text-xl font-bold lg:hidden">Fandex</NuxtLink>
 
-      <UForm
-        :schema="schema"
-        :state="loginForm"
-        class="flex w-full flex-col gap-8"
-        @submit="handleSubmit"
-      >
-        <UFormField
-          label="Nom d'utilisateur"
-          name="username"
-          class="w-full"
-          help="Doit être unique et ne peut pas dépasser 30 caractères."
-          :error="usernameError || undefined"
-          required
+      <AuthMobilePosters />
+      <AuthDesktopPosters />
+    </div>
+
+    <div
+      class="flex max-w-120 shrink-0 flex-col justify-center p-4 max-lg:mx-auto lg:p-16 xl:max-w-160"
+    >
+      <NuxtLink to="/" class="font-title hidden w-fit text-xl font-bold lg:block">Fandex</NuxtLink>
+
+      <div class="flex h-full max-w-130 flex-col justify-center">
+        <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
+          Rejoignez la communauté
+        </span>
+        <h1 class="heading-1 mb-3 font-bold text-pretty">Créez votre espace</h1>
+        <h2 class="mb-8 text-gray-300">
+          Centralisez vos listes, favoris et ne manquez aucune de vos prochaines découvertes
+        </h2>
+
+        <UForm
+          :schema="schema"
+          :state="registerForm"
+          class="flex w-full flex-col gap-8"
+          @submit="handleSubmit"
         >
-          <UInput
-            v-model="loginForm.username"
-            type="text"
-            placeholder="votre_pseudo"
+          <UFormField
+            label="Nom d'utilisateur"
+            name="username"
             class="w-full"
-            autocomplete="username"
-            :loading="checkingUsername"
-            trailing
-            :trailing-icon="
-              loginForm.username.length && !usernameError && !checkingUsername
-                ? 'material-symbols:check-rounded'
-                : undefined
-            "
-          />
-        </UFormField>
-
-        <UFormField label="Email" name="email" class="w-full" required>
-          <UInput
-            v-model="loginForm.email"
-            type="email"
-            placeholder="email@exemple.fr"
-            class="w-full"
-            autocomplete="email"
-          />
-        </UFormField>
-
-        <UFormField label="Mot de passe" name="password" class="w-full" required>
-          <UInput
-            v-model="loginForm.password"
-            :type="showPassword ? 'text' : 'password'"
-            placeholder="********"
-            class="w-full"
-            autocomplete="new-password"
+            help="Doit être unique et ne peut pas dépasser 30 caractères."
+            :error="usernameError || undefined"
+            required
           >
-            <template #trailing>
-              <UButton
-                color="neutral"
-                variant="link"
-                size="sm"
-                :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-                :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
-                :aria-pressed="showPassword"
-                aria-controls="password"
-                @click="showPassword = !showPassword"
-              />
-            </template>
-          </UInput>
-        </UFormField>
+            <UInput
+              v-model="registerForm.username"
+              type="text"
+              placeholder="votre_pseudo"
+              class="w-full"
+              autocomplete="username"
+              :loading="checkingUsername"
+              trailing
+              :trailing-icon="
+                registerForm.username.length && !usernameError && !checkingUsername
+                  ? 'material-symbols:check-rounded'
+                  : undefined
+              "
+            />
+          </UFormField>
 
-        <UFormField
-          label="Confirmation du mot de passe"
-          name="passwordConfirmation"
-          class="w-full"
-          required
+          <UFormField label="Email" name="email" class="w-full" required>
+            <UInput
+              v-model="registerForm.email"
+              type="email"
+              placeholder="email@exemple.fr"
+              class="w-full"
+              autocomplete="email"
+            />
+          </UFormField>
+
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <FormPasswordInput
+              v-model="registerForm.password"
+              name="password"
+              label="Mot de passe"
+              required
+              auto-complete="new-password"
+            />
+            <FormPasswordInput
+              v-model="registerForm.passwordConfirmation"
+              name="passwordConfirmation"
+              label="Confirmation du mot de passe"
+              required
+              auto-complete="new-password"
+            />
+          </div>
+
+          <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">
+            Créer mon compte
+          </UButton>
+        </UForm>
+
+        <NuxtLink
+          :to="ROUTES.login"
+          class="link-hover-dotted mx-auto mt-12 mb-4 block w-fit text-sm text-gray-300"
         >
-          <UInput
-            v-model="loginForm.passwordConfirmation"
-            :type="showPassword ? 'text' : 'password'"
-            placeholder="********"
-            class="w-full"
-            autocomplete="new-password"
-          >
-            <template #trailing>
-              <UButton
-                color="neutral"
-                variant="link"
-                size="sm"
-                :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-                :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
-                :aria-pressed="showPassword"
-                aria-controls="passwordConfirmation"
-                @click="showPassword = !showPassword"
-              />
-            </template>
-          </UInput>
-        </UFormField>
-
-        <UButton type="submit" class="btn-primary mx-auto w-fit">Créer mon compte</UButton>
-      </UForm>
-
-      <div class="my-8 h-px w-full bg-(--color-description)/50" />
-
-      <div class="flex items-center gap-2">
-        <p class="text-sm">Déjà inscrit ?</p>
-        <NuxtLink to="/connexion" class="text-primary text-sm font-medium">Se connecter</NuxtLink>
+          Déjà un compte ? Se connecter
+        </NuxtLink>
       </div>
+
+      <span class="mt-2 inline-flex text-xs text-gray-300">
+        &#169; {{ new Date().getFullYear() }} Fandex
+      </span>
     </div>
   </section>
 </template>

@@ -46,6 +46,7 @@ Rails.application.routes.draw do
       resources :franchises, only: [:index, :show]
       resources :genres, only: [:index]
       resources :works, only: [:index, :show, :create, :update, :destroy] do
+        get :stats, on: :collection
         resource :rating, only: [:create, :update, :destroy], controller: :work_ratings
         resources :comments, only: [:index, :create, :update, :destroy]
       end

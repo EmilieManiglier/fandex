@@ -1,64 +1,66 @@
 <script setup lang="ts">
-import ProfileEditForm from '~/pages/profile/-components/ProfileEditForm.vue';
-
-const authStore = useAuthStore();
-const { currentUser, userFullname } = storeToRefs(authStore);
+import { ROUTES } from '~/constants/routeNames';
+import type { List } from '~/types/list';
+import ListItem from './-components/ListItem.vue';
 
 definePageMeta({ path: '/profil', layout: 'profile-layout' });
 
-const showEditForm = ref(false);
+const authStore = useAuthStore();
+const { currentUser } = storeToRefs(authStore);
 
-function handleEditProfile() {
-  showEditForm.value = true;
+if (!currentUser.value) {
+  throw createError({ status: 404, fatal: true });
 }
+
+const { favoritesList } = useFavorites();
+const { data: listsData } = await useApiFetch<{ lists: List[] }>('/lists');
+
+const lists = computed(() => listsData.value?.lists ?? []);
+const favoriteWorks = computed(() => favoritesList.value?.works?.slice(0, 4) ?? []);
+const previewLists = computed(() => lists.value.filter((list) => !list.is_auto_list).slice(0, 3));
 </script>
 
 <template>
-  <h2 class="title-lg mt-10 mb-6">Informations personnelles</h2>
-
-  <div class="border-border rounded-xl border p-6 xl:max-w-6xl">
-    <div class="mb-10 flex items-start justify-between gap-4">
-      <div class="flex items-center gap-4">
-        <UAvatar
-          :alt="userFullname"
-          :src="currentUser?.avatar ?? undefined"
-          class="h-20 w-20 shrink-0 text-2xl"
-        />
-        <div>
-          <p class="title-md font-bold">Avatar</p>
-          <p class="text-description text-sm">Image de profil publique</p>
-        </div>
-      </div>
-
+  <section class="max-lg:p-4 lg:mb-12">
+    <div class="mb-5 flex items-center justify-between gap-4">
+      <h2 class="heading-3 font-bold">Mes favoris</h2>
       <UButton
-        icon="lucide:pen"
-        variant="ghost"
-        :ui="{ leadingIcon: 'w-4 h-4' }"
-        @click="handleEditProfile"
+        v-if="favoriteWorks.length"
+        variant="link"
+        trailing-icon="lucide:arrow-right"
+        :to="ROUTES.profileFavorites"
       >
-        Éditer
+        Tous mes favoris
       </UButton>
     </div>
 
-    <div class="flex flex-col gap-6">
-      <div class="flex items-center justify-between gap-4 border-b border-(--color-border)/80 pb-4">
-        <p class="font-bold">Prénom</p>
-        <p class="text-description">{{ currentUser?.firstname ?? '-' }}</p>
-      </div>
-      <div class="flex items-center justify-between gap-4 border-b border-(--color-border)/80 pb-4">
-        <p class="font-bold">Nom</p>
-        <p class="text-description">{{ currentUser?.lastname ?? '-' }}</p>
-      </div>
-      <div class="flex items-center justify-between gap-4 border-b border-(--color-border)/80 pb-4">
-        <p class="font-bold">Nom d'utilisateur</p>
-        <p class="text-description">{{ currentUser?.username ?? '-' }}</p>
-      </div>
-      <div class="flex items-center justify-between gap-4">
-        <p class="font-bold">Email</p>
-        <p class="text-description">{{ currentUser?.email ?? '-' }}</p>
-      </div>
+    <div
+      v-if="favoriteWorks.length"
+      class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4"
+    >
+      <WorkCard v-for="work in favoriteWorks" :key="work.slug" :work="work" />
     </div>
-  </div>
+    <div v-else class="border-border rounded-xl border border-dashed p-5 text-sm text-gray-300">
+      <p>Ajoutez des œuvres à vos favoris pour les retrouver ici.</p>
+      <UButton class="mt-4" :to="ROUTES.catalogue" trailing-icon="lucide:arrow-right">
+        Voir le catalogue
+      </UButton>
+    </div>
+  </section>
 
-  <ProfileEditForm v-model:open="showEditForm" />
+  <section class="max-lg:p-4">
+    <div class="mb-5 flex items-center justify-between gap-4">
+      <h2 class="heading-3 font-bold">Mes listes</h2>
+      <UButton variant="link" trailing-icon="lucide:arrow-right" :to="ROUTES.profileLists">
+        Toutes mes listes
+      </UButton>
+    </div>
+
+    <div v-if="lists.length" class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+      <ListItem v-for="list in previewLists" :key="list.slug" :list="list" />
+    </div>
+    <p v-else class="border-border rounded-xl border border-dashed p-5 text-sm text-gray-300">
+      Créez votre première liste pour organiser vos œuvres.
+    </p>
+  </section>
 </template>

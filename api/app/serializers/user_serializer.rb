@@ -3,6 +3,7 @@
 # User Serializer
 class UserSerializer < ApplicationSerializer
   fields :admin,
+        :created_at,
         :email,
         :firstname,
         :lastname,

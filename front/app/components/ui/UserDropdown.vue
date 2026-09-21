@@ -1,41 +1,8 @@
 <script setup lang="ts">
-import type { DropdownMenuItem } from '@nuxt/ui';
 import { ROUTES } from '~/constants/routeNames';
 
 const authStore = useAuthStore();
 const { currentUser, userFullname } = storeToRefs(authStore);
-const config = useRuntimeConfig();
-
-const items = computed<DropdownMenuItem[]>(() => [
-  {
-    label: 'Profil',
-    icon: 'material-symbols-light:account-box',
-    onSelect: () => navigateTo(ROUTES.profileIndex)
-  },
-  ...((currentUser.value?.admin && [
-    {
-      label: 'Dashboard Admin',
-      icon: 'material-symbols-light:admin-panel-settings',
-      onSelect: () => navigateTo(ROUTES.adminWorks)
-    },
-    {
-      label: 'Active Admin',
-      icon: 'material-symbols-light:admin-panel-settings',
-      onSelect: () => window.open(`${config.public.apiBaseUrl}/admin`, '_blank')
-    }
-  ]) ||
-    []),
-  {
-    type: 'separator',
-    color: 'primary'
-  },
-  {
-    label: 'Déconnexion',
-    icon: 'material-symbols-light:logout',
-    color: 'error',
-    onSelect: () => logoutUser()
-  }
-]);
 
 async function logoutUser() {
   const { error } = await useApiFetch('/users/sign_out', { method: 'DELETE' });
@@ -48,25 +15,25 @@ async function logoutUser() {
 </script>
 
 <template>
-  <UDropdownMenu
-    v-if="currentUser"
-    :items="items"
-    :content="{
-      align: 'end',
-      side: 'bottom',
-      sideOffset: 8
-    }"
-    :ui="{
-      content: 'w-48'
-    }"
-  >
-    <UButton variant="link">
-      <UAvatar
-        :alt="userFullname"
-        :src="currentUser?.avatar ?? undefined"
-        size="lg"
-        class="uppercase"
-      />
-    </UButton>
-  </UDropdownMenu>
+  <div v-if="currentUser" class="flex shrink-0 items-center justify-start gap-2">
+    <div class="relative">
+      <UAvatar :alt="currentUser.username" :src="currentUser?.avatar ?? undefined" size="lg" />
+      <div
+        v-if="currentUser.admin"
+        class="bg-secondary flex-center-center absolute -right-1 -bottom-1 z-20 h-5 w-5 rounded-full"
+      >
+        <UIcon name="lucide:shield-user" />
+      </div>
+    </div>
+
+    <div class="flex flex-col items-start">
+      <span class="max-w-14 truncate text-xs font-bold text-gray-200 md:max-w-full md:text-sm">
+        {{ currentUser.username }}
+      </span>
+
+      <UButton color="error" variant="ghost" size="xs" @click="logoutUser" :ui="{ base: 'px-0' }">
+        Se déconnecter
+      </UButton>
+    </div>
+  </div>
 </template>

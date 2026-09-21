@@ -108,32 +108,14 @@ const resetFilters = () => {
 </script>
 
 <template>
-  <div class="my-6">
-    <div class="mb-4 flex items-center gap-4">
-      <div class="flex items-center gap-1">
-        <UIcon name="carbon:global-filters" />
-        <span class="text-sm">Filtres</span>
-      </div>
-
-      <UButton
-        v-if="showClearBtn"
-        variant="soft"
-        trailing-icon="i-lucide-circle-x"
-        color="error"
-        @click="resetFilters"
-      >
-        <span class="text-sm">Effacer les filtres</span>
-      </UButton>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-4">
+  <div class="grid grid-cols-2 items-center gap-4">
+    <UFormField label="Genres" class="w-full">
       <USelectMenu
         v-model="selectedGenres"
         :items="genres"
         :loading="status === 'pending'"
         selected-icon="material-symbols:check-small"
         clear-icon="i-lucide-circle-x"
-        class="w-44 rounded-full"
         :class="{ 'with-selection': selectedGenres.length > 0 }"
         placeholder="Genres"
         :search-input="{
@@ -142,14 +124,15 @@ const resetFilters = () => {
         multiple
         clear
       />
+    </UFormField>
 
+    <UFormField label="Pays d'origine" class="w-full">
       <USelectMenu
         v-model="selectedCountries"
         :items="countriesOptions"
         :filter-fields="['label', 'value']"
         selected-icon="material-symbols:check-small"
         clear-icon="i-lucide-circle-x"
-        class="w-44 rounded-full"
         :class="{ 'with-selection': selectedCountries.length > 0 }"
         placeholder="Pays d'origine"
         :search-input="{
@@ -158,13 +141,14 @@ const resetFilters = () => {
         multiple
         clear
       />
+    </UFormField>
 
+    <UFormField label="Statut" class="w-full">
       <USelect
         v-model="selectedStatus"
         :items="statusOptions"
         placeholder="Statut"
         clear
-        class="w-32 rounded-full"
         :class="{ 'with-selection': selectedStatus }"
       >
         <template #trailing>
@@ -180,13 +164,14 @@ const resetFilters = () => {
           />
         </template>
       </USelect>
+    </UFormField>
 
+    <UFormField label="Note globale" class="w-full">
       <USelect
         v-model="selectedRatingOrder"
         :items="ratingOrderOptions"
         placeholder="Note"
         clear
-        class="w-32 rounded-full"
         :class="{ 'with-selection': selectedRatingOrder }"
       >
         <template #trailing>
@@ -202,6 +187,6 @@ const resetFilters = () => {
           />
         </template>
       </USelect>
-    </div>
+    </UFormField>
   </div>
 </template>

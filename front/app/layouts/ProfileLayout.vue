@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BreadcrumbItem } from '@nuxt/ui';
 import { ROUTES } from '~/constants/routeNames';
 
 useSeoMeta({
@@ -10,91 +11,119 @@ useSeoMeta({
     'Définissez vos préférences, retrouvez vos listes et suivez vos oeuvres préférées sur Fandex.'
 });
 
+const route = useRoute();
 const authStore = useAuthStore();
 const { currentUser, userFullname } = storeToRefs(authStore);
-const route = useRoute();
-const router = useRouter();
+const breadcrumbLabel = useBreadcrumbLabel();
 
-const PROFILE_TABS = {
-  info: 'info',
-  favorites: 'favorites',
-  lists: 'lists'
-} as const;
+if (!currentUser.value) {
+  throw createError({ status: 404, fatal: true });
+}
 
-const profileTabs = computed(() => [
-  {
-    label: 'Mes informations',
-    icon: 'line-md:account-small',
-    value: PROFILE_TABS.info
-  },
-  {
-    label: 'Mes favoris',
-    icon: 'lineicons:heart',
-    value: PROFILE_TABS.favorites
-  },
-  {
-    label: 'Mes listes',
-    icon: 'lineicons:list',
-    value: PROFILE_TABS.lists
+const menuItems = [
+  { label: 'Mon profil', icon: 'lucide:user-round', path: ROUTES.profileIndex },
+  { label: 'Mes favoris', icon: 'lucide:heart', path: ROUTES.profileFavorites },
+  { label: 'Mes listes', icon: 'lucide:book-marked', path: ROUTES.profileLists },
+  { label: 'Mes informations', icon: 'lucide:settings', path: ROUTES.profileSettings }
+];
+
+const breadcrumbs = computed<BreadcrumbItem[]>(() => {
+  const currentMenuItem = menuItems.find(
+    (item) =>
+      route.path === item.path ||
+      (item.path !== ROUTES.profileIndex && route.path.startsWith(`${item.path}/`))
+  );
+
+  const breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Accueil', to: ROUTES.home },
+    { label: 'Profil', to: ROUTES.profileIndex }
+  ];
+
+  if (currentMenuItem && currentMenuItem.path !== ROUTES.profileIndex) {
+    breadcrumbs.push({ label: currentMenuItem.label, to: currentMenuItem.path });
+
+    if (route.path !== currentMenuItem.path && breadcrumbLabel.value) {
+      breadcrumbs.push({ label: breadcrumbLabel.value, to: route.path });
+    }
   }
-]);
 
-const activeTab = computed(() => {
-  switch (route.name) {
-    case 'profile-Favorites':
-      return PROFILE_TABS.favorites;
-    case 'profile-lists':
-    case 'profile-lists-listName':
-      return PROFILE_TABS.lists;
-    default:
-      return PROFILE_TABS.info;
-  }
+  return breadcrumbs;
 });
-
-const navigateToTab = (tabValue: string) => {
-  switch (tabValue) {
-    case PROFILE_TABS.favorites:
-      router.push(ROUTES.profileFavorites);
-      break;
-    case PROFILE_TABS.lists:
-      router.push(ROUTES.profileLists);
-      break;
-    default:
-      router.push(ROUTES.profileIndex);
-      break;
-  }
-};
 </script>
 
 <template>
-  <div v-if="currentUser" class="p-6 lg:p-12">
-    <div class="mb-12">
-      <h1 class="title-xl">{{ userFullname }}</h1>
-      <p>@{{ currentUser.username }}</p>
-    </div>
+  <template v-if="currentUser">
+    <section
+      class="app-container mt-16 flex h-55 flex-col justify-between gap-8 bg-[linear-gradient(105deg,#1a1d36_0%,#29234e_52%,#0b3535_100%)] py-6! lg:mt-20"
+    >
+      <p class="subtext">Votre espace Fandex</p>
 
-    <div class="relative flex gap-4 border-b border-(--color-border)/80 pb-2">
-      <UButton
-        v-for="tab in profileTabs"
-        variant="link"
-        :key="tab.value"
-        :class="[
-          'hover:text-primary relative text-(--color-description) transition-colors',
-          activeTab === tab.value && 'text-primary'
-        ]"
-        @click="navigateToTab(tab.value)"
-      >
-        <UIcon :name="tab.icon" class="hidden h-5 w-5 md:block" />
-        {{ tab.label }}
-        <div
-          :class="[
-            'bg-primary absolute -bottom-2 left-0 h-0.5 transition-all duration-300 ease-out',
-            activeTab === tab.value ? 'w-full' : 'w-0'
-          ]"
+      <div class="flex items-center gap-5 sm:gap-6">
+        <UAvatar
+          :src="currentUser.avatar ?? undefined"
+          :alt="userFullname"
+          class="shrink-0"
+          :ui="{
+            root: 'text-4xl size-20'
+          }"
         />
-      </UButton>
-    </div>
 
-    <slot />
-  </div>
+        <div>
+          <h2 class="mb-2 text-[clamp(1.65rem,4vw,2rem)] leading-[1.1] font-bold">
+            {{ userFullname }}
+          </h2>
+          <p class="mb-1 text-sm text-gray-300">{{ currentUser.email }}</p>
+          <p class="text-sm text-gray-300">
+            Membre depuis le
+            <NuxtTime
+              :datetime="currentUser.created_at"
+              locale="fr-FR"
+              year="numeric"
+              month="long"
+              day="2-digit"
+            />
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="lg:flex">
+      <section class="max-lg:bg-surface-light shrink-0 px-4 py-6 lg:pr-0 lg:pl-8">
+        <nav class="lg:border-border lg:w-58 lg:rounded-xl lg:border lg:p-4 2xl:w-80">
+          <span class="mb-2 hidden text-xs font-bold tracking-wider uppercase lg:block">
+            Espace personnel
+          </span>
+
+          <ul
+            class="no-scrollbar flex items-center gap-2 max-lg:overflow-auto lg:flex-col lg:items-start"
+          >
+            <li v-for="item in menuItems" :key="item.label" class="lg:w-full">
+              <NuxtLink
+                :to="item.path"
+                class="max-lg:border-border flex w-fit items-center gap-2 rounded-full px-3 py-2 text-sm whitespace-nowrap max-lg:border lg:w-full lg:rounded-lg lg:text-sm"
+                :class="
+                  item.path === route.path
+                    ? 'bg-primary/60 font-bold text-white'
+                    : 'bg-surface-elevated hover:lg:bg-surface-light text-gray-300 lg:bg-transparent'
+                "
+              >
+                <UIcon :name="item.icon" class="hidden lg:block" />
+                <span>{{ item.label }}</span>
+              </NuxtLink>
+            </li>
+          </ul>
+        </nav>
+      </section>
+
+      <div class="grow lg:p-6 xl:px-12 2xl:max-w-7xl">
+        <UBreadcrumb
+          :items="breadcrumbs"
+          separator-icon="stash:chevron-right-duotone"
+          class="w-fit max-lg:mx-4 max-lg:mt-6 lg:mb-6"
+        />
+
+        <slot />
+      </div>
+    </div>
+  </template>
 </template>

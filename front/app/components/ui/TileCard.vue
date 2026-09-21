@@ -35,7 +35,7 @@ defineProps<{ feature: Feature }>();
   --card-hover-icon-background-color: rgba(33, 150, 243, 0.1);
   --card-hover-icon-border-color: rgba(33, 150, 243, 0.2);
 
-  background-color: #1c1c1f;
+  background-color: #1b1d2b;
   box-shadow:
     0px 3px 6px rgba(0, 0, 0, 0.05),
     0px 8px 15px rgba(0, 0, 0, 0.1),
@@ -91,7 +91,7 @@ defineProps<{ feature: Feature }>();
       background-image: conic-gradient(
         from 205deg at 50% 50%,
         rgba(33, 150, 243, 0) 0deg,
-        #2196f3 25deg,
+        #14b8a6 25deg,
         rgba(33, 150, 243, 0.18) 295deg,
         rgba(33, 150, 243, 0) 360deg
       );
@@ -181,7 +181,7 @@ defineProps<{ feature: Feature }>();
     .icon {
       background-color: var(--card-hover-icon-background-color);
       border-color: var(--card-hover-icon-border-color);
-      color: var(--color-primary);
+      color: var(--color-secondary);
     }
 
     .shine {

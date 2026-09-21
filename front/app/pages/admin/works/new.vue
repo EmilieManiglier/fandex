@@ -2,6 +2,7 @@
 import type { Genre } from '~/types/work';
 import WorkForm from './-components/WorkForm.vue';
 import { ROUTES } from '~/constants/routeNames';
+import type { BreadcrumbItem } from '@nuxt/ui';
 
 type GenreWithId = Genre & { id: number };
 
@@ -13,6 +14,12 @@ useSeoMeta({
 const { data: genresData } = await useApiFetch<GenreWithId[]>('/genres');
 
 const genres = computed(() => genresData.value ?? []);
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+  { label: 'Accueil', to: ROUTES.home },
+  { label: 'Admin', to: ROUTES.adminDashboard },
+  { label: 'Gérer les œuvres', to: ROUTES.adminWorks },
+  { label: 'Nouvelle œuvre' }
+]);
 
 async function handleSuccess() {
   await navigateTo(ROUTES.adminWorks);
@@ -20,20 +27,16 @@ async function handleSuccess() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl p-6">
+  <section class="app-container pt-32 lg:mx-auto lg:max-w-7xl">
     <div class="mb-8">
-      <NuxtLink
-        to="/admin/works"
-        class="text-primary mb-4 flex items-center gap-1 text-sm hover:underline"
-      >
-        <UIcon name="material-symbols:arrow-back" />
-        Retour à la liste
-      </NuxtLink>
+      <UBreadcrumb
+        :items="breadcrumbs"
+        separator-icon="stash:chevron-right-duotone"
+        class="mb-12"
+      />
       <h1 class="text-3xl font-bold">Nouvelle œuvre</h1>
     </div>
 
-    <div class="rounded-lg border border-(--color-border) bg-(--color-description)/5 p-6">
-      <WorkForm :genres="genres" @success="handleSuccess" />
-    </div>
+    <WorkForm :genres="genres" @success="handleSuccess" />
   </section>
 </template>

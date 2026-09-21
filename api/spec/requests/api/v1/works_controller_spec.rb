@@ -3,6 +3,34 @@
 require 'rails_helper'
 
 RSpec.describe Api::V1::WorksController do
+  describe '#GET /api/v1/works/stats' do
+    before do
+      create_list(:work, 2, work_type: 'movie')
+      create(:work, work_type: 'serie')
+      create(:work, work_type: 'anime')
+
+      get '/api/v1/works/stats'
+    end
+
+    it_behaves_like 'successful status'
+    it_behaves_like 'json content type'
+
+    it 'returns the total works count' do
+      expect(json_response['total']).to eq(4)
+    end
+
+    it 'returns counts for every work type' do
+      expect(json_response['by_type']).to eq(
+        {
+          'movie' => 2,
+          'serie' => 1,
+          'anime' => 1,
+          'manga' => 0
+        }
+      )
+    end
+  end
+
   describe '#GET /api/v1/works' do
     before do
       create_list(:work, 10)
@@ -357,6 +385,7 @@ RSpec.describe Api::V1::WorksController do
     describe 'sorting' do
       let!(:alpha) { create(:work, title: 'Alpha', global_rating: 2, release_date: '2020-01-01') }
       let!(:zulu) { create(:work, title: 'Zulu', global_rating: 5, release_date: '2025-01-01') }
+      let!(:unrated) { create(:work, global_rating: nil) }
 
       it 'sorts an allowed column ascending by default' do
         get '/api/v1/works', params: { sort_by: 'title' }
@@ -389,6 +418,13 @@ RSpec.describe Api::V1::WorksController do
 
         slugs = json_response['works'].pluck('slug')
         expect(slugs.index(zulu.slug)).to be < slugs.index(alpha.slug)
+      end
+
+      it 'does not include unrated works when sorting by rating' do
+        get '/api/v1/works', params: { rating: 'desc' }
+
+        slugs = json_response['works'].pluck('slug')
+        expect(slugs).not_to include(unrated.slug)
       end
     end
   end

@@ -3,7 +3,7 @@ import { object, string, number, array } from 'yup';
 import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
 import type { Work, Genre } from '~/types/work';
-import { workTypeLabels, workTypes } from '~/types/work';
+import { workTypeLabels } from '~/types/work';
 import { ROUTES } from '~/constants/routeNames';
 
 type GenreWithId = Genre & { id: number };
@@ -27,7 +27,11 @@ const schema = object({
   synopsis: string().defined(),
   release_date: string(),
   original_language: string(),
-  user_rating: number().nullable().min(0, 'Min: 0').max(10, 'Max: 10'),
+  user_rating: number()
+    .transform((value, originalValue) => (originalValue === '' ? null : value))
+    .nullable()
+    .min(0, 'Min: 0')
+    .max(10, 'Max: 10'),
   poster: string().url('URL invalide'),
   banner: string().url('URL invalide'),
   genre_ids: array().of(number().required()).default([]),
@@ -192,12 +196,17 @@ const bannerFile = ref<File | null>(null);
 </script>
 
 <template>
-  <UForm :schema="schema" :state="form" class="space-y-6" @submit="handleSubmit">
+  <UForm
+    :schema="schema"
+    :state="form"
+    class="border-border bg-surface-elevated min-w-0 space-y-6 rounded-lg border p-3"
+    @submit="handleSubmit"
+  >
     <p v-if="submitError" class="text-error rounded-lg bg-red-500/10 p-3 text-sm">
       {{ submitError }}
     </p>
 
-    <div class="grid gap-6 md:grid-cols-2">
+    <div class="flex flex-col gap-6 md:grid md:grid-cols-2">
       <UFormField label="Titre" name="title" required class="md:col-span-2">
         <UInput v-model="form.title" placeholder="Titre de l'œuvre" class="w-full" />
       </UFormField>
@@ -285,7 +294,7 @@ const bannerFile = ref<File | null>(null);
         />
       </UFormField>
 
-      <div class="flex flex-col gap-6">
+      <div class="flex min-w-0 flex-col gap-6">
         <!-- Poster URL -->
         <UFormField
           label="URL du poster"
@@ -296,12 +305,8 @@ const bannerFile = ref<File | null>(null);
         </UFormField>
 
         <div v-if="form.poster" class="flex flex-col gap-2">
-          <span class="text-sm text-(--color-description)">Aperçu poster (URL)</span>
-          <img
-            :src="form.poster"
-            alt="Poster preview"
-            class="h-80 w-full rounded-lg object-cover sm:max-w-54"
-          />
+          <span class="text-sm text-gray-300">Aperçu poster (URL)</span>
+          <img :src="form.poster" alt="Poster preview" class="h-80 w-52 rounded-lg object-cover" />
         </div>
 
         <!-- Poster Upload -->
@@ -310,7 +315,7 @@ const bannerFile = ref<File | null>(null);
         </UFormField>
       </div>
 
-      <div class="flex flex-col gap-6">
+      <div class="flex min-w-0 flex-col gap-6">
         <!-- Banner URL -->
         <UFormField
           label="URL de la bannière"
@@ -321,11 +326,11 @@ const bannerFile = ref<File | null>(null);
         </UFormField>
 
         <div v-if="form.banner" class="flex flex-col gap-2">
-          <span class="text-sm text-(--color-description)">Aperçu bannière (URL)</span>
+          <span class="text-sm text-gray-300">Aperçu bannière (URL)</span>
           <img
             :src="form.banner"
             alt="Banner preview"
-            class="h-80 w-full rounded-lg object-cover"
+            class="h-80 max-w-full rounded-lg object-cover"
           />
         </div>
 
@@ -336,10 +341,9 @@ const bannerFile = ref<File | null>(null);
       </div>
     </div>
 
-    <div class="flex justify-end gap-3 pt-4">
-      <NuxtLink to="/admin/works">
-        <UButton variant="ghost">Annuler</UButton>
-      </NuxtLink>
+    <div class="flex items-center justify-end gap-6 pt-4">
+      <UButton :to="ROUTES.adminWorks" variant="ghost">Annuler</UButton>
+
       <UButton type="submit" :loading="isSubmitting">
         {{ isEditMode ? 'Mettre à jour' : 'Créer' }}
       </UButton>

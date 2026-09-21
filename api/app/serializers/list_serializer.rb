@@ -4,11 +4,12 @@
 class ListSerializer < ApplicationSerializer
   identifier :slug
 
-  fields :description,
-         :name,
-         :slug,
-         :is_public,
-         :is_auto_list
+  fields :created_at,
+        :description,
+        :name,
+        :slug,
+        :is_public,
+        :is_auto_list
 
   field :works_count, &:list_works_count
 
@@ -18,9 +19,7 @@ class ListSerializer < ApplicationSerializer
     end
   end
 
-  view :show do
-    field :works do |list|
-      WorkSerializer.render_as_json(list.works.includes(:genres))
-    end
+  field :works do |list|
+    WorkSerializer.render_as_json(list.works.includes(:genres))
   end
 end

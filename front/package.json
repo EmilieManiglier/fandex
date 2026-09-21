@@ -11,6 +11,7 @@
   },
   "type": "module",
   "devDependencies": {
+    "@types/node": "^22.20.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "vue-tsc": "^3.3.11"
   },
@@ -18,10 +19,13 @@
     "@nuxt/image": "^2.0.0",
     "@nuxt/ui": "^4.11.0",
     "@pinia/nuxt": "^1.0.1",
+    "@tiptap/extension-history": "^3.31.3",
     "@tiptap/starter-kit": "^3.31.3",
     "isomorphic-dompurify": "^4.1.0",
     "nuxt": "^4.3.1",
+    "nuxt-lucide-icons": "2.1.0",
     "nuxt-tiptap-editor": "3.4.0",
+    "nuxt-viewport": "^2.6.1",
     "pinia": "^4.0.2",
     "tailwindcss": "^4.2.1",
     "vue": "^3.5.28",

@@ -54,7 +54,10 @@ module Api
             :lastname,
             :username,
             :email,
-            :avatar_image
+            :avatar_image,
+            :current_password,
+            :password,
+            :password_confirmation
           ]
         end
       end

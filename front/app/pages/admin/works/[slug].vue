@@ -2,6 +2,7 @@
 import { type Work, type Genre, workTypes } from '~/types/work';
 import WorkForm from './-components/WorkForm.vue';
 import { ROUTES } from '~/constants/routeNames.js';
+import type { BreadcrumbItem } from '@nuxt/ui';
 
 type GenreWithId = Genre & { id: number };
 
@@ -24,55 +25,34 @@ if (workError.value || !workData.value) {
 
 const work = computed(() => workData.value);
 const genres = computed(() => genresData.value ?? []);
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+  { label: 'Accueil', to: ROUTES.home },
+  { label: 'Admin', to: ROUTES.adminDashboard },
+  { label: 'Gérer les œuvres', to: ROUTES.adminWorks },
+  { label: "Modifier l'œuvre" }
+]);
 
 async function handleSuccess(updatedWork: Work) {
   // If slug changed, redirect to new URL
   if (updatedWork.slug !== slug.value) {
-    await navigateTo(`/admin/works/${updatedWork.slug}`);
+    await navigateTo(`${ROUTES.adminWorks}/${updatedWork.slug}`);
   }
 }
-
-const workPath = computed(() => {
-  if (!work.value?.work_type) return undefined;
-  switch (work.value.work_type) {
-    case workTypes.MOVIE:
-      return `${ROUTES.movies}/${work.value.slug}`;
-    case workTypes.SERIE:
-      return `${ROUTES.series}/${work.value.slug}`;
-    case workTypes.ANIME:
-      return `${ROUTES.animes}/${work.value.slug}`;
-    case workTypes.MANGA:
-      return `${ROUTES.mangas}/${work.value.slug}`;
-    default:
-      return undefined;
-  }
-});
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl p-6">
+  <section class="app-container pt-32 lg:mx-auto lg:max-w-7xl">
     <div class="mb-8">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <NuxtLink
-          to="/admin/works"
-          class="text-primary mb-4 flex items-center gap-1 text-sm hover:underline"
-        >
-          <UIcon name="material-symbols:arrow-back" />
-          Retour à la liste
-        </NuxtLink>
+      <div class="mb-12 flex flex-wrap items-center justify-between gap-6">
+        <UBreadcrumb :items="breadcrumbs" separator-icon="stash:chevron-right-duotone" />
 
-        <NuxtLink
-          :to="workPath"
-          class="text-primary mb-4 flex items-center gap-1 text-sm hover:underline"
-        >
+        <UButton v-if="work && work.slug" size="sm" :to="`${ROUTES.catalogue}/${work.slug}`">
           Voir la page de l'œuvre
-        </NuxtLink>
+        </UButton>
       </div>
       <h1 class="text-3xl font-bold">Modifier : {{ work?.title }}</h1>
     </div>
 
-    <div class="rounded-lg border border-(--color-border) bg-(--color-description)/5 p-6">
-      <WorkForm :work="work" :genres="genres" @success="handleSuccess" />
-    </div>
+    <WorkForm :work="work" :genres="genres" @success="handleSuccess" />
   </section>
 </template>

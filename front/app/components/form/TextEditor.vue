@@ -29,7 +29,7 @@ const emit = defineEmits<{
     :ui="{
       base: 'w-full',
       content:
-        'rounded-xl w-full border border-(--color-border) bg-(--color-input-bg) [&>div]:min-h-35 [&>div]:p-3',
+        'rounded-xl w-full border border-border bg-surface-elevated focus-within:border-primary [&>div]:min-h-35 [&>div]:p-3',
       root: 'flex! flex-col!'
     }"
   >

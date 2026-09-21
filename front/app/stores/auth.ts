@@ -5,7 +5,9 @@ export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref<User | null>(null);
 
   const userFullname = computed(() => {
-    if (!currentUser.value) return '';
+    if (!currentUser.value || !currentUser.value.username) return '';
+    if (!currentUser.value.firstname && !currentUser.value.lastname)
+      return currentUser.value.username;
     return `${currentUser.value.firstname} ${currentUser.value.lastname}`;
   });
 
@@ -29,6 +31,7 @@ export const useAuthStore = defineStore('auth', () => {
     username: string;
     email: string;
     avatarFile?: File | null;
+    removeAvatar?: boolean;
   }) {
     const apiFetch = useApiFetchRaw();
 
@@ -48,7 +51,9 @@ export const useAuthStore = defineStore('auth', () => {
           firstname: profileData.firstname,
           lastname: profileData.lastname,
           username: profileData.username,
-          email: profileData.email
+          email: profileData.email,
+          // An empty string tells ActiveStorage to purge the attachment
+          ...(profileData.removeAvatar ? { avatar_image: '' } : {})
         }
       };
     }
@@ -62,11 +67,36 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function updatePassword(passwordData: {
+    currentPassword: string;
+    password: string;
+    passwordConfirmation: string;
+  }) {
+    const apiFetch = useApiFetchRaw();
+
+    try {
+      await apiFetch<User>('/users/profile', {
+        method: 'PUT',
+        body: {
+          user: {
+            current_password: passwordData.currentPassword,
+            password: passwordData.password,
+            password_confirmation: passwordData.passwordConfirmation
+          }
+        }
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   return {
     currentUser,
     setCurrentUser,
     getCurrentUser,
     updateProfile,
+    updatePassword,
     userFullname
   };
 });

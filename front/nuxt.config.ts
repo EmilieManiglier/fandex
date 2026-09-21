@@ -13,7 +13,44 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   components: [{ path: '~/components/ui', pathPrefix: false }, '~/components'],
   devtools: { enabled: true },
-  modules: ['@nuxt/ui', '@nuxt/image', '@pinia/nuxt', 'nuxt-tiptap-editor'],
+  hooks: {
+    'pages:extend'(pages) {
+      if (
+        process.env.NUXT_PUBLIC_SENTRY_ENV === 'Développement' ||
+        process.env.NUXT_PUBLIC_SENTRY_ENV === 'Recette'
+      ) {
+        return;
+      }
+
+      // Restrict access to all Design System pages in production by removing them from the route list
+      function removeDesignSystemPages(routes: typeof pages) {
+        for (let index = routes.length - 1; index >= 0; index -= 1) {
+          const route = routes[index];
+
+          if (!route) continue;
+
+          if (route.path === '/design-system') {
+            routes.splice(index, 1);
+            continue;
+          }
+
+          if (route.children) {
+            removeDesignSystemPages(route.children);
+          }
+        }
+      }
+
+      removeDesignSystemPages(pages);
+    }
+  },
+  modules: [
+    '@nuxt/ui',
+    '@nuxt/image',
+    '@pinia/nuxt',
+    'nuxt-tiptap-editor',
+    'nuxt-lucide-icons',
+    'nuxt-viewport'
+  ],
   css: ['@/assets/css/main.css'],
   colorMode: {
     preference: 'dark', // default mode

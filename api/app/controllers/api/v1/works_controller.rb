@@ -24,6 +24,15 @@ module Api
         render json: WorkSerializer.render(@work, view: :show, current_user: current_user), status: :ok
       end
 
+      def stats
+        counts_by_type = Work.group(:work_type).count
+
+        render json: {
+          total: counts_by_type.values.sum,
+          by_type: Work.work_types.keys.index_with { |work_type| counts_by_type[work_type] || 0 }
+        }, status: :ok
+      end
+
       def create
         work = Work.new(work_create_params)
         work.source = :manual
@@ -166,7 +175,10 @@ module Api
           order = { global_rating: :desc }
         end
 
-        Work.includes(:genres, :work_genres, :poster_image_attachment, :banner_image_attachment, :rich_text_synopsis)
+        works = Work.includes(:genres, :work_genres, :poster_image_attachment, :banner_image_attachment, :rich_text_synopsis)
+        works = works.where.not(global_rating: nil) if work_params[:rating].present?
+
+        works
             .then { |scope| apply_filters(scope) }
             .order(order)
             .distinct

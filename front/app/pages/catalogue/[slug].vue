@@ -1,0 +1,116 @@
+<script lang="ts" setup>
+import { type Work, type WorkComment } from '~/types/work';
+import { useAuthStore } from '~/stores/auth';
+import { ROUTES } from '~/constants/routeNames';
+import SectionComments from './-components/SectionComments.vue';
+import SectionHero from './-components/SectionHero.vue';
+
+const route = useRoute();
+const toast = useToast();
+const authStore = useAuthStore();
+
+const isAuthenticated = computed(() => !!authStore.currentUser);
+
+const slug = computed(() => route.params.slug as string);
+const { data, refresh: refreshWork } = await useApiFetch<Work>(`/works/${slug.value}`);
+
+if (!data.value) {
+  throw createError({ status: 404, fatal: true });
+}
+
+const work = computed(() => data.value!);
+
+const {
+  data: comments,
+  status: commentsStatus,
+  refresh: refreshComments
+} = await useApiFetch<WorkComment[]>(`/works/${slug.value}/comments`, {
+  immediate: false,
+  onResponseError: () =>
+    toast.add({ title: 'Impossible de charger les commentaires', color: 'error' })
+});
+
+const commentsLoading = computed(() => commentsStatus.value === 'pending');
+
+// Fetch user favorites only on client side to avoid hydration mismatch
+onMounted(async () => {
+  if (isAuthenticated.value && work.value) {
+    await refreshComments();
+  }
+});
+
+// Watch for authentication changes after mount
+watch(isAuthenticated, async (authenticated) => {
+  if (authenticated && work.value) {
+    await refreshComments();
+  } else {
+    comments.value = [];
+  }
+});
+
+useSeoMeta({
+  title: () => (work.value ? `${work.value.title} - Fandex` : 'Fandex'),
+  description: () =>
+    `Découvrez ${work.value?.title} sur Fandex, la plateforme de référence pour les fans de films, séries, animes et mangas`
+});
+</script>
+
+<template>
+  <div v-if="!work" class="flex-center-center min-h-dvh flex-col space-y-4 p-4 text-lg">
+    <div class="flex-center-center bg-surface-elevated h-20 w-20 rounded-full">
+      <UIcon name="streamline-freehand:server-error-404-not-found" class="size-10 text-gray-300" />
+    </div>
+    <p>Ce contenu n'existe pas</p>
+
+    <UButton
+      :to="ROUTES.catalogue"
+      class="gap-1 rounded-full px-8 py-3.5"
+      variant="outline"
+      icon="material-symbols:arrow-left-alt-rounded"
+    >
+      Retour au catalogue
+    </UButton>
+  </div>
+
+  <SectionHero :work="work" @rating-changed="refreshWork()" />
+
+  <section class="app-container">
+    <p class="subtext mb-1">L'histoire</p>
+    <h2 class="heading-2 mb-6 font-bold">Synopsis</h2>
+
+    <SanitizedHtml
+      v-if="work.synopsis"
+      :content="work.synopsis"
+      class="mb-4 max-w-5xl leading-relaxed text-gray-300"
+    />
+    <p v-else class="mb-4 max-w-3xl leading-relaxed text-gray-300">
+      Aucun synopsis disponible pour ce contenu
+    </p>
+  </section>
+
+  <section v-if="work.franchise?.slug && work.franchise?.works?.length" class="app-container pb-12">
+    <p class="subtext border-border mb-1 border-t pt-12">Univers partagé</p>
+    <h2 class="heading-2 mb-2 font-bold">Franchise {{ work.franchise.name }}</h2>
+    <span class="text-sm text-gray-300">
+      {{ work.franchise.works.length }} œuvre{{ work.franchise.works.length > 1 ? 's' : '' }} dans
+      cet univers
+    </span>
+
+    <div class="mt-6 flex flex-wrap gap-4 sm:gap-6">
+      <WorkCard
+        v-for="franchiseWork in work.franchise.works"
+        :key="franchiseWork.slug"
+        :work="franchiseWork"
+      />
+    </div>
+  </section>
+
+  <SectionComments
+    :comments="comments ?? []"
+    :loading="commentsLoading"
+    :work-slug="work.slug"
+    @comment-added="refreshComments()"
+    @comment-deleted="refreshComments()"
+    @comment-updated="refreshComments()"
+  />
+</template>

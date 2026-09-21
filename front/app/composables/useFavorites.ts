@@ -7,6 +7,9 @@ export const useFavorites = () => {
   // Use useState to share state across component instances
   const favoritesList = useState<List | null>('favoritesList', () => null);
   const isLoading = useState<boolean>('favoritesLoading', () => false);
+  const favoriteSlugs = computed(
+    () => new Set(favoritesList.value?.works?.map((work) => work.slug) ?? [])
+  );
 
   const isAuthenticated = computed(() => !!authStore.currentUser);
   const apiFetch = useApiFetchRaw();
@@ -26,8 +29,7 @@ export const useFavorites = () => {
   }
 
   function isInFavorites(workSlug: string): boolean {
-    if (!favoritesList.value?.works) return false;
-    return favoritesList.value.works.some((work) => work.slug === workSlug);
+    return favoriteSlugs.value.has(workSlug);
   }
 
   async function addToFavorites(workSlug: string): Promise<boolean> {

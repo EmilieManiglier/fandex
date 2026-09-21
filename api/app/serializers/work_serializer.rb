@@ -14,7 +14,7 @@ class WorkSerializer < ApplicationSerializer
          :work_type
 
   field :synopsis do |work|
-    work.synopsis&.body&.to_s
+    work.synopsis&.body&.to_trix_html
   end
 
   field :poster, &:poster_url

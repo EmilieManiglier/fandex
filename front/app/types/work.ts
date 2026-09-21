@@ -1,4 +1,5 @@
 import type { Season } from '~/types/season';
+import type { User } from './user';
 
 export type Genre = {
   id?: number;
@@ -45,7 +46,8 @@ export type Work = {
 };
 
 export type WorkComment = {
-  id: number;
+  author: User;
+  readonly id: number;
   content: string;
   visibility: 'private' | 'public';
   created_at: string;
@@ -62,18 +64,30 @@ export type PaginatedWorks = {
   };
 };
 
+export type WorkStats = {
+  total: number;
+  by_type: Record<WorkType, number>;
+};
+
 export type WorkType = 'movie' | 'serie' | 'anime' | 'manga';
 
-export const workTypes: Record<string, WorkType> = {
+export const workTypes = {
   MOVIE: 'movie',
   SERIE: 'serie',
   ANIME: 'anime',
   MANGA: 'manga'
-} as const;
+} as const satisfies Record<string, WorkType>;
 
 export const workTypeLabels: Record<WorkType, string> = {
   movie: 'Film',
   serie: 'Série',
   anime: 'Animé',
   manga: 'Manga'
+} as const;
+
+export const workTypeLabelPlurals: Record<WorkType, string> = {
+  movie: 'Films',
+  serie: 'Séries',
+  anime: 'Animés',
+  manga: 'Mangas'
 } as const;

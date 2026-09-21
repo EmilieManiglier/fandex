@@ -19,8 +19,9 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  created: [];
-  updated: [];
+  (e: 'created'): void;
+  (e: 'updated', list: List): void;
+  (e: 'close'): void;
 }>();
 
 const visibilityOptions = [
@@ -81,7 +82,7 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
   }
 
   if (isEditMode.value) {
-    emit('updated');
+    emit('updated', data.value);
     return;
   }
 
@@ -111,8 +112,13 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
         <UInput placeholder="Nom de la liste" class="w-full" v-model="listForm.name" />
       </UFormField>
 
-      <UFormField label="Description (facultatif)" name="description" class="w-full">
-        <UInput
+      <UFormField
+        label="Description (facultatif)"
+        name="description"
+        class="w-full"
+        help="max: 75 caractères"
+      >
+        <UTextarea
           placeholder="Description de la liste"
           class="w-full"
           v-model="listForm.description"
@@ -128,14 +134,18 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
         />
       </UFormField>
 
-      <UButton
-        type="submit"
-        :loading="isSubmitting"
-        :disabled="isSubmitting"
-        class="btn-primary h-fit py-2!"
-      >
-        {{ isEditMode ? 'Enregistrer' : 'Créer' }}
-      </UButton>
+      <div class="mt-8 flex justify-end gap-3">
+        <UButton color="neutral" variant="outline" @click="$emit('close')"> Annuler </UButton>
+
+        <UButton
+          type="submit"
+          :loading="isSubmitting"
+          :disabled="isSubmitting"
+          class="btn-primary h-fit py-2!"
+        >
+          {{ isEditMode ? 'Enregistrer' : 'Créer' }}
+        </UButton>
+      </div>
     </UForm>
   </div>
 </template>
