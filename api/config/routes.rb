@@ -43,7 +43,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :csrf_tokens, only: :index
 
-      resources :franchises, only: [:index, :show]
+      resources :franchises, only: [:index, :show, :create, :update, :destroy]
       resources :genres, only: [:index]
       resources :works, only: [:index, :show, :create, :update, :destroy] do
         get :stats, on: :collection

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Genre } from '~/types/work';
+import type { Franchise, PaginatedFranchises } from '~/types/franchise';
 import WorkForm from './-components/WorkForm.vue';
 import { ROUTES } from '~/constants/routeNames';
 import type { BreadcrumbItem } from '@nuxt/ui';
@@ -11,9 +12,13 @@ useSeoMeta({
   robots: 'noindex, nofollow'
 });
 
-const { data: genresData } = await useApiFetch<GenreWithId[]>('/genres');
+const [{ data: genresData }, { data: franchisesData }] = await Promise.all([
+  useApiFetch<GenreWithId[]>('/genres'),
+  useApiFetch<PaginatedFranchises>('/franchises', { query: { limit: 1000 } })
+]);
 
 const genres = computed(() => genresData.value ?? []);
+const franchises = computed<Franchise[]>(() => franchisesData.value?.franchises ?? []);
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
   { label: 'Accueil', to: ROUTES.home },
   { label: 'Admin', to: ROUTES.adminDashboard },
@@ -37,6 +42,6 @@ async function handleSuccess() {
       <h1 class="text-3xl font-bold">Nouvelle œuvre</h1>
     </div>
 
-    <WorkForm :genres="genres" @success="handleSuccess" />
+    <WorkForm :genres="genres" :franchises="franchises" @success="handleSuccess" />
   </section>
 </template>

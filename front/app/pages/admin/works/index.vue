@@ -22,6 +22,11 @@ const currentPage = ref(1);
 const itemsPerPage = 20;
 const sortBy = ref<string | undefined>(undefined);
 const sortOrder = ref<'asc' | 'desc'>('asc');
+// Delete work
+const workToDelete = ref<Work | null>(null);
+const deleteModalOpen = ref(false);
+const isDeleting = ref(false);
+const deleteError = ref('');
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
   { label: 'Accueil', to: ROUTES.home },
@@ -168,19 +173,13 @@ const columns: TableColumn<Work>[] = [
           size: 'sm',
           onClick: () => {
             workToDelete.value = work;
-            isDeleteModalOpen.value = true;
+            deleteModalOpen.value = true;
           }
         })
       ]);
     }
   }
 ];
-
-// Delete work
-const workToDelete = ref<Work | null>(null);
-const isDeleteModalOpen = ref(false);
-const isDeleting = ref(false);
-const deleteError = ref('');
 
 async function handleDelete() {
   if (!workToDelete.value) return;
@@ -255,13 +254,11 @@ const searchDebounced = useDebounceFn(debouncedSearch, 300);
     />
 
     <ConfirmModal
-      v-model:open="isDeleteModalOpen"
+      v-model:open="deleteModalOpen"
       title="Supprimer cette œuvre ?"
       :description="`Êtes-vous sûr de vouloir supprimer ${workToDelete?.title} ? Cette action est irréversible.`"
       confirm-label="Supprimer"
       @confirm="handleDelete"
-    >
-      <UButton color="error" variant="ghost" size="sm">Supprimer</UButton>
-    </ConfirmModal>
+    />
   </section>
 </template>

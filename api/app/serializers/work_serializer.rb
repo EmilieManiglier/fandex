@@ -44,6 +44,7 @@ class WorkSerializer < ApplicationSerializer
       next nil unless work.franchise
 
       {
+        id: work.franchise.id,
         name: work.franchise.name,
         slug: work.franchise.slug,
         works: WorkSerializer.render_as_json(
