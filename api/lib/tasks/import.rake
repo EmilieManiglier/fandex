@@ -117,8 +117,8 @@ namespace :import do
         (tmdb_tv['seasons'] || []).each do |season_data|
           next if season_data['season_number'].zero?
 
-          season_attrs = ExternalApis::Tmdb::Mapper.tv_season_to_season(season_data)
-          work.seasons.create!(season_attrs)
+          season_attrs = ExternalApis::Tmdb::Mapper.tv_season_to_work(season_data, work)
+          Work.create!(season_attrs)
         end
 
         puts "Imported: #{work.title} with #{work.seasons.count} season(s)"

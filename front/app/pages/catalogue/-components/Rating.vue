@@ -37,7 +37,7 @@ async function handleRatingChange(score: number) {
 <template>
   <div class="flex flex-col gap-8 sm:flex-row md:mb-6">
     <div class="flex flex-col items-start gap-1 whitespace-nowrap">
-      <span class="text-xs font-bold tracking-wider text-gray-400 uppercase"> Note globale </span>
+      <span class="text-xs font-bold tracking-wider text-gray-300 uppercase"> Note globale </span>
 
       <div class="text-warning flex items-center gap-1 text-lg">
         <UIcon name="i-ph-star-fill" class="h-3 w-3 shrink-0 md:h-4 md:w-4" />
@@ -48,7 +48,7 @@ async function handleRatingChange(score: number) {
     </div>
 
     <div class="md:border-border flex flex-col items-start gap-1 md:border-l md:pl-4">
-      <span class="text-xs font-bold tracking-wider text-gray-400 uppercase"> Ma note </span>
+      <span class="text-xs font-bold tracking-wider text-gray-300 uppercase"> Ma note </span>
 
       <div class="flex items-center gap-3 text-lg">
         <span v-if="currentUser && work.user_rating" class="text-warning text-sm font-bold">

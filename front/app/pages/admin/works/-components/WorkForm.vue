@@ -13,6 +13,7 @@ const props = defineProps<{
   work?: Work | null;
   genres: GenreWithId[];
   franchises: Franchise[];
+  works: Work[];
 }>();
 
 const emit = defineEmits<{
@@ -37,6 +38,10 @@ const schema = object({
   poster: string().url('URL invalide'),
   banner: string().url('URL invalide'),
   franchise_id: number().nullable(),
+  parent_work_id: number().nullable(),
+  season_number: number().nullable(),
+  episode_count: number().nullable().min(0, 'Min: 0'),
+  chapter_count: number().nullable().min(0, 'Min: 0'),
   genre_ids: array().of(number().required()).default([]),
   custom_genres: string(),
   alternative_titles_input: string()
@@ -82,10 +87,23 @@ const franchiseOptions = computed(() =>
   }))
 );
 
+const parentWorkOptions = computed(() =>
+  props.works
+    .filter((candidate) => candidate.id !== props.work?.id)
+    .map((candidate) => ({ label: candidate.title, value: candidate.id }))
+);
+
 const selectedFranchiseId = computed({
   get: () => form.franchise_id ?? undefined,
   set: (value: number | undefined) => {
     form.franchise_id = value ?? null;
+  }
+});
+
+const selectedParentWorkId = computed({
+  get: () => form.parent_work_id ?? undefined,
+  set: (value: number | undefined) => {
+    form.parent_work_id = value ?? null;
   }
 });
 
@@ -101,6 +119,10 @@ const form = reactive<FormState>({
   poster: '',
   banner: '',
   franchise_id: null,
+  parent_work_id: null,
+  season_number: null,
+  episode_count: null,
+  chapter_count: null,
   genre_ids: [],
   custom_genres: '',
   alternative_titles_input: ''
@@ -123,6 +145,10 @@ watch(
     form.poster = work.poster ?? '';
     form.banner = work.banner ?? '';
     form.franchise_id = work.franchise?.id ?? null;
+    form.parent_work_id = work.parent_work_id ?? null;
+    form.season_number = work.season_number ?? null;
+    form.episode_count = work.episode_count ?? null;
+    form.chapter_count = work.chapter_count ?? null;
     form.genre_ids = work.genres?.map((g) => g.id!).filter(Boolean) ?? [];
     form.alternative_titles_input = work.alternative_titles?.join(', ') ?? '';
   },
@@ -158,6 +184,13 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
     if (event.data.poster) formData.append('poster', event.data.poster);
     if (event.data.banner) formData.append('banner', event.data.banner);
     formData.append('franchise_id', event.data.franchise_id?.toString() ?? '');
+    formData.append('parent_work_id', event.data.parent_work_id?.toString() ?? '');
+    if (event.data.season_number != null)
+      formData.append('season_number', String(event.data.season_number));
+    if (event.data.episode_count != null)
+      formData.append('episode_count', String(event.data.episode_count));
+    if (event.data.chapter_count != null)
+      formData.append('chapter_count', String(event.data.chapter_count));
     event.data.genre_ids?.forEach((id) => formData.append('genre_ids[]', String(id)));
     alternativeTitles.forEach((title) => formData.append('alternative_titles[]', title));
     if (event.data.custom_genres) formData.append('custom_genres', event.data.custom_genres);
@@ -178,6 +211,10 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
       poster: event.data.poster || undefined,
       banner: event.data.banner || undefined,
       franchise_id: event.data.franchise_id,
+      parent_work_id: event.data.parent_work_id,
+      season_number: event.data.season_number,
+      episode_count: event.data.episode_count,
+      chapter_count: event.data.chapter_count,
       genre_ids: event.data.genre_ids,
       custom_genres: event.data.custom_genres || undefined,
       alternative_titles: alternativeTitles
@@ -243,6 +280,8 @@ async function onDeleteWork() {
     </p>
 
     <div class="flex flex-col gap-6 md:grid md:grid-cols-2">
+      <p class="subtext">Informations générales</p>
+
       <UFormField label="Titre" name="title" required class="md:col-span-2">
         <UInput v-model="form.title" placeholder="Titre de l'œuvre" class="w-full" />
       </UFormField>
@@ -271,44 +310,6 @@ async function onDeleteWork() {
           placeholder="Sélectionnez une langue"
           class="w-full"
         />
-      </UFormField>
-
-      <UFormField label="Franchise" name="franchise_id">
-        <USelectMenu
-          v-model="selectedFranchiseId"
-          :items="franchiseOptions"
-          value-key="value"
-          placeholder="Aucune franchise"
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField label="Ma note" name="user_rating" hint="Entre 0 et 10">
-        <UInput
-          :model-value="form.user_rating ?? undefined"
-          type="number"
-          step="0.1"
-          min="0"
-          max="10"
-          class="w-full"
-          @update:model-value="form.user_rating = Number.isFinite($event) ? $event : null"
-        />
-      </UFormField>
-
-      <UFormField label="Note globale" name="global_rating">
-        <UInput
-          :value="(work && work.global_rating) || 0"
-          readonly
-          type="number"
-          step="0.1"
-          min="0"
-          max="10"
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField label="Synopsis" name="synopsis" class="md:col-span-2">
-        <FormTextEditor v-model="form.synopsis" />
       </UFormField>
 
       <UFormField label="Genres" name="genre_ids" class="md:col-span-2">
@@ -351,6 +352,80 @@ async function onDeleteWork() {
           class="w-full"
         />
       </UFormField>
+
+      <UFormField label="Synopsis" name="synopsis" class="md:col-span-2">
+        <FormTextEditor v-model="form.synopsis" />
+      </UFormField>
+
+      <p class="subtext border-border border-t pt-4 md:col-span-2">Saisons/Franchise</p>
+
+      <UFormField label="Franchise" name="franchise_id" class="md:col-span-2">
+        <USelectMenu
+          v-model="selectedFranchiseId"
+          :items="franchiseOptions"
+          value-key="value"
+          placeholder="Aucune franchise"
+          class="w-full"
+        />
+      </UFormField>
+
+      <UFormField label="Œuvre principale" name="parent_work_id" class="md:col-span-2">
+        <USelectMenu
+          v-model="selectedParentWorkId"
+          :items="parentWorkOptions"
+          value-key="value"
+          placeholder="Cette œuvre n'est pas une saison"
+          class="w-full"
+        />
+      </UFormField>
+
+      <UFormField v-if="form.parent_work_id != null" label="Numéro de saison" name="season_number">
+        <UInput v-model.number="form.season_number" type="number" min="0" class="w-full" />
+      </UFormField>
+
+      <UFormField
+        v-if="form.work_type === 'serie' || form.work_type === 'anime'"
+        label="Nombre d'épisodes"
+        name="episode_count"
+      >
+        <UInput v-model.number="form.episode_count" type="number" min="0" class="w-full" />
+      </UFormField>
+
+      <UFormField
+        v-if="form.work_type === 'manga'"
+        label="Nombre de chapitres"
+        name="chapter_count"
+      >
+        <UInput v-model.number="form.chapter_count" type="number" min="0" class="w-full" />
+      </UFormField>
+
+      <p class="subtext border-border border-t pt-4 md:col-span-2">Notes</p>
+
+      <UFormField label="Ma note" name="user_rating" hint="Entre 0 et 10">
+        <UInput
+          :model-value="form.user_rating ?? undefined"
+          type="number"
+          step="0.1"
+          min="0"
+          max="10"
+          class="w-full"
+          @update:model-value="form.user_rating = Number.isFinite($event) ? $event : null"
+        />
+      </UFormField>
+
+      <UFormField label="Note globale" name="global_rating">
+        <UInput
+          :value="(work && work.global_rating) || 0"
+          readonly
+          type="number"
+          step="0.1"
+          min="0"
+          max="10"
+          class="w-full"
+        />
+      </UFormField>
+
+      <p class="subtext border-border border-t pt-4 md:col-span-2">Visuels</p>
 
       <div class="flex min-w-0 flex-col gap-6">
         <!-- Poster URL -->

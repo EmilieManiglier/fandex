@@ -1,4 +1,3 @@
-import type { Season } from '~/types/season';
 import type { User } from './user';
 import type { Franchise } from './franchise';
 
@@ -9,15 +8,20 @@ export type Genre = {
 };
 
 export type Work = {
+  id: number;
   alternative_titles?: string[];
   banner: string | null;
+  chapter_count: number | null;
+  episode_count: number | null;
   franchise: Franchise | null;
   genres: Genre[];
   global_rating: number | null;
   original_language: string | null;
   poster: string | null;
   release_date: string | null;
-  seasons: Season[];
+  parent_work: Work | null;
+  season_number: number | null;
+  seasons: Work[];
   slug: string;
   status: 'finished' | 'ongoing' | 'cancelled';
   synopsis: string | null;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type Work, type Genre } from '~/types/work';
+import { type Work, type Genre, type PaginatedWorks } from '~/types/work';
 import type { Franchise, PaginatedFranchises } from '~/types/franchise';
 import WorkForm from './-components/WorkForm.vue';
 import { ROUTES } from '~/constants/routeNames.js';
@@ -15,12 +15,17 @@ useSeoMeta({
   robots: 'noindex, nofollow'
 });
 
-const [{ data: workData, error: workError }, { data: genresData }, { data: franchisesData }] =
-  await Promise.all([
-    useApiFetch<Work>(`/works/${slug.value}`),
-    useApiFetch<GenreWithId[]>('/genres', { query: { view: 'admin' } }),
-    useApiFetch<PaginatedFranchises>('/franchises', { query: { limit: 1000 } })
-  ]);
+const [
+  { data: workData, error: workError },
+  { data: genresData },
+  { data: franchisesData },
+  { data: worksData }
+] = await Promise.all([
+  useApiFetch<Work>(`/works/${slug.value}`),
+  useApiFetch<GenreWithId[]>('/genres', { query: { view: 'admin' } }),
+  useApiFetch<PaginatedFranchises>('/franchises', { query: { limit: 1000 } }),
+  useApiFetch<PaginatedWorks>('/works', { query: { limit: 1000 } })
+]);
 
 if (workError.value || !workData.value) {
   throw createError({ statusCode: 404, message: 'Œuvre non trouvée' });
@@ -29,6 +34,7 @@ if (workError.value || !workData.value) {
 const work = computed(() => workData.value);
 const genres = computed(() => genresData.value ?? []);
 const franchises = computed<Franchise[]>(() => franchisesData.value?.franchises ?? []);
+const works = computed<Work[]>(() => worksData.value?.works ?? []);
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
   { label: 'Accueil', to: ROUTES.home },
   { label: 'Admin', to: ROUTES.adminDashboard },
@@ -56,6 +62,12 @@ async function handleSuccess(updatedWork: Work) {
 
     <h1 class="mb-8 text-3xl font-bold">Modifier : {{ work?.title }}</h1>
 
-    <WorkForm :work="work" :genres="genres" :franchises="franchises" @success="handleSuccess" />
+    <WorkForm
+      :work="work"
+      :genres="genres"
+      :franchises="franchises"
+      :works="works"
+      @success="handleSuccess"
+    />
   </section>
 </template>

@@ -44,6 +44,17 @@ RSpec.describe Api::V1::WorksController do
       expect(json_response['works'].first['release_date']).to be >= json_response['works'].last['release_date']
     end
 
+    it 'does not return season works in the catalogue' do
+      parent_work = create(:work, title: 'One Piece')
+      season_work = create(:work, parent_work: parent_work, season_number: 1, title: 'One Piece - Saison 1')
+
+      get '/api/v1/works', params: { page: 1, limit: 100 }
+
+      slugs = json_response['works'].pluck('slug')
+      expect(slugs).to include(parent_work.slug)
+      expect(slugs).not_to include(season_work.slug)
+    end
+
     context 'with pagination' do
       let(:expected_meta) do
         {
@@ -441,6 +452,15 @@ RSpec.describe Api::V1::WorksController do
 
       it 'returns the work using its slug and the show view' do
         expect(json_response).to include('slug' => work.slug, 'seasons' => be_an(Array))
+      end
+
+      it 'returns child works as seasons' do
+        season = create(:work, parent_work: work, season_number: 1, episode_count: 12)
+        get "/api/v1/works/#{work.slug}"
+
+        expect(json_response['seasons']).to include(
+          hash_including('slug' => season.slug, 'season_number' => 1, 'episode_count' => 12)
+        )
       end
     end
 

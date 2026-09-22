@@ -19,6 +19,7 @@ if (!data.value) {
 }
 
 const work = computed(() => data.value!);
+console.log(work.value);
 const {
   data: comments,
   status: commentsStatus,
@@ -85,6 +86,20 @@ useSeoMeta({
     <p v-else class="mb-4 max-w-3xl leading-relaxed text-gray-300">
       Aucun synopsis disponible pour ce contenu
     </p>
+  </section>
+
+  <section v-if="work.seasons?.length" class="app-container pb-12">
+    <p class="subtext border-border mb-1 border-t pt-12">Continuité de l’œuvre</p>
+    <h2 class="heading-2 mb-2 font-bold">
+      Saisons{{ work.parent_work ? ` de ${work.parent_work.title}` : '' }}
+    </h2>
+    <span class="text-sm text-gray-300">
+      {{ work.seasons.length }} saison{{ work.seasons.length > 1 ? 's' : '' }}
+    </span>
+
+    <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5">
+      <WorkCard v-for="season in work.seasons" :key="season.slug" :work="season" />
+    </div>
   </section>
 
   <section v-if="work.franchise?.slug && work.franchise?.works?.length" class="app-container pb-12">

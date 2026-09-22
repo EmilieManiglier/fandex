@@ -85,13 +85,13 @@ function handleSearch() {
         </li>
       </ul>
 
-      <div class="flex grow items-center justify-end gap-2 lg:gap-4">
+      <div class="flex grow items-center justify-end gap-4 lg:gap-6">
         <UButton
           color="neutral"
           variant="outline"
           icon="lucide:search"
           class="shrink-0 lg:hidden"
-          :ui="{ base: 'rounded-full w-11 h-11' }"
+          :ui="{ base: 'rounded-full w-12 h-12' }"
           @click="searchBarVisible = !searchBarVisible"
         >
           <span class="sr-only">

@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
-# The Work model represents a movie, series, anime or manga. It belongs to a franchise and has many seasons.
+# The Work model represents a movie, series, anime or manga. A work can also be a season of another work.
 class Work < ApplicationRecord
   attr_accessor :remove_poster_image, :remove_banner_image, :custom_genres
 
   belongs_to :franchise, optional: true
+  belongs_to :parent_work, class_name: 'Work', optional: true, inverse_of: :seasons
 
-  has_many :seasons, dependent: :destroy
+  has_many :seasons, class_name: 'Work', foreign_key: :parent_work_id, dependent: :destroy,
+                     inverse_of: :parent_work
   has_many :work_genres, dependent: :destroy
   has_many :genres, through: :work_genres
   has_many :list_works, dependent: :destroy
@@ -56,6 +58,10 @@ class Work < ApplicationRecord
   validates :title, :slug, :work_type, presence: true
   validates :slug, uniqueness: true
   validates :tmdb_id, uniqueness: true, allow_nil: true
+  validates :season_number, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :episode_count, :chapter_count, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :season_number, presence: true, if: :parent_work_id?
+  validate :parent_work_cannot_be_self
 
   scope :by_work_type, ->(type) { where(work_type: type) }
   scope :with_poster, lambda {
@@ -80,9 +86,11 @@ class Work < ApplicationRecord
   before_validation :generate_slug, if: -> { slug.blank? }
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
 
-  # Automatically create a default season for movies after creation
-  after_create :create_default_season, if: :movie?
   after_save :recalculate_global_rating!, if: :saved_change_to_tmdb_rating?
+
+  def season_group
+    parent_work || self
+  end
 
   def self.ransackable_attributes(_auth_object = nil)
     ['alternative_titles', 'banner', 'created_at', 'franchise_id', 'global_rating', 'id', 'id_value',
@@ -132,7 +140,7 @@ class Work < ApplicationRecord
     end
   end
 
-  def create_default_season
-    seasons.create!(number: 1, is_default: true)
+  def parent_work_cannot_be_self
+    errors.add(:parent_work, 'cannot be the same work') if parent_work_id.present? && parent_work_id == id
   end
 end

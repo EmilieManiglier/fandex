@@ -5,7 +5,7 @@
 class WorkImporter < ApplicationService
   MAX_TMDB_PAGES = 500
   TMDB_REQUEST_DELAY = 0.25
-  ALLOWED_ORIGIN_COUNTRIES = 'US|FR|CN|JP|KR'
+  ALLOWED_ORIGIN_COUNTRIES = 'US|FR|JP|KR'
 
   attr_reader :source, :options
 
@@ -137,13 +137,13 @@ class WorkImporter < ApplicationService
     (tv_details['seasons'] || []).each do |season_data|
       next if season_data['season_number'].zero? && !options[:include_specials]
 
-      season_attrs = ExternalApis::Tmdb::Mapper.tv_season_to_season(season_data)
-      existing_season = work.seasons.find_by(number: season_attrs[:number])
+      season_attrs = ExternalApis::Tmdb::Mapper.tv_season_to_work(season_data, work)
+      existing_season = work.seasons.find_by(season_number: season_attrs[:season_number])
 
       if existing_season
-        existing_season.update!(season_attrs)
+        existing_season.update!(season_attrs.except(:parent_work_id, :source))
       else
-        work.seasons.create!(season_attrs)
+        Work.create!(season_attrs)
       end
     end
   rescue ExternalApis::Tmdb::TmdbError => e

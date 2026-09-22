@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_09_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_22_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -257,12 +257,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_09_140000) do
   create_table "works", force: :cascade do |t|
     t.string "alternative_titles", default: [], array: true
     t.string "banner"
+    t.integer "chapter_count"
     t.datetime "created_at", null: false
+    t.integer "episode_count"
     t.bigint "franchise_id"
     t.float "global_rating"
     t.string "original_language"
+    t.bigint "parent_work_id"
     t.string "poster"
     t.date "release_date"
+    t.integer "season_number"
     t.string "slug", null: false
     t.string "source"
     t.string "status"
@@ -272,6 +276,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_09_140000) do
     t.datetime "updated_at", null: false
     t.string "work_type", null: false
     t.index ["franchise_id"], name: "index_works_on_franchise_id"
+    t.index ["parent_work_id", "season_number"], name: "index_works_on_parent_work_id_and_season_number", unique: true
+    t.index ["parent_work_id"], name: "index_works_on_parent_work_id"
     t.index ["slug"], name: "index_works_on_slug", unique: true
     t.index ["tmdb_id"], name: "index_works_on_tmdb_id", unique: true
     t.index ["work_type"], name: "index_works_on_work_type"
@@ -299,4 +305,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_09_140000) do
   add_foreign_key "work_ratings", "users"
   add_foreign_key "work_ratings", "works"
   add_foreign_key "works", "franchises"
+  add_foreign_key "works", "works", column: "parent_work_id"
 end

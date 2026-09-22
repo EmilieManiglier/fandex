@@ -6,7 +6,7 @@ class TmdbSyncJob < ApplicationJob
 
   PAGES_PER_SYNC = 5
   BACKFILL_BATCH_SIZE = 10
-  MINIMUM_RELEASE_DATE = '1980-01-01'
+  MINIMUM_RELEASE_DATE = '1990-01-01'
 
   def perform(media_type: :all, full_sync: false, page_start: 1, batch_size: BACKFILL_BATCH_SIZE)
     Rails.logger.info "[TmdbSyncJob] Starting sync for #{media_type}"

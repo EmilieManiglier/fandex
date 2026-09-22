@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Genre } from '~/types/work';
+import type { Genre, PaginatedWorks } from '~/types/work';
 import type { Franchise, PaginatedFranchises } from '~/types/franchise';
 import WorkForm from './-components/WorkForm.vue';
 import { ROUTES } from '~/constants/routeNames';
@@ -12,13 +12,15 @@ useSeoMeta({
   robots: 'noindex, nofollow'
 });
 
-const [{ data: genresData }, { data: franchisesData }] = await Promise.all([
+const [{ data: genresData }, { data: franchisesData }, { data: worksData }] = await Promise.all([
   useApiFetch<GenreWithId[]>('/genres'),
-  useApiFetch<PaginatedFranchises>('/franchises', { query: { limit: 1000 } })
+  useApiFetch<PaginatedFranchises>('/franchises', { query: { limit: 1000 } }),
+  useApiFetch<PaginatedWorks>('/works', { query: { limit: 1000 } })
 ]);
 
 const genres = computed(() => genresData.value ?? []);
 const franchises = computed<Franchise[]>(() => franchisesData.value?.franchises ?? []);
+const works = computed(() => worksData.value?.works ?? []);
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
   { label: 'Accueil', to: ROUTES.home },
   { label: 'Admin', to: ROUTES.adminDashboard },
@@ -42,6 +44,6 @@ async function handleSuccess() {
       <h1 class="text-3xl font-bold">Nouvelle œuvre</h1>
     </div>
 
-    <WorkForm :genres="genres" :franchises="franchises" @success="handleSuccess" />
+    <WorkForm :genres="genres" :franchises="franchises" :works="works" @success="handleSuccess" />
   </section>
 </template>
