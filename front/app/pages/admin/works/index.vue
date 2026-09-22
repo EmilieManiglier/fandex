@@ -168,7 +168,7 @@ const columns: TableColumn<Work>[] = [
           size: 'sm',
           onClick: () => {
             workToDelete.value = work;
-            isDeleteModalOpen.value = true;
+            deleteModalOpen.value = true;
           }
         })
       ]);
@@ -178,7 +178,7 @@ const columns: TableColumn<Work>[] = [
 
 // Delete work
 const workToDelete = ref<Work | null>(null);
-const isDeleteModalOpen = ref(false);
+const deleteModalOpen = ref(false);
 const isDeleting = ref(false);
 const deleteError = ref('');
 
@@ -255,13 +255,11 @@ const searchDebounced = useDebounceFn(debouncedSearch, 300);
     />
 
     <ConfirmModal
-      v-model:open="isDeleteModalOpen"
+      v-model:open="deleteModalOpen"
       title="Supprimer cette œuvre ?"
       :description="`Êtes-vous sûr de vouloir supprimer ${workToDelete?.title} ? Cette action est irréversible.`"
       confirm-label="Supprimer"
       @confirm="handleDelete"
-    >
-      <UButton color="error" variant="ghost" size="sm">Supprimer</UButton>
-    </ConfirmModal>
+    />
   </section>
 </template>

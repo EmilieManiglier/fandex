@@ -165,6 +165,7 @@ function workCount(workType: WorkType): number {
                 color="secondary"
                 trailing-icon="ic:round-arrow-right-alt"
                 size="sm"
+                :to="ROUTES.adminFranchises"
                 :ui="{ base: 'p-2! mt-4' }"
               >
                 Accéder

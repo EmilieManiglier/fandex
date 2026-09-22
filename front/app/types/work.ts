@@ -1,30 +1,11 @@
 import type { Season } from '~/types/season';
 import type { User } from './user';
+import type { Franchise } from './franchise';
 
 export type Genre = {
   id?: number;
   name: string;
   slug: string;
-};
-
-export type FranchiseWork = {
-  banner: string | null;
-  genres: Genre[];
-  global_rating: number | null;
-  original_language: string | null;
-  poster: string | null;
-  release_date: string | null;
-  slug: string;
-  status: 'finished' | 'ongoing' | 'cancelled';
-  synopsis: string | null;
-  title: string;
-  work_type: WorkType;
-};
-
-export type Franchise = {
-  name: string;
-  slug: string;
-  works: FranchiseWork[];
 };
 
 export type Work = {

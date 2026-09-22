@@ -1,16 +1,18 @@
 <script setup lang="ts">
+import type { FormSubmitEvent } from '@nuxt/ui';
 import { object, string, number, array } from 'yup';
 import type { InferType } from 'yup';
-import type { FormSubmitEvent } from '@nuxt/ui';
+import { ROUTES } from '~/constants/routeNames';
 import type { Work, Genre } from '~/types/work';
 import { workTypeLabels } from '~/types/work';
-import { ROUTES } from '~/constants/routeNames';
+import type { Franchise } from '~/types/franchise';
 
 type GenreWithId = Genre & { id: number };
 
 const props = defineProps<{
   work?: Work | null;
   genres: GenreWithId[];
+  franchises: Franchise[];
 }>();
 
 const emit = defineEmits<{
@@ -34,12 +36,17 @@ const schema = object({
     .max(10, 'Max: 10'),
   poster: string().url('URL invalide'),
   banner: string().url('URL invalide'),
+  franchise_id: number().nullable(),
   genre_ids: array().of(number().required()).default([]),
   custom_genres: string(),
   alternative_titles_input: string()
 });
 
 type FormState = InferType<typeof schema>;
+
+const deleteModalOpen = ref(false);
+const posterFile = ref<File | null>(null);
+const bannerFile = ref<File | null>(null);
 
 const isEditMode = computed(() => !!props.work);
 
@@ -68,6 +75,20 @@ const genreOptions = computed(() =>
   }))
 );
 
+const franchiseOptions = computed(() =>
+  props.franchises.map((franchise) => ({
+    label: franchise.name,
+    value: franchise.id
+  }))
+);
+
+const selectedFranchiseId = computed({
+  get: () => form.franchise_id ?? undefined,
+  set: (value: number | undefined) => {
+    form.franchise_id = value ?? null;
+  }
+});
+
 const form = reactive<FormState>({
   title: '',
   slug: '',
@@ -79,6 +100,7 @@ const form = reactive<FormState>({
   user_rating: null,
   poster: '',
   banner: '',
+  franchise_id: null,
   genre_ids: [],
   custom_genres: '',
   alternative_titles_input: ''
@@ -100,6 +122,7 @@ watch(
     form.user_rating = work.user_rating ?? null;
     form.poster = work.poster ?? '';
     form.banner = work.banner ?? '';
+    form.franchise_id = work.franchise?.id ?? null;
     form.genre_ids = work.genres?.map((g) => g.id!).filter(Boolean) ?? [];
     form.alternative_titles_input = work.alternative_titles?.join(', ') ?? '';
   },
@@ -109,15 +132,7 @@ watch(
 const isSubmitting = ref(false);
 const submitError = ref('');
 
-async function handleSubmit(event: FormSubmitEvent<FormState>) {
-  isSubmitting.value = true;
-  submitError.value = '';
-
-  const apiFetch = useApiFetchRaw();
-  const endpoint = isEditMode.value ? `/works/${props.work!.slug}` : '/works';
-  const method = isEditMode.value ? 'PUT' : 'POST';
-
-  // Parse alternative titles from comma-separated string
+function formatPayload(event: FormSubmitEvent<FormState>) {
   const alternativeTitles = event.data.alternative_titles_input
     ? event.data.alternative_titles_input
         .split(',')
@@ -142,6 +157,7 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
       formData.append('original_language', event.data.original_language);
     if (event.data.poster) formData.append('poster', event.data.poster);
     if (event.data.banner) formData.append('banner', event.data.banner);
+    formData.append('franchise_id', event.data.franchise_id?.toString() ?? '');
     event.data.genre_ids?.forEach((id) => formData.append('genre_ids[]', String(id)));
     alternativeTitles.forEach((title) => formData.append('alternative_titles[]', title));
     if (event.data.custom_genres) formData.append('custom_genres', event.data.custom_genres);
@@ -161,11 +177,24 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
       original_language: event.data.original_language || undefined,
       poster: event.data.poster || undefined,
       banner: event.data.banner || undefined,
+      franchise_id: event.data.franchise_id,
       genre_ids: event.data.genre_ids,
       custom_genres: event.data.custom_genres || undefined,
       alternative_titles: alternativeTitles
     };
   }
+  return body;
+}
+
+async function handleSubmit(event: FormSubmitEvent<FormState>) {
+  isSubmitting.value = true;
+  submitError.value = '';
+
+  const apiFetch = useApiFetchRaw();
+  const endpoint = isEditMode.value ? `/works/${props.work!.slug}` : '/works';
+  const method = isEditMode.value ? 'PUT' : 'POST';
+
+  const body = formatPayload(event);
 
   try {
     let work = await apiFetch<Work>(endpoint, { method, body });
@@ -190,9 +219,16 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
   }
 }
 
-// File uploads
-const posterFile = ref<File | null>(null);
-const bannerFile = ref<File | null>(null);
+async function onDeleteWork() {
+  if (!props.work) return;
+
+  try {
+    await useApiFetch(`/works/${props.work.slug}`, { method: 'DELETE' });
+    await navigateTo(ROUTES.adminWorks);
+  } catch {
+    toast.add({ title: "Impossible de supprimer l'œuvre.", color: 'error' });
+  }
+}
 </script>
 
 <template>
@@ -233,6 +269,16 @@ const bannerFile = ref<File | null>(null);
           :items="languageOptions"
           value-key="value"
           placeholder="Sélectionnez une langue"
+          class="w-full"
+        />
+      </UFormField>
+
+      <UFormField label="Franchise" name="franchise_id">
+        <USelectMenu
+          v-model="selectedFranchiseId"
+          :items="franchiseOptions"
+          value-key="value"
+          placeholder="Aucune franchise"
           class="w-full"
         />
       </UFormField>
@@ -341,12 +387,25 @@ const bannerFile = ref<File | null>(null);
       </div>
     </div>
 
-    <div class="flex items-center justify-end gap-6 pt-4">
-      <UButton :to="ROUTES.adminWorks" variant="ghost">Annuler</UButton>
+    <div class="flex items-center justify-between gap-2">
+      <ConfirmModal
+        v-if="work"
+        v-model:open="deleteModalOpen"
+        title="Supprimer cette œuvre ?"
+        :description="`Êtes-vous sûr de vouloir supprimer ${work?.title} ? Cette action est irréversible.`"
+        confirm-label="Supprimer"
+        @confirm="onDeleteWork"
+      >
+        <UButton color="error" variant="ghost" size="sm">Supprimer</UButton>
+      </ConfirmModal>
 
-      <UButton type="submit" :loading="isSubmitting">
-        {{ isEditMode ? 'Mettre à jour' : 'Créer' }}
-      </UButton>
+      <div class="flex items-center justify-end gap-6">
+        <UButton :to="ROUTES.adminWorks" variant="ghost">Annuler</UButton>
+
+        <UButton type="submit" :loading="isSubmitting">
+          {{ isEditMode ? 'Mettre à jour' : 'Créer' }}
+        </UButton>
+      </div>
     </div>
   </UForm>
 </template>

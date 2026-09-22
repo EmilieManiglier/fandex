@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { type Work, type Genre, workTypes } from '~/types/work';
+import { type Work, type Genre } from '~/types/work';
+import type { Franchise, PaginatedFranchises } from '~/types/franchise';
 import WorkForm from './-components/WorkForm.vue';
 import { ROUTES } from '~/constants/routeNames.js';
 import type { BreadcrumbItem } from '@nuxt/ui';
@@ -14,10 +15,12 @@ useSeoMeta({
   robots: 'noindex, nofollow'
 });
 
-const [{ data: workData, error: workError }, { data: genresData }] = await Promise.all([
-  useApiFetch<Work>(`/works/${slug.value}`),
-  useApiFetch<GenreWithId[]>('/genres', { query: { view: 'admin' } })
-]);
+const [{ data: workData, error: workError }, { data: genresData }, { data: franchisesData }] =
+  await Promise.all([
+    useApiFetch<Work>(`/works/${slug.value}`),
+    useApiFetch<GenreWithId[]>('/genres', { query: { view: 'admin' } }),
+    useApiFetch<PaginatedFranchises>('/franchises', { query: { limit: 1000 } })
+  ]);
 
 if (workError.value || !workData.value) {
   throw createError({ statusCode: 404, message: 'Œuvre non trouvée' });
@@ -25,6 +28,7 @@ if (workError.value || !workData.value) {
 
 const work = computed(() => workData.value);
 const genres = computed(() => genresData.value ?? []);
+const franchises = computed<Franchise[]>(() => franchisesData.value?.franchises ?? []);
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
   { label: 'Accueil', to: ROUTES.home },
   { label: 'Admin', to: ROUTES.adminDashboard },
@@ -42,17 +46,16 @@ async function handleSuccess(updatedWork: Work) {
 
 <template>
   <section class="app-container pt-32 lg:mx-auto lg:max-w-7xl">
-    <div class="mb-8">
-      <div class="mb-12 flex flex-wrap items-center justify-between gap-6">
-        <UBreadcrumb :items="breadcrumbs" separator-icon="stash:chevron-right-duotone" />
+    <div class="mb-12 flex flex-wrap items-center justify-between gap-6">
+      <UBreadcrumb :items="breadcrumbs" separator-icon="stash:chevron-right-duotone" />
 
-        <UButton v-if="work && work.slug" size="sm" :to="`${ROUTES.catalogue}/${work.slug}`">
-          Voir la page de l'œuvre
-        </UButton>
-      </div>
-      <h1 class="text-3xl font-bold">Modifier : {{ work?.title }}</h1>
+      <UButton v-if="work && work.slug" size="sm" :to="`${ROUTES.catalogue}/${work.slug}`">
+        Voir la page de l'œuvre
+      </UButton>
     </div>
 
-    <WorkForm :work="work" :genres="genres" @success="handleSuccess" />
+    <h1 class="mb-8 text-3xl font-bold">Modifier : {{ work?.title }}</h1>
+
+    <WorkForm :work="work" :genres="genres" :franchises="franchises" @success="handleSuccess" />
   </section>
 </template>
