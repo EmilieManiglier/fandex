@@ -210,7 +210,7 @@ async function onDeleteFranchise() {
         <UButton color="error" variant="ghost" size="sm">Supprimer</UButton>
       </ConfirmModal>
 
-      <div class="flex items-center justify-end gap-6">
+      <div class="flex grow items-center justify-end gap-6">
         <UButton :to="ROUTES.adminFranchises" variant="ghost">Annuler</UButton>
         <UButton type="submit" :loading="isSubmitting">
           {{ isEditMode ? 'Mettre à jour' : 'Créer' }}

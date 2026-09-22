@@ -295,6 +295,18 @@ async function onDeleteWork() {
         />
       </UFormField>
 
+      <UFormField label="Note globale" name="global_rating">
+        <UInput
+          :value="(work && work.global_rating) || 0"
+          readonly
+          type="number"
+          step="0.1"
+          min="0"
+          max="10"
+          class="w-full"
+        />
+      </UFormField>
+
       <UFormField label="Synopsis" name="synopsis" class="md:col-span-2">
         <FormTextEditor v-model="form.synopsis" />
       </UFormField>
@@ -399,7 +411,7 @@ async function onDeleteWork() {
         <UButton color="error" variant="ghost" size="sm">Supprimer</UButton>
       </ConfirmModal>
 
-      <div class="flex items-center justify-end gap-6">
+      <div class="flex grow items-center justify-end gap-6">
         <UButton :to="ROUTES.adminWorks" variant="ghost">Annuler</UButton>
 
         <UButton type="submit" :loading="isSubmitting">
