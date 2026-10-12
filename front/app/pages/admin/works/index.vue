@@ -81,13 +81,15 @@ const totalItems = computed(() => data.value?.meta.count ?? 0);
 const statusLabels: Record<string, string> = {
   ongoing: 'En cours',
   finished: 'Terminé',
-  cancelled: 'Annulé'
+  cancelled: 'Annulé',
+  upcoming: 'À venir'
 };
 
 const statusColors: Record<string, string> = {
   ongoing: 'bg-blue-500/20 text-blue-400',
   finished: 'bg-green-500/20 text-green-400',
-  cancelled: 'bg-red-500/20 text-red-400'
+  cancelled: 'bg-red-500/20 text-red-400',
+  upcoming: 'bg-yellow-500/20 text-yellow-400'
 };
 
 const columns: TableColumn<Work>[] = [
@@ -139,7 +141,7 @@ const columns: TableColumn<Work>[] = [
     accessorKey: 'release_date',
     header: ({ column }) => getSortableHeader(column, 'Date de sortie'),
     cell: ({ row }) => {
-      const date = row.original.release_date;
+      const date = row.original.release_date || row.original.release_year;
       return date ? new Date(date).toLocaleDateString('fr-FR') : '-';
     }
   },

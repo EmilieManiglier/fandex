@@ -10,6 +10,8 @@ module ExternalApis
       # @return [Hash] Attributes ready for Work.create/update
       # Note: tmdb_collection is only present in detailed responses, not discover
       def self.movie_to_work(tmdb_movie)
+        release_date = parse_date(tmdb_movie['release_date'])
+
         {
           title: preferred_title(tmdb_movie, :movie),
           alternative_titles: extract_alternative_titles(tmdb_movie, :movie),
@@ -17,9 +19,9 @@ module ExternalApis
           poster: Client.image_url(tmdb_movie['poster_path']),
           banner: Client.image_url(tmdb_movie['backdrop_path'], size: 'original'),
           work_type: 'movie',
-          status: movie_status(tmdb_movie),
+          status: release_date && release_date > Date.current ? 'upcoming' : movie_status(tmdb_movie),
           source: 'tmdb',
-          release_date: parse_date(tmdb_movie['release_date']),
+          release_date: release_date,
           tmdb_id: tmdb_movie['id'],
           tmdb_genre_ids: extract_genre_ids(tmdb_movie),
           tmdb_collection: tmdb_movie['belongs_to_collection'],
@@ -34,6 +36,8 @@ module ExternalApis
       # @param work_type [String] 'serie' or 'anime' (based on genre or manual override)
       # @return [Hash] Attributes ready for Work.create/update
       def self.tv_to_work(tmdb_tv, work_type: 'serie')
+        release_date = parse_date(tmdb_tv['first_air_date'])
+
         {
           title: preferred_title(tmdb_tv, :tv),
           alternative_titles: extract_alternative_titles(tmdb_tv, :tv),
@@ -41,9 +45,9 @@ module ExternalApis
           poster: Client.image_url(tmdb_tv['poster_path']),
           banner: Client.image_url(tmdb_tv['backdrop_path'], size: 'original'),
           work_type: determine_work_type(tmdb_tv, work_type),
-          status: tv_status(tmdb_tv),
+          status: release_date && release_date > Date.current ? 'upcoming' : tv_status(tmdb_tv),
           source: 'tmdb',
-          release_date: parse_date(tmdb_tv['first_air_date']),
+          release_date: release_date,
           tmdb_id: tmdb_tv['id'],
           tmdb_genre_ids: extract_genre_ids(tmdb_tv),
           tmdb_rating: tmdb_tv['vote_average']&.positive? ? tmdb_tv['vote_average'].round(1) : nil,

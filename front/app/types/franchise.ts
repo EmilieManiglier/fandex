@@ -7,8 +7,9 @@ export type FranchiseWork = {
   original_language: string | null;
   poster: string | null;
   release_date: string | null;
+  release_year: number | null;
   slug: string;
-  status: 'finished' | 'ongoing' | 'cancelled';
+  status: 'finished' | 'ongoing' | 'cancelled' | 'upcoming';
   synopsis: string | null;
   title: string;
   work_type: WorkType;

@@ -12,6 +12,7 @@ class WorkSerializer < ApplicationSerializer
           :original_language,
           :parent_work_id,
           :release_date,
+          :release_year,
           :season_number,
           :slug,
           :title,

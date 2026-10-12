@@ -29,6 +29,7 @@ const workStatus = computed(() => {
   if (props.work.status === 'finished') return 'Terminé';
   if (props.work.status === 'ongoing') return 'En cours';
   if (props.work.status === 'cancelled') return 'Annulé';
+  if (props.work.status === 'upcoming') return 'À venir';
 
   return '';
 });
@@ -132,37 +133,54 @@ async function handleFavoriteClick() {
           <Rating :work="work" @rating-changed="emit('rating-changed')" />
         </div>
 
-        <div
-          v-if="work.episode_count"
-          class="md:border-border flex flex-col gap-1 whitespace-nowrap"
-        >
-          <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
-            Nombre d'épisodes
-          </span>
-          <span class="text-sm">{{ work.episode_count ?? 'N/A' }}</span>
-        </div>
-
         <div class="flex flex-col gap-6 md:flex-row">
-          <div class="flex flex-col gap-1 whitespace-nowrap md:min-w-25">
+          <div v-if="work.episode_count" class="flex flex-col gap-1 whitespace-nowrap">
+            <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
+              Nombre d'épisodes
+            </span>
+            <span class="text-sm">{{ work.episode_count ?? 'N/A' }}</span>
+          </div>
+
+          <div v-if="work.chapter_count" class="flex flex-col gap-1 whitespace-nowrap">
+            <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
+              Nombre de chapitres
+            </span>
+            <span class="text-sm">{{ work.chapter_count ?? 'N/A' }}</span>
+          </div>
+
+          <div
+            v-if="work.release_date || work.release_year"
+            class="flex flex-col gap-1 whitespace-nowrap"
+            :class="{
+              'md:border-border md:border-l md:pl-4': work.episode_count || work.chapter_count
+            }"
+          >
             <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Sortie</span>
             <NuxtTime
               v-if="work.release_date"
               :datetime="work.release_date"
               locale="fr-FR"
               year="numeric"
-              month="numeric"
+              month="short"
               day="numeric"
               class="block text-sm"
             />
+            <span v-else class="text-sm">{{ work.release_year ?? 'N/A' }}</span>
           </div>
 
           <div
-            class="md:border-border flex flex-col gap-1 whitespace-nowrap md:min-w-25 md:border-l md:pl-4"
+            class="flex flex-col gap-1 whitespace-nowrap"
+            :class="{
+              'md:border-border md:border-l md:pl-4':
+                work.episode_count || work.chapter_count || work.release_date || work.release_year
+            }"
           >
             <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
-              Pays d'origine
+              Langue d'origine
             </span>
-            <span class="text-sm">{{ getCountryName(work.original_language ?? '') }}</span>
+            <span class="text-sm capitalize">
+              {{ getLanguageName(work.original_language ?? '') }}
+            </span>
           </div>
 
           <div
@@ -258,7 +276,7 @@ async function handleFavoriteClick() {
     background: linear-gradient(
       to bottom,
       rgba(13 15 20 / 33%) 0%,
-      rgba(13 15 20 / 70%) 58%,
+      rgba(13 15 20 / 70%) 20%,
       rgb(13, 15, 20) 100%
     );
   }

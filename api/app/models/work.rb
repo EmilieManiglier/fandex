@@ -28,13 +28,15 @@ class Work < ApplicationRecord
     movie: 'movie',
     serie: 'serie',
     anime: 'anime',
-    manga: 'manga'
+    manga: 'manga',
+    manhwa: 'manhwa'
   }
 
   enum :status, {
     ongoing: 'ongoing',
     finished: 'finished',
-    cancelled: 'cancelled'
+    cancelled: 'cancelled',
+    upcoming: 'upcoming'
   }
 
   enum :source, {

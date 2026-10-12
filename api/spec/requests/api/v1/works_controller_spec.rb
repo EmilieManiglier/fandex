@@ -25,7 +25,8 @@ RSpec.describe Api::V1::WorksController do
           'movie' => 2,
           'serie' => 1,
           'anime' => 1,
-          'manga' => 0
+          'manga' => 0,
+          'manhwa' => 0
         }
       )
     end
@@ -42,6 +43,21 @@ RSpec.describe Api::V1::WorksController do
 
     it 'returns works ordered by release date' do
       expect(json_response['works'].first['release_date']).to be >= json_response['works'].last['release_date']
+    end
+
+    it 'orders dated works before undated works regardless of source' do
+      newest_tmdb = create(:work, source: :tmdb, release_date: '2026-01-01')
+      manual = create(:work, source: :manual, release_date: '2025-01-01')
+      oldest_tmdb = create(:work, source: :tmdb, release_date: '2023-01-01')
+      undated_manual = create(:work, source: :manual, release_date: nil)
+      undated_tmdb = create(:work, source: :tmdb, release_date: nil)
+      expected_slugs = [newest_tmdb, manual, oldest_tmdb, undated_manual, undated_tmdb].map(&:slug)
+
+      get '/api/v1/works', params: { limit: 100 }
+
+      slugs = json_response['works'].pluck('slug') & expected_slugs
+      expect(slugs.first(3)).to eq([newest_tmdb.slug, manual.slug, oldest_tmdb.slug])
+      expect(slugs.last(2)).to contain_exactly(undated_manual.slug, undated_tmdb.slug)
     end
 
     it 'does not return season works in the catalogue' do
@@ -195,6 +211,38 @@ RSpec.describe Api::V1::WorksController do
         it 'orders works by global_rating desc' do
           ratings = json_response['works'].pluck('global_rating').compact
           expect(ratings).to eq(ratings.sort.reverse)
+        end
+      end
+
+      describe 'user_rating' do
+        let(:user) { create(:user) }
+        let!(:high_rating_work) { create(:work) }
+        let!(:low_rating_work) { create(:work) }
+        let!(:unrated_work) { create(:work) }
+
+        before do
+          user.work_ratings.create!(work: high_rating_work, score: 9.0)
+          user.work_ratings.create!(work: low_rating_work, score: 3.0)
+          create(:work_rating, work: unrated_work, score: 10.0)
+        end
+
+        context 'when authenticated' do
+          before do
+            sign_in(user)
+            get '/api/v1/works', params: { user_rating: 'desc', limit: 100 }
+          end
+
+          it 'returns only works rated by the current user, ordered by their score' do
+            expect(json_response['works'].pluck('slug')).to eq([high_rating_work.slug, low_rating_work.slug])
+          end
+        end
+
+        context 'when anonymous' do
+          before { get '/api/v1/works', params: { user_rating: 'desc', limit: 100 } }
+
+          it 'does not apply personal ratings' do
+            expect(json_response['works'].pluck('slug')).to include(unrated_work.slug)
+          end
         end
       end
 
@@ -568,7 +616,7 @@ RSpec.describe Api::V1::WorksController do
         let(:params) do
           {
             title: 'New Work', slug: 'new-work', work_type: 'movie', status: 'ongoing',
-            alternative_titles: ['Alternate'], genre_ids: [existing_genre.id]
+            alternative_titles: ['Alternate'], genre_ids: [existing_genre.id], release_year: 2024
           }
         end
         let(:work) { Work.find_by!(slug: 'new-work') }
@@ -586,7 +634,9 @@ RSpec.describe Api::V1::WorksController do
         it 'persists the permitted attributes' do
           request
 
-          expect(work).to have_attributes(source: 'manual', status: 'ongoing', alternative_titles: ['Alternate'])
+          expect(work).to have_attributes(
+            source: 'manual', status: 'ongoing', alternative_titles: ['Alternate'], release_year: 2024
+          )
         end
 
         it 'assigns the genres' do
@@ -599,6 +649,7 @@ RSpec.describe Api::V1::WorksController do
           request
 
           expect(json_response['slug']).to eq(work.slug)
+          expect(json_response['release_year']).to eq(2024)
         end
       end
 

@@ -43,7 +43,8 @@ export default defineAppConfig({
       ],
       variants: {
         color: {
-          purple: 'text-purple border-purple bg-purple-hover'
+          purple: 'text-purple border-purple bg-purple-hover',
+          pink: 'text-pink border-pink bg-pink-hover'
         }
       }
     },

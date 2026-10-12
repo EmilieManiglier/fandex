@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ROUTES } from '~/constants/routeNames';
-import { workTypeLabels, type FranchiseWork, type Work } from '~/types/work';
+import type { FranchiseWork } from '~/types/franchise';
+import { workTypeLabels, type Work } from '~/types/work';
 
 const { work, fixedSize = false } = defineProps<{
   work: Work | FranchiseWork;
@@ -125,11 +126,15 @@ async function handleFavoriteClick() {
             year="numeric"
             class="block text-xs"
           />
+          <span v-else-if="work.release_year" class="text-xs">{{ work.release_year }}</span>
           <UIcon
-            v-if="work.release_date && getCountryName(work.original_language ?? '')"
+            v-if="
+              (work.release_date || work.release_year) &&
+              getLanguageName(work.original_language ?? '')
+            "
             name="ci:dot-01-xs"
           />
-          <span>{{ getCountryName(work.original_language ?? '') }}</span>
+          <span class="capitalize">{{ getLanguageName(work.original_language ?? '') }}</span>
         </p>
       </NuxtLink>
     </article>
