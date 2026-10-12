@@ -49,8 +49,9 @@ export default defineAppConfig({
     },
     breadcrumb: {
       slots: {
-        root: 'bg-surface-light/90 rounded-full border border-border p-3 w-fit',
-        linkLabel: 'text-xs md:text-sm'
+        root: 'bg-surface-light/90 rounded-full border border-border p-3 w-fit max-w-[calc(100vw-2rem)]',
+        linkLabel: 'text-xs md:text-sm',
+        list: 'flex-wrap'
       }
     },
     button: {
@@ -112,7 +113,8 @@ export default defineAppConfig({
       slots: {
         label: 'text-gray-300 font-bold text-sm',
         error: 'text-xs text-error',
-        help: 'text-xs text-gray-300'
+        help: 'text-xs text-gray-300',
+        hint: 'text-xs'
       }
     },
     input: {

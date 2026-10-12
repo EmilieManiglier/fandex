@@ -69,7 +69,8 @@ module Api
       private
 
       def set_work
-        @work = Work.includes(:genres, franchise: { works: :genres }).find_by(slug: params[:id])
+        @work = Work.includes(:genres, :parent_work, seasons: :genres,
+                  franchise: { works: :genres }).find_by(slug: params[:id])
       end
 
       def require_admin
@@ -91,6 +92,10 @@ module Api
           :poster_image,
           :banner_image,
           :franchise_id,
+          :parent_work_id,
+          :season_number,
+          :episode_count,
+          :chapter_count,
           :custom_genres,
           alternative_titles: []
         )
@@ -175,7 +180,13 @@ module Api
           order = { global_rating: :desc }
         end
 
-        works = Work.includes(:genres, :work_genres, :poster_image_attachment, :banner_image_attachment, :rich_text_synopsis)
+        works = Work.where(parent_work_id: nil).includes(
+          :genres,
+          :work_genres,
+          :poster_image_attachment,
+          :banner_image_attachment,
+          :rich_text_synopsis
+        )
         works = works.where.not(global_rating: nil) if work_params[:rating].present?
 
         works

@@ -4,14 +4,19 @@
 class WorkSerializer < ApplicationSerializer
   identifier :slug
 
-  fields :alternative_titles,
-         :global_rating,
-         :original_language,
-         :title,
-         :slug,
-         :status,
-         :release_date,
-         :work_type
+    fields :alternative_titles,
+          :id,
+          :chapter_count,
+          :global_rating,
+          :episode_count,
+          :original_language,
+          :parent_work_id,
+          :release_date,
+          :season_number,
+          :slug,
+          :title,
+          :status,
+          :work_type
 
   field :synopsis do |work|
     work.synopsis&.body&.to_trix_html
@@ -37,7 +42,13 @@ class WorkSerializer < ApplicationSerializer
     end
 
     field :seasons do |work|
-      SeasonSerializer.render_as_json(work.seasons.order(:number))
+      WorkSerializer.render_as_json(work.season_group.seasons.order(:season_number))
+    end
+
+    field :parent_work do |work|
+      next nil unless work.parent_work
+
+      WorkSerializer.render_as_json(work.parent_work)
     end
 
     field :franchise do |work|

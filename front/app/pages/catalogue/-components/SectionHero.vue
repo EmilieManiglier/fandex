@@ -38,10 +38,15 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 
   return [
     { label: 'Accueil', to: ROUTES.home },
-    {
-      label: label ?? 'Catalogue',
-      to: label ? `${ROUTES.catalogue}?work_type=${props.work.work_type}` : ROUTES.catalogue
-    },
+    { label: 'Catalogue', to: ROUTES.catalogue },
+    ...(label
+      ? [
+          {
+            label,
+            to: `${ROUTES.catalogue}?work_type=${props.work.work_type}`
+          }
+        ]
+      : []),
     { label: props.work.title }
   ];
 });
@@ -68,7 +73,7 @@ async function handleFavoriteClick() {
   <section class="hero">
     <UBreadcrumb
       :items="breadcrumbs"
-      class="absolute top-30 left-4 z-20 lg:left-6"
+      class="catalogue-breadcrumb absolute top-30 left-4 z-20 lg:left-6"
       separator-icon="stash:chevron-right-duotone"
     />
 
@@ -127,9 +132,19 @@ async function handleFavoriteClick() {
           <Rating :work="work" @rating-changed="emit('rating-changed')" />
         </div>
 
+        <div
+          v-if="work.episode_count"
+          class="md:border-border flex flex-col gap-1 whitespace-nowrap"
+        >
+          <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
+            Nombre d'épisodes
+          </span>
+          <span class="text-sm">{{ work.episode_count ?? 'N/A' }}</span>
+        </div>
+
         <div class="flex flex-col gap-6 md:flex-row">
           <div class="flex flex-col gap-1 whitespace-nowrap md:min-w-25">
-            <span class="text-xs font-bold tracking-wider text-gray-400 uppercase">Sortie</span>
+            <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Sortie</span>
             <NuxtTime
               v-if="work.release_date"
               :datetime="work.release_date"
@@ -144,7 +159,7 @@ async function handleFavoriteClick() {
           <div
             class="md:border-border flex flex-col gap-1 whitespace-nowrap md:min-w-25 md:border-l md:pl-4"
           >
-            <span class="text-xs font-bold tracking-wider text-gray-400 uppercase">
+            <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
               Pays d'origine
             </span>
             <span class="text-sm">{{ getCountryName(work.original_language ?? '') }}</span>
@@ -154,7 +169,7 @@ async function handleFavoriteClick() {
             v-if="work.genres && work.genres.length"
             class="md:border-border flex flex-col gap-1 whitespace-nowrap md:border-l md:pl-4"
           >
-            <span class="text-xs font-bold text-gray-400 uppercase">Genres</span>
+            <span class="text-xs font-bold text-gray-300 uppercase">Genres</span>
             <div class="flex flex-wrap gap-2">
               <UBadge v-for="genre in work.genres" :key="genre.slug" color="neutral">
                 {{ genre.name }}
@@ -242,9 +257,9 @@ async function handleFavoriteClick() {
     pointer-events: none;
     background: linear-gradient(
       to bottom,
-      rgba(9 11 16 / 13%) 0%,
-      rgba(9 11 16 / 47%) 58%,
-      rgb(9, 11, 16) 100%
+      rgba(13 15 20 / 33%) 0%,
+      rgba(13 15 20 / 70%) 58%,
+      rgb(13, 15, 20) 100%
     );
   }
 

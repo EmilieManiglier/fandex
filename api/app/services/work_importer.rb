@@ -5,7 +5,8 @@
 class WorkImporter < ApplicationService
   MAX_TMDB_PAGES = 500
   TMDB_REQUEST_DELAY = 0.25
-  ALLOWED_ORIGIN_COUNTRIES = 'US|FR|CN|JP|KR'
+  ALLOWED_ORIGIN_COUNTRIES = 'US|FR|JP|KR'
+  EXCLUDED_TV_GENRE_IDS = '10762|10767|10764' # Exclude TV Genres Kids, News, Talk Show
 
   attr_reader :source, :options
 
@@ -41,21 +42,9 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_movies(results)
-    client = ExternalApis::Tmdb::Client.new
-    page_start = [options[:page_start].to_i, 1].max
-    pages = options[:pages] || 1
-    first_response = client.discover_movies(page: page_start, **discovery_options)
-    total_pages = [first_response['total_pages'].to_i, MAX_TMDB_PAGES].min
-    page_end = pages == :all ? total_pages : [page_start + pages.to_i - 1, total_pages].min
-
-    (page_start..page_end).each do |page|
-      Rails.logger.info "[WorkImporter] Fetching TMDB movies page #{page}/#{total_pages}"
-      response = page == page_start ? first_response : client.discover_movies(page: page, **discovery_options)
-      response['results'].each { |movie| import_tmdb_movie(movie, results) }
-      sleep(TMDB_REQUEST_DELAY) if page < page_end
+    import_tmdb_pages(:discover_movies, results) do |movie, _client|
+      import_tmdb_movie(movie, results)
     end
-
-    results[:next_page] = page_end + 1 if page_end < total_pages
   end
 
   def import_tmdb_movie(tmdb_movie, results)
@@ -86,21 +75,43 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_tv(results)
+    import_tmdb_pages(:discover_tv, results) do |show, client|
+      import_tmdb_tv_show(show, results, client)
+    end
+  end
+
+  def import_tmdb_pages(discovery_method, results)
     client = ExternalApis::Tmdb::Client.new
+    options.fetch(:with_origin_country, ALLOWED_ORIGIN_COUNTRIES).split('|').each do |country|
+      import_tmdb_country(client, discovery_method, country, results) { |entry| yield entry, client }
+    end
+  end
+
+  def tmdb_page_range(total_pages)
     page_start = [options[:page_start].to_i, 1].max
     pages = options[:pages] || 1
-    first_response = client.discover_tv(page: page_start, **discovery_options)
-    total_pages = [first_response['total_pages'].to_i, MAX_TMDB_PAGES].min
     page_end = pages == :all ? total_pages : [page_start + pages.to_i - 1, total_pages].min
+    page_start..page_end
+  end
 
-    (page_start..page_end).each do |page|
-      Rails.logger.info "[WorkImporter] Fetching TMDB TV page #{page}/#{total_pages}"
-      response = page == page_start ? first_response : client.discover_tv(page: page, **discovery_options)
-      response['results'].each { |show| import_tmdb_tv_show(show, results, client) }
-      sleep(TMDB_REQUEST_DELAY) if page < page_end
+  def import_tmdb_country(client, discovery_method, country, results, &)
+    filters = discovery_options(discovery_method).merge(with_origin_country: country)
+    page_start = [options[:page_start].to_i, 1].max
+    first_response = client.public_send(discovery_method, page: page_start, **filters)
+    total_pages = [first_response['total_pages'].to_i, MAX_TMDB_PAGES].min
+    page_range = tmdb_page_range(total_pages)
+
+    page_range.each do |page|
+      Rails.logger.info "[WorkImporter] Fetching TMDB #{discovery_method} #{country} page #{page}/#{total_pages}"
+      response = page == page_start ? first_response : client.public_send(discovery_method, page: page, **filters)
+      sleep(TMDB_REQUEST_DELAY)
+      entries = response['results']
+      return nil if entries.empty?
+
+      entries.each(&)
     end
 
-    results[:next_page] = page_end + 1 if page_end < total_pages
+    results[:next_page] = page_range.end + 1 if page_range.end < total_pages
   end
 
   def import_tmdb_tv_show(tmdb_tv, results, client)
@@ -137,13 +148,13 @@ class WorkImporter < ApplicationService
     (tv_details['seasons'] || []).each do |season_data|
       next if season_data['season_number'].zero? && !options[:include_specials]
 
-      season_attrs = ExternalApis::Tmdb::Mapper.tv_season_to_season(season_data)
-      existing_season = work.seasons.find_by(number: season_attrs[:number])
+      season_attrs = ExternalApis::Tmdb::Mapper.tv_season_to_work(season_data, work)
+      existing_season = work.seasons.find_by(season_number: season_attrs[:season_number])
 
       if existing_season
-        existing_season.update!(season_attrs)
+        existing_season.update!(season_attrs.except(:parent_work_id, :source))
       else
-        work.seasons.create!(season_attrs)
+        Work.create!(season_attrs)
       end
     end
   rescue ExternalApis::Tmdb::TmdbError => e
@@ -186,14 +197,15 @@ class WorkImporter < ApplicationService
     title.to_s.downcase.parameterize(separator: ' ')
   end
 
-  def discovery_options
-    options.slice(
-      :sort_by,
+  def discovery_options(discovery_method)
+    filters = options.slice(
       :year,
       :first_air_date_year,
       :with_genres,
       :'primary_release_date.gte',
       :'first_air_date.gte'
-    ).merge(with_origin_country: options.fetch(:with_origin_country, ALLOWED_ORIGIN_COUNTRIES))
+    ).merge(sort_by: 'popularity.desc')
+    filters[:without_genres] = EXCLUDED_TV_GENRE_IDS if discovery_method == :discover_tv
+    filters
   end
 end

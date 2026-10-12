@@ -33,6 +33,7 @@ export const countryMap: Record<string, string> = {
   in: 'Inde',
   it: 'Italie',
   ja: 'Japon',
+  ko: 'Corée du Sud',
   kr: 'Corée du Sud',
   mx: 'Mexique',
   my: 'Malaisie',

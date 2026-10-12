@@ -11,7 +11,7 @@ module ExternalApis
       # Note: tmdb_collection is only present in detailed responses, not discover
       def self.movie_to_work(tmdb_movie)
         {
-          title: tmdb_movie['title'],
+          title: preferred_title(tmdb_movie, :movie),
           alternative_titles: extract_alternative_titles(tmdb_movie, :movie),
           synopsis: tmdb_movie['overview'],
           poster: Client.image_url(tmdb_movie['poster_path']),
@@ -35,7 +35,7 @@ module ExternalApis
       # @return [Hash] Attributes ready for Work.create/update
       def self.tv_to_work(tmdb_tv, work_type: 'serie')
         {
-          title: tmdb_tv['name'],
+          title: preferred_title(tmdb_tv, :tv),
           alternative_titles: extract_alternative_titles(tmdb_tv, :tv),
           synopsis: tmdb_tv['overview'],
           poster: Client.image_url(tmdb_tv['poster_path']),
@@ -52,18 +52,22 @@ module ExternalApis
         }
       end
 
-      # Map TMDB TV season to Season attributes
+      # Map TMDB TV season to a child Work's attributes
       # @param tmdb_season [Hash] Raw TMDB season data
-      # @return [Hash] Attributes ready for Season.create/update
-      def self.tv_season_to_season(tmdb_season)
+      # @return [Hash] Attributes ready for Work.create/update
+      def self.tv_season_to_work(tmdb_season, parent_work)
         {
-          number: tmdb_season['season_number'],
-          title: tmdb_season['name'],
+          parent_work_id: parent_work.id,
+          season_number: tmdb_season['season_number'],
+          title: "#{parent_work.title} - Saison #{tmdb_season['season_number']}",
           synopsis: tmdb_season['overview'],
           poster: Client.image_url(tmdb_season['poster_path']),
           episode_count: tmdb_season['episode_count'],
-          aired_at: parse_date(tmdb_season['air_date']),
-          is_default: tmdb_season['season_number'] == 1
+          release_date: parse_date(tmdb_season['air_date']),
+          work_type: parent_work.work_type,
+          status: parent_work.status,
+          original_language: parent_work.original_language,
+          source: 'tmdb'
         }
       end
 
@@ -71,15 +75,28 @@ module ExternalApis
         private
 
         def extract_alternative_titles(data, type)
-          titles = []
-
-          # Add original title if different from localized title
           original_key = type == :movie ? 'original_title' : 'original_name'
           localized_key = type == :movie ? 'title' : 'name'
+          title = preferred_title(data, type)
 
-          titles << data[original_key] if data[original_key].present? && data[original_key] != data[localized_key]
+          [data[localized_key], data[original_key]].compact_blank.uniq - [title]
+        end
 
-          titles
+        def preferred_title(data, type)
+          original_key = type == :movie ? 'original_title' : 'original_name'
+          localized_key = type == :movie ? 'title' : 'name'
+          localized_title = data[localized_key]
+          original_title = data[original_key]
+
+          return original_title if localized_title.blank?
+          return localized_title if original_title.blank?
+          return original_title if latin_title?(original_title) && !latin_title?(localized_title)
+
+          localized_title
+        end
+
+        def latin_title?(title)
+          title.present? && title.match?(/\p{Latin}/)
         end
 
         # Extract genre IDs from TMDB response
