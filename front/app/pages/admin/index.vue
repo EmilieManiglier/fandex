@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TmdbSyncControl from './-components/TmdbSyncControl.vue';
 import { ROUTES } from '~/constants/routeNames';
 import { workTypeLabelPlurals, workTypes, type WorkStats, type WorkType } from '~/types/work';
 
@@ -69,9 +70,13 @@ function workCount(workType: WorkType): number {
 
 <template>
   <div class="app-container mt-22 min-h-screen">
-    <div class="mb-12">
-      <p class="subtext">Espace d'administration</p>
-      <h1 class="heading-2 mt-3 font-bold text-gray-100">Tableau de bord</h1>
+    <div class="mb-12 flex flex-wrap justify-between gap-6">
+      <div>
+        <p class="subtext">Espace d'administration</p>
+        <h1 class="heading-2 mt-3 font-bold text-gray-100">Tableau de bord</h1>
+      </div>
+
+      <TmdbSyncControl />
     </div>
 
     <section class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
