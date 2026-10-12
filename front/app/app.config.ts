@@ -113,7 +113,8 @@ export default defineAppConfig({
       slots: {
         label: 'text-gray-300 font-bold text-sm',
         error: 'text-xs text-error',
-        help: 'text-xs text-gray-300'
+        help: 'text-xs text-gray-300',
+        hint: 'text-xs'
       }
     },
     input: {

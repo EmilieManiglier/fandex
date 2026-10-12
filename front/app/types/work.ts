@@ -20,6 +20,7 @@ export type Work = {
   poster: string | null;
   release_date: string | null;
   parent_work: Work | null;
+  parent_work_id?: number | null;
   season_number: number | null;
   seasons: Work[];
   slug: string;

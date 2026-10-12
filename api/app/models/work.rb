@@ -94,8 +94,12 @@ class Work < ApplicationRecord
 
   def self.ransackable_attributes(_auth_object = nil)
     ['alternative_titles', 'banner', 'created_at', 'franchise_id', 'global_rating', 'id', 'id_value',
-     'original_language', 'poster', 'release_date', 'slug', 'source', 'status', 'title', 'tmdb_id', 'tmdb_rating',
+     'original_language', 'poster', 'release_date', 'slug', 'source', 'status', 'title', 'tmdb_id',
      'updated_at', 'work_type']
+  end
+
+  def self.ransackable_associations(auth_object = nil)
+    ['franchise']
   end
 
   def recalculate_global_rating!

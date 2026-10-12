@@ -369,17 +369,28 @@ async function onDeleteWork() {
         />
       </UFormField>
 
-      <UFormField label="Œuvre principale" name="parent_work_id" class="md:col-span-2">
+      <UFormField
+        v-if="form.work_type === 'serie' || form.work_type === 'anime'"
+        label="Œuvre principale"
+        name="parent_work_id"
+        class="md:col-span-2"
+        help="À renseigner si l'œuvre est en plusieurs parties. Indique l'œuvre principale à laquelle elle appartient."
+      >
         <USelectMenu
           v-model="selectedParentWorkId"
           :items="parentWorkOptions"
           value-key="value"
-          placeholder="Cette œuvre n'est pas une saison"
           class="w-full"
         />
       </UFormField>
 
-      <UFormField v-if="form.parent_work_id != null" label="Numéro de saison" name="season_number">
+      <UFormField
+        v-if="
+          form.parent_work_id != null && (form.work_type === 'serie' || form.work_type === 'anime')
+        "
+        label="Numéro de saison"
+        name="season_number"
+      >
         <UInput v-model.number="form.season_number" type="number" min="0" class="w-full" />
       </UFormField>
 

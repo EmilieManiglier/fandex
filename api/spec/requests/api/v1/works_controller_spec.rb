@@ -33,7 +33,7 @@ RSpec.describe Api::V1::WorksController do
 
   describe '#GET /api/v1/works' do
     before do
-      create_list(:work, 10)
+      create_list(:work, 10, global_rating: 4.0)
       get '/api/v1/works', params: { page: 1, limit: 5 }
     end
 
@@ -45,8 +45,9 @@ RSpec.describe Api::V1::WorksController do
     end
 
     it 'does not return season works in the catalogue' do
-      parent_work = create(:work, title: 'One Piece')
-      season_work = create(:work, parent_work: parent_work, season_number: 1, title: 'One Piece - Saison 1')
+      parent_work = create(:work, title: 'One Piece', global_rating: 4.0)
+      season_work = create(:work, parent_work: parent_work, season_number: 1, title: 'One Piece - Saison 1',
+                                  global_rating: 4.0)
 
       get '/api/v1/works', params: { page: 1, limit: 100 }
 
@@ -76,10 +77,10 @@ RSpec.describe Api::V1::WorksController do
 
     describe 'filters' do
       describe 'work_type' do
-        let!(:movie) { create(:work, work_type: 'movie') }
-        let!(:serie) { create(:work, work_type: 'serie') }
-        let!(:anime) { create(:work, work_type: 'anime') }
-        let!(:manga) { create(:work, work_type: 'manga') }
+        let!(:movie) { create(:work, work_type: 'movie', global_rating: 4.0) }
+        let!(:serie) { create(:work, work_type: 'serie', global_rating: 4.0) }
+        let!(:anime) { create(:work, work_type: 'anime', global_rating: 4.0) }
+        let!(:manga) { create(:work, work_type: 'manga', global_rating: 4.0) }
 
         before { get '/api/v1/works', params: { work_type: work_type } }
 
@@ -127,10 +128,10 @@ RSpec.describe Api::V1::WorksController do
       end
 
       describe 'with_poster' do
-        let!(:work_with_poster_image) { create(:work, poster: nil) }
-        let!(:work_with_poster_url) { create(:work) }
-        let!(:work_without_poster) { create(:work, poster: nil) }
-        let!(:work_with_empty_poster) { create(:work, poster: '') }
+        let!(:work_with_poster_image) { create(:work, poster: nil, global_rating: 4.0) }
+        let!(:work_with_poster_url) { create(:work, global_rating: 4.0) }
+        let!(:work_without_poster) { create(:work, poster: nil, global_rating: 4.0) }
+        let!(:work_with_empty_poster) { create(:work, poster: '', global_rating: 4.0) }
 
         before do
           work_with_poster_image.poster_image.attach(
@@ -156,8 +157,8 @@ RSpec.describe Api::V1::WorksController do
       end
 
       describe 'with_release_date' do
-        let!(:work_with_date) { create(:work, release_date: '2024-01-01') }
-        let!(:work_without_date) { create(:work, release_date: nil) }
+        let!(:work_with_date) { create(:work, release_date: '2024-01-01', global_rating: 4.0) }
+        let!(:work_without_date) { create(:work, release_date: nil, global_rating: 4.0) }
 
         before { get '/api/v1/works', params: { with_release_date: true } }
 
@@ -198,9 +199,9 @@ RSpec.describe Api::V1::WorksController do
       end
 
       describe 'with_synopsis' do
-        let!(:work_with_synopsis) { create(:work, synopsis: 'A great synopsis') }
-        let!(:work_without_synopsis) { create(:work, synopsis: nil) }
-        let!(:work_with_empty_synopsis) { create(:work, synopsis: '') }
+        let!(:work_with_synopsis) { create(:work, synopsis: 'A great synopsis', global_rating: 4.0) }
+        let!(:work_without_synopsis) { create(:work, synopsis: nil, global_rating: 4.0) }
+        let!(:work_with_empty_synopsis) { create(:work, synopsis: '', global_rating: 4.0) }
 
         before { get '/api/v1/works', params: { with_synopsis: true } }
 
@@ -216,8 +217,8 @@ RSpec.describe Api::V1::WorksController do
       end
 
       describe 'latest' do
-        let!(:recent_work) { create(:work, release_date: '2024-06-01') }
-        let!(:newest_work) { create(:work, release_date: '2025-01-01') }
+        let!(:recent_work) { create(:work, release_date: '2024-06-01', global_rating: 4.0) }
+        let!(:newest_work) { create(:work, release_date: '2025-01-01', global_rating: 4.0) }
 
         before { get '/api/v1/works', params: { latest: true } }
 
@@ -253,16 +254,56 @@ RSpec.describe Api::V1::WorksController do
         end
       end
 
+      describe 'search when franchise works share the same title' do
+        let(:franchise) { create(:franchise, name: 'One Piece') }
+        let!(:manga) do
+          create(:work, title: 'One Piece', work_type: 'manga', franchise: franchise, global_rating: 4.0)
+        end
+        let!(:anime) do
+          create(:work, title: 'One Piece', work_type: 'anime', franchise: franchise, global_rating: nil)
+        end
+        let!(:serie) do
+          create(:work, title: 'One Piece', work_type: 'serie', franchise: franchise, global_rating: nil)
+        end
+
+        it 'returns all matching works regardless of their rating' do
+          get '/api/v1/works', params: { search: 'One Piece', latest: true }
+
+          expect(json_response['works'].pluck('slug')).to contain_exactly(manga.slug, anime.slug, serie.slug)
+        end
+
+        it 'counts all matching works in pagination metadata' do
+          get '/api/v1/works', params: { search: 'One Piece', latest: true }
+
+          expect(json_response['meta']['count']).to eq(3)
+        end
+
+        it 'still excludes unrated works when filtering by top rating' do
+          get '/api/v1/works', params: { search: 'One Piece', with_top_rating: true }
+
+          expect(json_response['works'].pluck('slug')).to contain_exactly(manga.slug)
+        end
+
+        it 'still excludes unrated works when sorting by rating' do
+          get '/api/v1/works', params: { search: 'One Piece', rating: 'desc' }
+
+          expect(json_response['works'].pluck('slug')).to contain_exactly(manga.slug)
+        end
+      end
+
       describe 'search' do
-        let!(:work_by_title) { create(:work, title: 'The Dark Knight') }
-        let!(:work_by_slug) { create(:work, title: 'Random Movie', slug: 'batman-begins') }
+        let!(:work_by_title) { create(:work, title: 'The Dark Knight', global_rating: 4.0) }
+        let!(:work_by_slug) { create(:work, title: 'Random Movie', slug: 'batman-begins', global_rating: 4.0) }
         let!(:work_by_alt_title) {
-          create(:work, title: 'Third Movie', alternative_titles: ['Batman Returns', 'Le Retour de Batman'])
+          create(:work, title: 'Third Movie', alternative_titles: ['Batman Returns', 'Le Retour de Batman'],
+                        global_rating: 4.0)
         }
-        let!(:unrelated_work) { create(:work, title: 'Spider-Man', slug: 'spider-man', synopsis: 'A spider hero') }
+        let!(:unrelated_work) do
+          create(:work, title: 'Spider-Man', slug: 'spider-man', synopsis: 'A spider hero', global_rating: 4.0)
+        end
 
         before do
-          create(:work, title: 'Another Movie', synopsis: 'A story about Batman saving Gotham')
+          create(:work, title: 'Another Movie', synopsis: 'A story about Batman saving Gotham', global_rating: 4.0)
         end
 
         context 'when searching by title' do
@@ -316,8 +357,8 @@ RSpec.describe Api::V1::WorksController do
 
         context 'when combined with work_type filter' do
           before do
-            create(:work, title: 'Batman Movie', slug: 'batman-movie-filter', work_type: 'movie')
-            create(:work, title: 'Batman Serie', slug: 'batman-serie-filter', work_type: 'serie')
+            create(:work, title: 'Batman Movie', slug: 'batman-movie-filter', work_type: 'movie', global_rating: 4.0)
+            create(:work, title: 'Batman Serie', slug: 'batman-serie-filter', work_type: 'serie', global_rating: 4.0)
             get '/api/v1/works', params: { search: 'Batman', work_type: 'movie' }
           end
 
@@ -334,8 +375,8 @@ RSpec.describe Api::V1::WorksController do
       end
 
       describe 'status' do
-        let!(:ongoing_work) { create(:work, status: 'ongoing') }
-        let!(:finished_work) { create(:work, status: 'finished') }
+        let!(:ongoing_work) { create(:work, status: 'ongoing', global_rating: 4.0) }
+        let!(:finished_work) { create(:work, status: 'finished', global_rating: 4.0) }
 
         before { get '/api/v1/works', params: { status: 'ongoing' } }
 
@@ -351,8 +392,8 @@ RSpec.describe Api::V1::WorksController do
       describe 'genres' do
         let!(:drama) { Genre.create!(name: 'Drama', slug: 'drama') }
         let!(:comedy) { Genre.create!(name: 'Comedy', slug: 'comedy') }
-        let!(:drama_work) { create(:work, genres: [drama]) }
-        let!(:comedy_work) { create(:work, genres: [comedy]) }
+        let!(:drama_work) { create(:work, genres: [drama], global_rating: 4.0) }
+        let!(:comedy_work) { create(:work, genres: [comedy], global_rating: 4.0) }
 
         before { get '/api/v1/works', params: { genres: drama.slug } }
 
@@ -372,8 +413,8 @@ RSpec.describe Api::V1::WorksController do
       end
 
       describe 'countries' do
-        let!(:french_work) { create(:work, original_language: 'FR') }
-        let!(:japanese_work) { create(:work, original_language: 'JP') }
+        let!(:french_work) { create(:work, original_language: 'FR', global_rating: 4.0) }
+        let!(:japanese_work) { create(:work, original_language: 'JP', global_rating: 4.0) }
 
         before { get '/api/v1/works', params: { countries: 'FR' } }
 
@@ -671,7 +712,7 @@ RSpec.describe Api::V1::WorksController do
       context 'when destruction fails' do
         before do
           allow(Work).to receive(:includes)
-            .with(:genres, franchise: { works: :genres })
+            .with(:genres, :parent_work, seasons: :genres, franchise: { works: :genres })
             .and_return(Work)
           allow(Work).to receive(:find_by).with(slug: work.slug).and_return(work)
           allow(work).to receive(:destroy) do

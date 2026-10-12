@@ -28,8 +28,8 @@ ActiveAdmin.register Work do
   filter :slug
   filter :work_type
   filter :status
+  filter :franchise
   filter :release_date
-  filter :tmdb_rating
   filter :global_rating
 
   index do

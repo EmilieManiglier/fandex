@@ -1,0 +1,112 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe WorkImporter do
+  [
+    [:movies, :discover_movies, :import_tmdb_movie],
+    [:tv, :discover_tv, :import_tmdb_tv_show]
+  ].each do |media_type, discovery_method, import_method|
+    describe "#{media_type} popularity selection" do
+      subject(:results) { importer.call }
+
+      let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+      let(:importer) { described_class.new(source: :tmdb, media_type: media_type, **options) }
+      let(:options) { { pages: :all, sort_by: 'release_date.asc', with_genres: '16' } }
+      let(:popular_entry) { { 'id' => 1, 'popularity' => 75 } }
+      let(:response) { { 'total_pages' => 500, 'results' => [popular_entry, { 'id' => 2, 'popularity' => 74.9 }] } }
+
+      before do
+        allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+        allow(client).to receive(discovery_method).and_return(response)
+        allow(importer).to receive(:sleep)
+        allow(importer).to receive(import_method)
+      end
+
+      it 'requests popular works separately for each origin country' do
+        results
+        expect_country_requests(media_type, discovery_method)
+      end
+
+      it 'imports the configured maximum number of pages for each country' do
+        results
+        expect(client).to have_received(discovery_method).exactly(4 * described_class::MAX_TMDB_PAGES).times
+      end
+
+      it 'does not schedule a continuation beyond the page limit' do
+        expect(results[:next_page]).to be_nil
+      end
+
+      it 'imports popular works from every requested page' do
+        results
+        expect(importer).to have_received(import_method).with(popular_entry, any_args)
+                                                        .exactly(4 * described_class::MAX_TMDB_PAGES).times
+      end
+
+      it 'imports works without imposing an absolute popularity threshold' do
+        results
+        expect(importer).to have_received(import_method).with(response['results'].last, any_args)
+                                                        .exactly(4 * described_class::MAX_TMDB_PAGES).times
+      end
+
+      context 'when one country still has pages after the batch' do
+        let(:options) { { pages: 1, with_origin_country: 'US|FR' } }
+
+        before do
+          allow(client).to receive(discovery_method).with(
+            page: 1, sort_by: 'popularity.desc', with_origin_country: 'FR'
+          ).and_return(response.merge('total_pages' => 1))
+        end
+
+        it 'keeps the next page even if another country has finished' do
+          expect(results[:next_page]).to eq(2)
+        end
+      end
+
+      context 'when resuming an import' do
+        let(:options) { { pages: :all, page_start: 2, with_origin_country: 'JP' } }
+
+        before do
+          allow(client).to receive(discovery_method).with(
+            page: 2, sort_by: 'popularity.desc', with_origin_country: 'JP',
+            **(media_type == :tv ? { without_genres: described_class::EXCLUDED_TV_GENRE_IDS } : {})
+          ).and_return(response.merge('results' => [popular_entry]))
+        end
+
+        it 'continues from the requested page' do
+          results
+          expect(client).to have_received(discovery_method).with(
+            page: 3, sort_by: 'popularity.desc', with_origin_country: 'JP',
+            **(media_type == :tv ? { without_genres: described_class::EXCLUDED_TV_GENRE_IDS } : {})
+          ).once
+        end
+
+        it 'continues to the page limit regardless of popularity scores' do
+          results
+          expect(client).to have_received(discovery_method).exactly(described_class::MAX_TMDB_PAGES - 1).times
+        end
+      end
+
+      context 'when TMDB returns an empty page' do
+        let(:response) { { 'total_pages' => 500, 'results' => [] } }
+
+        it 'stops requesting pages for each country' do
+          results
+          expect(client).to have_received(discovery_method).exactly(4).times
+        end
+
+        it 'does not schedule a continuation' do
+          expect(results[:next_page]).to be_nil
+        end
+      end
+
+      def expect_country_requests(media_type, discovery_method)
+        described_class::ALLOWED_ORIGIN_COUNTRIES.split('|').each do |country|
+          filters = { page: 1, sort_by: 'popularity.desc', with_genres: '16', with_origin_country: country }
+          filters[:without_genres] = described_class::EXCLUDED_TV_GENRE_IDS if media_type == :tv
+          expect(client).to have_received(discovery_method).with(**filters).once
+        end
+      end
+    end
+  end
+end
