@@ -102,7 +102,6 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
             v-model="loginForm.password"
             label="Mot de passe"
             name="password"
-            required
             auto-complete="current-password"
           />
 

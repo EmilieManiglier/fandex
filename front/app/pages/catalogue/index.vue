@@ -155,6 +155,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
           v-for="(label, workType) in workTypeOptions"
           :key="workType"
           :color="selectedType === workType ? 'primary' : 'neutral'"
+          size="sm"
           @click="selectedType = workType"
         >
           {{ label }}

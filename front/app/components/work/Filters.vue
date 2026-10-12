@@ -98,7 +98,8 @@ const showClearBtn = computed(() => {
     selectedGenres.value.length > 0 ||
     selectedLanguages.value.length > 0 ||
     selectedStatus.value !== '' ||
-    selectedRatingOrder.value !== ''
+    selectedRatingOrder.value !== '' ||
+    !!activeFilters.value.user_rating
   );
 });
 
@@ -232,5 +233,17 @@ watch(currentUser, (user) => {
         </UTooltip>
       </UFormField>
     </div>
+
+    <UButton
+      v-if="showClearBtn"
+      type="button"
+      color="neutral"
+      variant="ghost"
+      icon="i-lucide-rotate-ccw"
+      class="justify-self-end md:col-span-2"
+      @click="resetFilters"
+    >
+      Réinitialiser les filtres
+    </UButton>
   </div>
 </template>
