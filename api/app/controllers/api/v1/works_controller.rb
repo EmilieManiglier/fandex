@@ -85,6 +85,7 @@ module Api
           :status,
           :synopsis,
           :release_date,
+          :release_year,
           :original_language,
           :tmdb_rating,
           :poster,
@@ -141,6 +142,7 @@ module Api
           :format,
           :status,
           :rating,
+          :user_rating,
           :sort_by,
           :sort_order,
           genres: [],
@@ -173,6 +175,9 @@ module Api
         order = default_order
         if work_params[:sort_by].present?
           order = build_sort_order
+        elsif work_params[:user_rating].present? && current_user
+          direction = work_params[:user_rating] == 'asc' ? :asc : :desc
+          order = { work_ratings: { score: direction } }
         elsif work_params[:rating].present?
           direction = work_params[:rating] == 'asc' ? :asc : :desc
           order = { global_rating: direction }
@@ -187,6 +192,10 @@ module Api
           :banner_image_attachment,
           :rich_text_synopsis
         )
+        if work_params[:user_rating].present? && current_user
+          works = works.select('works.*, work_ratings.score')
+          works = works.joins(:work_ratings).where(work_ratings: { user_id: current_user.id })
+        end
         works = works.where.not(global_rating: nil) if work_params[:rating].present?
 
         works
@@ -196,7 +205,7 @@ module Api
       end
 
       def default_order
-        { release_date: :desc }
+        Work.arel_table[:release_date].desc.nulls_last
       end
 
       def build_sort_order

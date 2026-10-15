@@ -110,11 +110,12 @@ useSeoMeta({
       cet univers
     </span>
 
-    <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5">
+    <div class="mt-6 flex flex-wrap gap-6">
       <WorkCard
         v-for="franchiseWork in work.franchise.works"
         :key="franchiseWork.slug"
         :work="franchiseWork"
+        fixed-size
       />
     </div>
   </section>

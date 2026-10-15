@@ -18,13 +18,14 @@ export type Work = {
   global_rating: number | null;
   original_language: string | null;
   poster: string | null;
+  release_year: number | null;
   release_date: string | null;
   parent_work: Work | null;
   parent_work_id?: number | null;
   season_number: number | null;
   seasons: Work[];
   slug: string;
-  status: 'finished' | 'ongoing' | 'cancelled';
+  status: 'finished' | 'ongoing' | 'cancelled' | 'upcoming';
   synopsis: string | null;
   title: string;
   work_type: WorkType;
@@ -55,25 +56,28 @@ export type WorkStats = {
   by_type: Record<WorkType, number>;
 };
 
-export type WorkType = 'movie' | 'serie' | 'anime' | 'manga';
+export type WorkType = 'movie' | 'serie' | 'anime' | 'manga' | 'manhwa';
 
 export const workTypes = {
   MOVIE: 'movie',
   SERIE: 'serie',
   ANIME: 'anime',
-  MANGA: 'manga'
+  MANGA: 'manga',
+  MANHWA: 'manhwa'
 } as const satisfies Record<string, WorkType>;
 
 export const workTypeLabels: Record<WorkType, string> = {
   movie: 'Film',
   serie: 'Série',
   anime: 'Animé',
-  manga: 'Manga'
+  manga: 'Manga',
+  manhwa: 'Manhwa'
 } as const;
 
 export const workTypeLabelPlurals: Record<WorkType, string> = {
   movie: 'Films',
   serie: 'Séries',
   anime: 'Animés',
-  manga: 'Mangas'
+  manga: 'Mangas',
+  manhwa: 'Manhwas'
 } as const;

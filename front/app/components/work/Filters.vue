@@ -4,6 +4,8 @@ import type { Genre } from '~/types/work';
 const config = useRuntimeConfig();
 const route = useRoute();
 const router = useRouter();
+const authStore = useAuthStore();
+const { currentUser } = storeToRefs(authStore);
 
 const { data: genres, status } = await useLazyFetch(`${config.public.apiBaseUrl}/api/v1/genres`, {
   key: 'work-genres',
@@ -15,17 +17,13 @@ const { data: genres, status } = await useLazyFetch(`${config.public.apiBaseUrl}
   }
 });
 
-const countriesOptions = computed(() => {
-  return Object.entries(countryMap).map(([code, name]) => ({
-    label: name,
-    value: code
-  }));
-});
+const languagesOptions = ref(getLanguageOptions());
 
 const statusOptions = [
   { label: 'En cours', value: 'ongoing' },
   { label: 'Terminé', value: 'finished' },
-  { label: 'Annulé', value: 'cancelled' }
+  { label: 'Annulé', value: 'cancelled' },
+  { label: 'À venir', value: 'upcoming' }
 ];
 const ratingOrderOptions = [
   { label: 'Meilleure note', value: 'desc' },
@@ -34,16 +32,17 @@ const ratingOrderOptions = [
 
 // Initialize simple filters from URL
 const selectedGenres = ref<{ label: string; value: string }[]>([]);
-const selectedCountries = ref<{ label: string; value: string }[]>([]);
+const selectedLanguages = ref<{ label: string; value: string }[]>([]);
 const selectedStatus = ref((route.query.status as string) || '');
 const selectedRatingOrder = ref((route.query.rating as string) || '');
+const selectedPersonalRatingOrder = ref((route.query.user_rating as string) || '');
 
-// Initialize countries from URL (countriesOptions is synchronous)
+// Initialize countries from URL (languagesOptions is synchronous)
 onMounted(() => {
   const queryCountries = route.query.countries;
   if (queryCountries) {
     const arr = Array.isArray(queryCountries) ? queryCountries : [queryCountries];
-    selectedCountries.value = countriesOptions.value.filter((c) => arr.includes(c.value));
+    selectedLanguages.value = languagesOptions.value.filter((c) => arr.includes(c.value));
   }
 });
 
@@ -64,9 +63,10 @@ watch(
 // Sync all filters to URL query params
 const activeFilters = computed(() => ({
   genres: selectedGenres.value.map((g) => g.value),
-  countries: selectedCountries.value.map((c) => c.value),
+  countries: selectedLanguages.value.map((c) => c.value),
   status: selectedStatus.value || undefined,
-  rating: selectedRatingOrder.value || undefined
+  rating: selectedRatingOrder.value || undefined,
+  user_rating: currentUser.value ? selectedPersonalRatingOrder.value || undefined : undefined
 }));
 
 watch(activeFilters, (filters) => {
@@ -84,6 +84,9 @@ watch(activeFilters, (filters) => {
   if (filters.rating) query.rating = filters.rating;
   else delete query.rating;
 
+  if (filters.user_rating) query.user_rating = filters.user_rating;
+  else delete query.user_rating;
+
   // Reset to page 1 when filters change
   delete query.page;
 
@@ -93,22 +96,28 @@ watch(activeFilters, (filters) => {
 const showClearBtn = computed(() => {
   return (
     selectedGenres.value.length > 0 ||
-    selectedCountries.value.length > 0 ||
+    selectedLanguages.value.length > 0 ||
     selectedStatus.value !== '' ||
-    selectedRatingOrder.value !== ''
+    selectedRatingOrder.value !== '' ||
+    !!activeFilters.value.user_rating
   );
 });
 
 const resetFilters = () => {
   selectedGenres.value = [];
-  selectedCountries.value = [];
+  selectedLanguages.value = [];
   selectedStatus.value = '';
   selectedRatingOrder.value = '';
+  selectedPersonalRatingOrder.value = '';
 };
+
+watch(currentUser, (user) => {
+  if (!user) selectedPersonalRatingOrder.value = '';
+});
 </script>
 
 <template>
-  <div class="grid grid-cols-2 items-center gap-4">
+  <div class="grid grid-cols-1 items-center gap-4 md:grid-cols-2">
     <UFormField label="Genres" class="w-full">
       <USelectMenu
         v-model="selectedGenres"
@@ -126,15 +135,15 @@ const resetFilters = () => {
       />
     </UFormField>
 
-    <UFormField label="Pays d'origine" class="w-full">
+    <UFormField label="Langue d'origine" class="w-full">
       <USelectMenu
-        v-model="selectedCountries"
-        :items="countriesOptions"
+        v-model="selectedLanguages"
+        :items="languagesOptions"
         :filter-fields="['label', 'value']"
         selected-icon="material-symbols:check-small"
         clear-icon="i-lucide-circle-x"
-        :class="{ 'with-selection': selectedCountries.length > 0 }"
-        placeholder="Pays d'origine"
+        :class="{ 'with-selection': selectedLanguages.length > 0 }"
+        placeholder="Langue d'origine"
         :search-input="{
           placeholder: 'Rechercher...'
         }"
@@ -166,27 +175,75 @@ const resetFilters = () => {
       </USelect>
     </UFormField>
 
-    <UFormField label="Note globale" class="w-full">
-      <USelect
-        v-model="selectedRatingOrder"
-        :items="ratingOrderOptions"
-        placeholder="Note"
-        clear
-        :class="{ 'with-selection': selectedRatingOrder }"
-      >
-        <template #trailing>
-          <UButton
-            v-if="selectedRatingOrder"
-            color="neutral"
-            variant="link"
-            size="sm"
-            icon="i-lucide-circle-x"
-            aria-label="Effacer l'ordre de notation sélectionné"
-            @click.stop="selectedRatingOrder = ''"
-            @pointerdown.stop
-          />
-        </template>
-      </USelect>
-    </UFormField>
+    <div class="flex shrink-0 flex-col gap-4 md:flex-row">
+      <UFormField label="Note globale" class="w-full">
+        <USelect
+          v-model="selectedRatingOrder"
+          :items="ratingOrderOptions"
+          placeholder="Note"
+          clear
+          :class="{ 'with-selection': selectedRatingOrder }"
+          @update:model-value="selectedPersonalRatingOrder = ''"
+        >
+          <template #trailing>
+            <UButton
+              v-if="selectedRatingOrder"
+              color="neutral"
+              variant="link"
+              size="sm"
+              icon="i-lucide-circle-x"
+              aria-label="Effacer l'ordre de notation sélectionné"
+              @click.stop="selectedRatingOrder = ''"
+              @pointerdown.stop
+            />
+          </template>
+        </USelect>
+      </UFormField>
+
+      <UFormField label="Note personnelle" class="w-full">
+        <UTooltip
+          text="Créez un compte ou connectez-vous pour filtrer selon votre note personnelle."
+          :delay-duration="0"
+          :disabled="!!currentUser"
+        >
+          <div class="w-full" :tabindex="currentUser ? undefined : 0">
+            <USelect
+              v-model="selectedPersonalRatingOrder"
+              :items="ratingOrderOptions"
+              placeholder="Ma note"
+              clear
+              :disabled="!currentUser"
+              :class="{ 'with-selection': selectedPersonalRatingOrder }"
+              @update:model-value="selectedRatingOrder = ''"
+            >
+              <template #trailing>
+                <UButton
+                  v-if="selectedPersonalRatingOrder"
+                  color="neutral"
+                  variant="link"
+                  size="sm"
+                  icon="i-lucide-circle-x"
+                  aria-label="Effacer l'ordre de notation personnelle sélectionné"
+                  @click.stop="selectedPersonalRatingOrder = ''"
+                  @pointerdown.stop
+                />
+              </template>
+            </USelect>
+          </div>
+        </UTooltip>
+      </UFormField>
+    </div>
+
+    <UButton
+      v-if="showClearBtn"
+      type="button"
+      color="neutral"
+      variant="ghost"
+      icon="i-lucide-rotate-ccw"
+      class="justify-self-end md:col-span-2"
+      @click="resetFilters"
+    >
+      Réinitialiser les filtres
+    </UButton>
   </div>
 </template>

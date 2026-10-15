@@ -1,62 +1,43 @@
-export const countryMap: Record<string, string> = {
-  ad: 'Andorre',
-  ae: 'Émirats Arabes Unis',
-  al: 'Albanie',
-  ao: 'Angola',
-  ar: 'Argentine',
-  at: 'Autriche',
-  au: 'Australie',
-  be: 'Belgique',
-  br: 'Brésil',
-  ca: 'Canada',
-  ch: 'Suisse',
-  cn: 'Chine',
-  cz: 'Tchéquie',
-  da: 'Danemark',
-  de: 'Allemagne',
-  dk: 'Danemark',
-  eg: 'Égypte',
-  el: 'Grèce',
-  en: 'États-Unis',
-  es: 'Espagne',
-  fi: 'Finlande',
-  fr: 'France',
-  gb: 'Royaume-Uni',
-  gr: 'Grèce',
-  he: 'Israël',
-  hi: 'Inde',
-  hk: 'Hong Kong',
-  hu: 'Hongrie',
-  id: 'Indonésie',
-  ie: 'Irlande',
-  il: 'Israël',
-  in: 'Inde',
-  it: 'Italie',
-  ja: 'Japon',
-  ko: 'Corée du Sud',
-  kr: 'Corée du Sud',
-  mx: 'Mexique',
-  my: 'Malaisie',
-  nl: 'Pays-Bas',
-  no: 'Norvège',
-  nz: 'Nouvelle-Zélande',
-  ph: 'Philippines',
-  pl: 'Pologne',
-  pt: 'Portugal',
-  ro: 'Roumanie',
-  ru: 'Russie',
-  sa: 'Arabie Saoudite',
-  se: 'Suède',
-  sg: 'Singapour',
-  sv: 'Suède',
-  th: 'Thaïlande',
-  tr: 'Turquie',
-  tw: 'Taïwan',
-  ua: 'Ukraine',
-  za: 'Afrique du Sud',
-  zh: 'Chine'
-} as const;
+const languageDisplayNames = new Intl.DisplayNames(['fr'], {
+  type: 'language',
+  fallback: 'none'
+});
 
-export const getCountryName = (code: string): string => {
-  return countryMap[code.toLowerCase()] ?? '';
+export const getLanguageName = (code: string): string => {
+  return languageDisplayNames.of(code.toLowerCase()) ?? '';
+};
+
+export const getLanguageOptions = () => {
+  return [
+    'ar',
+    'da',
+    'de',
+    'el',
+    'en',
+    'es',
+    'fi',
+    'fr',
+    'he',
+    'hi',
+    'id',
+    'it',
+    'ja',
+    'ko',
+    'my',
+    'nl',
+    'no',
+    'pl',
+    'pt',
+    'ro',
+    'ru',
+    'sa',
+    'se',
+    'sv',
+    'th',
+    'tr',
+    'zh'
+  ].flatMap((code) => {
+    const name = getLanguageName(code);
+    return name ? [{ label: name, value: code }] : [];
+  });
 };

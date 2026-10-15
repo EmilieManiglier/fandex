@@ -25,6 +25,7 @@ const filterGenres = computed(() => route.query.genres ?? []);
 const filterCountries = computed(() => route.query.countries ?? []);
 const filterStatus = computed(() => (route.query.status as string) || undefined);
 const filterRating = computed(() => (route.query.rating as string) || undefined);
+const filterUserRating = computed(() => (route.query.user_rating as string) || undefined);
 
 const validWorkTypes = Object.values(workTypes);
 const initialWorkType = route.query.work_type as string | undefined;
@@ -116,7 +117,8 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
     genres: filterGenres,
     countries: filterCountries,
     status: filterStatus,
-    rating: filterRating
+    rating: filterRating,
+    user_rating: filterUserRating
   },
   watch: [
     selectedType,
@@ -125,7 +127,8 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
     filterGenres,
     filterCountries,
     filterStatus,
-    filterRating
+    filterRating,
+    filterUserRating
   ]
 });
 </script>
@@ -152,6 +155,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
           v-for="(label, workType) in workTypeOptions"
           :key="workType"
           :color="selectedType === workType ? 'primary' : 'neutral'"
+          size="sm"
           @click="selectedType = workType"
         >
           {{ label }}

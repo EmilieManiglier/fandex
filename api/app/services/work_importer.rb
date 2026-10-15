@@ -3,7 +3,7 @@
 # Service to import works from external APIs (TMDB, etc.)
 # Handles deduplication and updates of existing records
 class WorkImporter < ApplicationService
-  MAX_TMDB_PAGES = 500
+  MAX_TMDB_PAGES = 100
   TMDB_REQUEST_DELAY = 0.25
   ALLOWED_ORIGIN_COUNTRIES = 'US|FR|JP|KR'
   EXCLUDED_TV_GENRE_IDS = '10762|10767|10764' # Exclude TV Genres Kids, News, Talk Show
@@ -111,7 +111,9 @@ class WorkImporter < ApplicationService
       entries.each(&)
     end
 
-    results[:next_page] = page_range.end + 1 if page_range.end < total_pages
+    if page_range.end < total_pages
+      results[:next_page] = [results[:next_page], page_range.end + 1].compact.max
+    end
   end
 
   def import_tmdb_tv_show(tmdb_tv, results, client)

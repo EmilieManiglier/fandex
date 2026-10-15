@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TmdbSyncControl from './-components/TmdbSyncControl.vue';
 import { ROUTES } from '~/constants/routeNames';
 import { workTypeLabelPlurals, workTypes, type WorkStats, type WorkType } from '~/types/work';
 
@@ -35,6 +36,12 @@ const stats = computed(() => [
     value: formatNumber(workCount(workTypes.MANGA)),
     icon: 'lucide:book-open',
     color: workTypeClasses(workTypes.MANGA)
+  },
+  {
+    label: 'Nombre de manhwas',
+    value: formatNumber(workCount(workTypes.MANHWA)),
+    icon: 'lucide:book-open',
+    color: workTypeClasses(workTypes.MANHWA)
   }
 ]);
 
@@ -43,7 +50,8 @@ const contentBreakdown = computed(() =>
     { workType: workTypes.MOVIE, color: 'bg-primary' },
     { workType: workTypes.SERIE, color: 'bg-secondary' },
     { workType: workTypes.ANIME, color: 'bg-warning' },
-    { workType: workTypes.MANGA, color: 'bg-purple' }
+    { workType: workTypes.MANGA, color: 'bg-purple' },
+    { workType: workTypes.MANHWA, color: 'bg-pink' }
   ].map(({ workType, color }) => ({
     label: workTypeLabelPlurals[workType],
     value: totalWorks.value > 0 ? Math.round((workCount(workType) / totalWorks.value) * 100) : 0,
@@ -62,17 +70,21 @@ function workCount(workType: WorkType): number {
 
 <template>
   <div class="app-container mt-22 min-h-screen">
-    <div class="mb-12">
-      <p class="subtext">Espace d'administration</p>
-      <h1 class="heading-2 mt-3 font-bold text-gray-100">Tableau de bord</h1>
+    <div class="mb-12 flex flex-wrap justify-between gap-6">
+      <div>
+        <p class="subtext">Espace d'administration</p>
+        <h1 class="heading-2 mt-3 font-bold text-gray-100">Tableau de bord</h1>
+      </div>
+
+      <TmdbSyncControl />
     </div>
 
-    <section class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+    <section class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
       <article
         v-for="(stat, index) in stats"
         :key="stat.label"
         class="border-border bg-surface-dark relative overflow-hidden rounded-2xl border p-4"
-        :class="index === 0 ? 'col-span-2 xl:col-span-4' : ''"
+        :class="index === 0 ? 'col-span-1 md:col-span-2 xl:col-span-5' : ''"
       >
         <div
           v-if="stat.icon"

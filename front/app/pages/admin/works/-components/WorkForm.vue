@@ -22,6 +22,11 @@ const emit = defineEmits<{
 
 const toast = useToast();
 
+const optionalNumber = () =>
+  number()
+    .transform((value, originalValue) => (originalValue === '' ? null : value))
+    .nullable();
+
 const schema = object({
   title: string().required('Le titre est requis'),
   slug: string(),
@@ -29,38 +34,30 @@ const schema = object({
   status: string().required('Le status est requis'),
   synopsis: string().defined(),
   release_date: string(),
+  release_year: optionalNumber().integer('L’année doit être un entier'),
   original_language: string(),
-  user_rating: number()
-    .transform((value, originalValue) => (originalValue === '' ? null : value))
-    .nullable()
-    .min(0, 'Min: 0')
-    .max(10, 'Max: 10'),
+  user_rating: optionalNumber().min(0, 'Min: 0').max(10, 'Max: 10'),
   poster: string().url('URL invalide'),
   banner: string().url('URL invalide'),
-  franchise_id: number().nullable(),
-  parent_work_id: number().nullable(),
-  season_number: number().nullable(),
-  episode_count: number().nullable().min(0, 'Min: 0'),
-  chapter_count: number().nullable().min(0, 'Min: 0'),
+  franchise_id: optionalNumber(),
+  parent_work_id: optionalNumber(),
+  season_number: optionalNumber(),
+  episode_count: optionalNumber().min(0, 'Min: 0'),
+  chapter_count: optionalNumber().min(0, 'Min: 0'),
   genre_ids: array().of(number().required()).default([]),
   custom_genres: string(),
   alternative_titles_input: string()
 });
 
 type FormState = InferType<typeof schema>;
-
 const deleteModalOpen = ref(false);
+const fixedDate = ref(true);
 const posterFile = ref<File | null>(null);
 const bannerFile = ref<File | null>(null);
 
 const isEditMode = computed(() => !!props.work);
 
-const languageOptions = computed(() => {
-  return Object.entries(countryMap).map(([code, name]) => ({
-    label: name,
-    value: code
-  }));
-});
+const languageOptions = getLanguageOptions();
 
 const workTypeOptions = Object.entries(workTypeLabels).map(([value, label]) => ({
   label,
@@ -70,7 +67,8 @@ const workTypeOptions = Object.entries(workTypeLabels).map(([value, label]) => (
 const statusOptions = [
   { label: 'En cours', value: 'ongoing' },
   { label: 'Terminé', value: 'finished' },
-  { label: 'Annulé', value: 'cancelled' }
+  { label: 'Annulé', value: 'cancelled' },
+  { label: 'À venir', value: 'upcoming' }
 ];
 
 const genreOptions = computed(() =>
@@ -107,13 +105,20 @@ const selectedParentWorkId = computed({
   }
 });
 
+const selectedReleaseYear = computed({
+  get: () => form.release_year ?? undefined,
+  set: (value: number | undefined) => {
+    form.release_year = value ?? null;
+  }
+});
+
 const form = reactive<FormState>({
   title: '',
-  slug: '',
   work_type: 'movie',
   status: 'ongoing',
   synopsis: '',
   release_date: '',
+  release_year: null,
   original_language: '',
   user_rating: null,
   poster: '',
@@ -140,6 +145,8 @@ watch(
     form.status = work.status;
     form.synopsis = work.synopsis ?? '';
     form.release_date = work.release_date ?? '';
+    form.release_year = work.release_year;
+    fixedDate.value = work.release_year == null;
     form.original_language = work.original_language ?? '';
     form.user_rating = work.user_rating ?? null;
     form.poster = work.poster ?? '';
@@ -178,7 +185,8 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
     formData.append('work_type', event.data.work_type);
     formData.append('status', event.data.status);
     if (event.data.synopsis) formData.append('synopsis', event.data.synopsis);
-    if (event.data.release_date) formData.append('release_date', event.data.release_date);
+    formData.append('release_date', fixedDate.value ? event.data.release_date || '' : '');
+    formData.append('release_year', fixedDate.value ? '' : String(event.data.release_year ?? ''));
     if (event.data.original_language)
       formData.append('original_language', event.data.original_language);
     if (event.data.poster) formData.append('poster', event.data.poster);
@@ -206,7 +214,8 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
       work_type: event.data.work_type,
       status: event.data.status,
       synopsis: event.data.synopsis || undefined,
-      release_date: event.data.release_date || undefined,
+      release_date: fixedDate.value ? event.data.release_date || null : null,
+      release_year: fixedDate.value ? null : event.data.release_year,
       original_language: event.data.original_language || undefined,
       poster: event.data.poster || undefined,
       banner: event.data.banner || undefined,
@@ -298,11 +307,7 @@ async function onDeleteWork() {
         <USelect v-model="form.status" :items="statusOptions" class="w-full" />
       </UFormField>
 
-      <UFormField label="Date de sortie" name="release_date">
-        <UInput v-model="form.release_date" type="date" class="w-full" />
-      </UFormField>
-
-      <UFormField label="Pays original" name="original_language">
+      <UFormField label="Langue d'origine" name="original_language">
         <USelectMenu
           v-model="form.original_language"
           :items="languageOptions"
@@ -310,6 +315,24 @@ async function onDeleteWork() {
           placeholder="Sélectionnez une langue"
           class="w-full"
         />
+      </UFormField>
+
+      <UFormField label="Date de sortie" :name="fixedDate ? 'release_date' : 'release_year'">
+        <div class="flex flex-col gap-3">
+          <label class="flex items-center gap-2 text-sm">
+            <USwitch v-model="fixedDate" />
+            <span>Date fixe</span>
+          </label>
+          <UInput v-if="fixedDate" v-model="form.release_date" type="date" class="w-full" />
+          <UInput
+            v-else
+            v-model.number="selectedReleaseYear"
+            type="number"
+            step="1"
+            placeholder="Année"
+            class="w-full"
+          />
+        </div>
       </UFormField>
 
       <UFormField label="Genres" name="genre_ids" class="md:col-span-2">
@@ -391,7 +414,13 @@ async function onDeleteWork() {
         label="Numéro de saison"
         name="season_number"
       >
-        <UInput v-model.number="form.season_number" type="number" min="0" class="w-full" />
+        <UInput
+          :model-value="form.season_number ?? undefined"
+          type="number"
+          min="0"
+          class="w-full"
+          @update:model-value="form.season_number = Number.isFinite($event) ? $event : null"
+        />
       </UFormField>
 
       <UFormField
@@ -399,15 +428,27 @@ async function onDeleteWork() {
         label="Nombre d'épisodes"
         name="episode_count"
       >
-        <UInput v-model.number="form.episode_count" type="number" min="0" class="w-full" />
+        <UInput
+          :model-value="form.episode_count ?? undefined"
+          type="number"
+          min="0"
+          class="w-full"
+          @update:model-value="form.episode_count = Number.isFinite($event) ? $event : null"
+        />
       </UFormField>
 
       <UFormField
-        v-if="form.work_type === 'manga'"
+        v-if="form.work_type === 'manga' || form.work_type === 'manhwa'"
         label="Nombre de chapitres"
         name="chapter_count"
       >
-        <UInput v-model.number="form.chapter_count" type="number" min="0" class="w-full" />
+        <UInput
+          :model-value="form.chapter_count ?? undefined"
+          type="number"
+          min="0"
+          class="w-full"
+          @update:model-value="form.chapter_count = Number.isFinite($event) ? $event : null"
+        />
       </UFormField>
 
       <p class="subtext border-border border-t pt-4 md:col-span-2">Notes</p>
@@ -424,7 +465,11 @@ async function onDeleteWork() {
         />
       </UFormField>
 
-      <UFormField label="Note globale" name="global_rating">
+      <UFormField
+        label="Note globale"
+        name="global_rating"
+        help="Note de la communauté Fandex. Non modifiable."
+      >
         <UInput
           :value="(work && work.global_rating) || 0"
           readonly
