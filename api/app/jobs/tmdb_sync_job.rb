@@ -2,6 +2,8 @@
 
 # Job to sync works from TMDB on a scheduled basis
 class TmdbSyncJob < ApplicationJob
+  class ImportError < StandardError; end
+
   queue_as :tmdb
 
   PAGES_PER_SYNC = 5
@@ -13,8 +15,8 @@ class TmdbSyncJob < ApplicationJob
     Rails.logger.info "[TmdbSyncJob] Starting sync for #{media_type}"
 
     if full_sync
-      enqueue_backfill(media_type, page_start: page_start, batch_size: batch_size, max_pages: max_pages,
-                       minimum_release_date: minimum_release_date)
+      run_backfill(media_type, page_start: page_start, batch_size: batch_size, max_pages: max_pages,
+                               minimum_release_date: minimum_release_date)
       return
     end
 
@@ -40,37 +42,36 @@ class TmdbSyncJob < ApplicationJob
 
   private
 
-  def enqueue_backfill(media_type, page_start:, batch_size:, max_pages:, minimum_release_date:)
-    return if max_pages && page_start.to_i > max_pages.to_i
-
-    batch_size = [batch_size.to_i, max_pages.to_i - page_start.to_i + 1].min if max_pages
-
-    if media_type.to_sym == :all && page_start.to_i == 1
+  def run_backfill(media_type, page_start:, batch_size:, max_pages:, minimum_release_date:)
+    if media_type.to_sym == :all
       [:movies, :tv, :anime].each do |type|
-        self.class.perform_later(media_type: type, full_sync: true, page_start: 1, batch_size: batch_size,
-                                 max_pages: max_pages, minimum_release_date: minimum_release_date)
+        run_backfill(type, page_start: page_start, batch_size: batch_size, max_pages: max_pages,
+                           minimum_release_date: minimum_release_date)
       end
       return
     end
 
-    results = case media_type.to_sym
-              when :movies
-                sync_movies(full_sync: true, page_start: page_start, batch_size: batch_size,
-                            minimum_release_date: minimum_release_date)
-              when :tv, :series, :serie
-                sync_tv_shows(full_sync: true, page_start: page_start, batch_size: batch_size,
-                              include_anime: false, minimum_release_date: minimum_release_date)
-              when :anime
-                sync_anime(full_sync: true, page_start: page_start, batch_size: batch_size,
-                           minimum_release_date: minimum_release_date)
-              end
+    loop do
+      break if max_pages && page_start.to_i > max_pages.to_i
 
-    return unless results&.dig(:next_page)
-    return if max_pages && results[:next_page] > max_pages.to_i
+      current_batch_size = max_pages ? [batch_size.to_i, max_pages.to_i - page_start.to_i + 1].min : batch_size
+      options = { full_sync: true, page_start: page_start, batch_size: current_batch_size,
+                  minimum_release_date: minimum_release_date }
+      results = run_backfill_batch(media_type, **options)
 
-    self.class.perform_later(media_type: media_type, full_sync: true,
-                             page_start: results[:next_page], batch_size: BACKFILL_BATCH_SIZE,
-                             max_pages: max_pages, minimum_release_date: minimum_release_date)
+      next_page = results&.dig(:next_page)
+      break unless next_page && next_page > page_start.to_i
+
+      page_start = next_page
+    end
+  end
+
+  def run_backfill_batch(media_type, **options)
+    case media_type.to_sym
+    when :movies then sync_movies(**options)
+    when :tv, :series, :serie then sync_tv_shows(**options, include_anime: false)
+    when :anime then sync_anime(**options)
+    end
   end
 
   def sync_movies(full_sync: false, page_start: 1, batch_size: PAGES_PER_SYNC, pages: PAGES_PER_SYNC,
@@ -106,7 +107,7 @@ class TmdbSyncJob < ApplicationJob
     return tv_results unless include_anime
 
     anime_results = sync_anime(full_sync: full_sync, page_start: page_start, batch_size: batch_size, pages: pages,
-                   minimum_release_date: minimum_release_date)
+                               minimum_release_date: minimum_release_date)
     tv_results[:next_page] = anime_results[:next_page] if tv_results[:next_page].nil?
     tv_results
   end
@@ -139,5 +140,7 @@ class TmdbSyncJob < ApplicationJob
     results[:errors].each do |error|
       Rails.logger.warn "[TmdbSyncJob] #{category} error - #{error[:title]}: #{error[:error]}"
     end
+
+    raise ImportError, "#{category}: #{results[:errors].count} import errors"
   end
 end

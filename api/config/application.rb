@@ -23,8 +23,8 @@ module Fandex
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.0
 
-    # Use sidekiq
-    config.active_job.queue_adapter = :sidekiq
+    config.active_job.queue_adapter = :inline
+    config.action_cable.mount_path = nil
 
     config.time_zone = 'Europe/Paris'
 

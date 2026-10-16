@@ -23,12 +23,7 @@ class AddInitialEnv < ActiveRecord::Migration[8.0]
       'POSTGRES_DB',
       'POSTGRES_HOST',
       'LANGUAGE',
-      'LC_ALL',
-      'COVERBAND_REDIS_URL',
-      'COVERBAND_REDIS_PASSWORD',
-      'REDIS_URL',
-      'REDIS_PASSWORD',
-      'REDIS_URL_WITH_PASSWORD'
+      'LC_ALL'
     ]
 
     initial_env.each do |env_variable|

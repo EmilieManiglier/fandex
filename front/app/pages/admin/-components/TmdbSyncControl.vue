@@ -35,7 +35,7 @@ async function startSync() {
       }
     });
     syncModalOpen.value = false;
-    toast.add({ title: 'Synchronisation lancée.', color: 'success' });
+    toast.add({ title: 'Demande de synchronisation acceptée.', color: 'success' });
   } catch {
     toast.add({ title: 'Impossible de lancer la synchronisation.', color: 'error' });
   } finally {
@@ -108,7 +108,7 @@ async function startSync() {
             {{
               fullSync
                 ? `Parcourt jusqu'à ${pageCount} pages par type et par pays, par lots.`
-                : `Importe les ${pageCount} pages les plus récentes par type et par pays.`
+                : `Importe les ${pageCount} premières pages par popularité, par type et par pays.`
             }}
           </p>
         </div>

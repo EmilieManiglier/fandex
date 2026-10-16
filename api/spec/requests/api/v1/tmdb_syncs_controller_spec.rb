@@ -2,48 +2,35 @@
 
 require 'rails_helper'
 
-RSpec.describe Api::V1::TmdbSyncsController do
+RSpec.describe Api::V1::TmdbSyncsController, :aggregate_failures do
   describe 'POST /api/v1/tmdb_sync' do
     let(:params) do
-      { media_types: %w[movie anime], full_sync: true, pages: 25, minimum_release_date: '2000-01-01' }
+      { media_types: ['movie', 'anime'], full_sync: true, pages: 25, minimum_release_date: '2000-01-01' }
     end
 
     context 'when the user is an admin' do
       before do
         sign_in(create(:user, :admin))
-        allow(TmdbSyncJob).to receive(:perform_later)
+        allow(TmdbWorkflowDispatch).to receive(:call)
         post '/api/v1/tmdb_sync', params: params
       end
 
-      it 'queues each selected media type with the requested options' do
+      it 'dispatches one workflow with all selected media types' do
         expect(response).to have_http_status(:accepted)
-        expect(TmdbSyncJob).to have_received(:perform_later).with(
-          media_type: :movies,
-          full_sync: true,
-          pages: 25,
-          max_pages: 25,
-          minimum_release_date: '2000-01-01'
-        )
-        expect(TmdbSyncJob).to have_received(:perform_later).with(
-          media_type: :anime,
-          full_sync: true,
-          pages: 25,
-          max_pages: 25,
-          minimum_release_date: '2000-01-01'
-        )
+        expect(TmdbWorkflowDispatch).to have_received(:call).with(**params).once
       end
     end
 
     context 'when the user is not an admin' do
       before do
         sign_in(create(:user))
-        allow(TmdbSyncJob).to receive(:perform_later)
+        allow(TmdbWorkflowDispatch).to receive(:call)
         post '/api/v1/tmdb_sync', params: params
       end
 
-      it 'rejects the request without queuing jobs' do
+      it 'rejects the request without dispatching a workflow' do
         expect(response).to have_http_status(:unauthorized)
-        expect(TmdbSyncJob).not_to have_received(:perform_later)
+        expect(TmdbWorkflowDispatch).not_to have_received(:call)
       end
     end
 
@@ -61,13 +48,31 @@ RSpec.describe Api::V1::TmdbSyncsController do
     context 'when the minimum release date is invalid' do
       before do
         sign_in(create(:user, :admin))
-        allow(TmdbSyncJob).to receive(:perform_later)
+        allow(TmdbWorkflowDispatch).to receive(:call)
         post '/api/v1/tmdb_sync', params: params.merge(minimum_release_date: '2026-02-30')
       end
 
-      it 'rejects the request without queuing jobs' do
+      it 'rejects the request without dispatching a workflow' do
         expect(response).to have_http_status(:unprocessable_content)
-        expect(TmdbSyncJob).not_to have_received(:perform_later)
+        expect(TmdbWorkflowDispatch).not_to have_received(:call)
+      end
+    end
+
+    [
+      [TmdbWorkflowDispatch::ConfigurationError, :service_unavailable],
+      [TmdbWorkflowDispatch::DispatchError, :bad_gateway]
+    ].each do |error, status|
+      context "when dispatch raises #{error}" do
+        before do
+          sign_in(create(:user, :admin))
+          allow(TmdbWorkflowDispatch).to receive(:call).and_raise(error)
+          post '/api/v1/tmdb_sync', params: params
+        end
+
+        it 'returns an explicit failure instead of accepting the import' do
+          expect(response).to have_http_status(status)
+          expect(response.parsed_body['errors']).to be_present
+        end
       end
     end
   end

@@ -24,9 +24,7 @@ Sentry.init do |config|
     # We don't want to measure performances of:
     # - container helchecks
     # - assets (js, css and ico)
-    # - sidekiq requests
-    # - coverage requests by Coverband
-    no_trace_path = '/(healthcheck|.*\.(js|css|ico)$|sidekiq\/.*|coverage.*)'
+    no_trace_path = '/(healthcheck|.*\.(js|css|ico)$)'
     return false if context[:transaction_context][:name].match(no_trace_path).present?
 
     if context[:env].present?

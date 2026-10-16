@@ -1,4 +1,3 @@
 rails: ./scripts/_kill.sh 3000 && rm -rf ./api/tmp/pids/server.pid; cd api && bundle exec rails server --using puma --port 3000
-worker: cd api && bundle exec sidekiq --config ./config/sidekiq.yml
 active-admin-assets: cd api && bundle exec rails active_admin:watch
 client: ./scripts/_kill.sh 5200 && cd front && bun run dev

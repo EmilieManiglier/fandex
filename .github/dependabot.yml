@@ -23,9 +23,6 @@ updates:
       rubocop:
         patterns:
           - "rubocop*"
-      sidekiq:
-        patterns:
-          - "sidekiq*"
       simplecov:
         patterns:
           - "simplecov*"
@@ -49,14 +46,6 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/ci/nginx/"
-    schedule:
-      interval: "weekly"
-      day: "sunday"
-      time: "10:00"
-      timezone: "Europe/Paris"
-
-  - package-ecosystem: "docker"
-    directory: "/ci/redis/"
     schedule:
       interval: "weekly"
       day: "sunday"
@@ -95,6 +84,3 @@ updates:
         patterns:
           - "@tailwindcss/*"
           - "tailwindcss*"
-      vuex:
-        patterns:
-          - "vuex*"

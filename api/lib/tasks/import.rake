@@ -180,19 +180,46 @@ namespace :import do
 
     desc 'Trigger the weekly TMDB sync job manually'
     task :sync, [:full] => :environment do |_task, args|
-      full_sync = args[:full] == 'true'
-
-      puts "Enqueueing TmdbSyncJob (full_sync: #{full_sync})..."
-      TmdbSyncJob.perform_later(media_type: :all, full_sync: full_sync)
-      puts 'Job enqueued! Check Sidekiq for progress.'
+      Rake::Task['import:tmdb:sync_now'].invoke(args[:full])
     end
 
-    desc 'Run the weekly TMDB sync job synchronously (for testing)'
+    desc 'Run TMDB sync synchronously with TMDB_SYNC_* options'
     task :sync_now, [:full] => :environment do |_task, args|
-      full_sync = args[:full] == 'true'
+      full = args[:full].presence || ENV.fetch('TMDB_SYNC_FULL', 'false')
+      abort 'TMDB_SYNC_FULL must be true or false' unless ['true', 'false'].include?(full)
 
-      puts "Running TmdbSyncJob synchronously (full_sync: #{full_sync})..."
-      TmdbSyncJob.new.perform(media_type: :all, full_sync: full_sync)
+      full_sync = full == 'true'
+      media_types = ENV.fetch('TMDB_SYNC_MEDIA_TYPES', 'movie,serie,anime').split(',').map(&:strip).uniq
+      types = { 'movie' => :movies, 'serie' => :series, 'anime' => :anime }
+      abort 'Invalid TMDB_SYNC_MEDIA_TYPES' if media_types.empty? || (media_types - types.keys).any?
+
+      pages = ENV.fetch('TMDB_SYNC_PAGES', full_sync ? WorkImporter::MAX_TMDB_PAGES.to_s : '5')
+      page_start = ENV.fetch('TMDB_SYNC_PAGE_START', '1')
+      [pages, page_start].each do |value|
+        unless value.match?(/\A[1-9]\d*\z/) && value.to_i <= WorkImporter::MAX_TMDB_PAGES
+          abort "Pages must be between 1 and #{WorkImporter::MAX_TMDB_PAGES}"
+        end
+      end
+      abort 'TMDB_SYNC_PAGE_START must not exceed TMDB_SYNC_PAGES' if page_start.to_i > pages.to_i
+      abort 'Resuming requires TMDB_SYNC_FULL=true' if !full_sync && page_start != '1'
+
+      minimum_release_date = ENV.fetch('TMDB_SYNC_MINIMUM_RELEASE_DATE', TmdbSyncJob::MINIMUM_RELEASE_DATE)
+      begin
+        valid_date = Date.iso8601(minimum_release_date).iso8601 == minimum_release_date
+      rescue Date::Error
+        valid_date = false
+      end
+      abort 'Invalid TMDB_SYNC_MINIMUM_RELEASE_DATE (expected YYYY-MM-DD)' unless valid_date
+
+      File.open(Rails.root.join('tmp/tmdb-sync.lock'), File::RDWR | File::CREAT, 0o600) do |lock|
+        abort 'Another TMDB sync is already running' unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+
+        media_types.each do |media_type|
+          TmdbSyncJob.perform_now(media_type: types.fetch(media_type), full_sync: full_sync, pages: pages.to_i,
+                                  page_start: page_start.to_i, max_pages: full_sync ? pages.to_i : nil,
+                                  minimum_release_date: minimum_release_date)
+        end
+      end
       puts 'Done!'
     end
   end

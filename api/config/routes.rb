@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-require 'sidekiq/web'
-require 'sidekiq/cron/web'
-
 # rubocop:disable Metrics/BlockLength
 Rails.application.routes.draw do
   devise_for :admin_users, ActiveAdmin::Devise.config
@@ -10,11 +7,6 @@ Rails.application.routes.draw do
   Healthcheck.routes(self)
 
   mount LetterOpenerWeb::Engine, at: '/letter_opener' if Rails.env.development?
-
-  authenticate(:admin_user) do
-    mount Coverband::Reporters::Web.new, at: '/coverage'
-    mount Sidekiq::Web, at: '/sidekiq'
-  end
 
   if Rails.env.local?
     mount Rswag::Ui::Engine => '/api/documentation'

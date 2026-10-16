@@ -1,0 +1,88 @@
+name: TMDB Sync
+
+on:
+  schedule:
+    - cron: '17 3 1 * *'
+  workflow_dispatch:
+    inputs:
+      media_types:
+        description: 'Types: movie,serie,anime (comma-separated)'
+        required: true
+        default: 'movie,serie,anime'
+        type: string
+      full_sync:
+        description: 'Process all requested pages in batches'
+        required: true
+        default: false
+        type: boolean
+      pages:
+        description: 'Maximum pages per type and country (1-100)'
+        required: true
+        default: '5'
+        type: string
+      page_start:
+        description: 'First page for a full sync (resume)'
+        required: true
+        default: '1'
+        type: string
+      minimum_release_date:
+        description: 'Earliest release date (YYYY-MM-DD)'
+        required: true
+        default: '1990-01-01'
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: tmdb-sync-production
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    environment: production
+    steps:
+      - name: Run TMDB import over SSH
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.TMDB_SYNC_SSH_HOST }}
+          SSH_USER: ${{ secrets.TMDB_SYNC_SSH_USER }}
+          SSH_KEY: ${{ secrets.TMDB_SYNC_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.TMDB_SYNC_SSH_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.TMDB_SYNC_SSH_PORT || '22' }}
+          API_PATH: ${{ vars.TMDB_SYNC_API_PATH }}
+          MEDIA_TYPES: ${{ inputs.media_types || 'movie,serie,anime' }}
+          FULL_SYNC: ${{ inputs.full_sync && 'true' || 'false' }}
+          PAGES: ${{ inputs.pages || '5' }}
+          PAGE_START: ${{ inputs.page_start || '1' }}
+          MINIMUM_RELEASE_DATE: ${{ inputs.minimum_release_date || '1990-01-01' }}
+        run: |
+          set -euo pipefail
+          : "${SSH_HOST:?Missing TMDB_SYNC_SSH_HOST}"
+          : "${SSH_USER:?Missing TMDB_SYNC_SSH_USER}"
+          : "${SSH_KEY:?Missing TMDB_SYNC_SSH_PRIVATE_KEY}"
+          : "${SSH_KNOWN_HOSTS:?Missing TMDB_SYNC_SSH_KNOWN_HOSTS}"
+          : "${API_PATH:?Missing TMDB_SYNC_API_PATH}"
+          [[ "$SSH_HOST" != -* && "$SSH_PORT" =~ ^[0-9]+$ ]]
+
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+
+          printf -v remote_args '%q ' "$API_PATH" "$MEDIA_TYPES" "$FULL_SYNC" \
+            "$PAGES" "$PAGE_START" "$MINIMUM_RELEASE_DATE"
+          ssh -T -i "$ssh_dir/key" -p "$SSH_PORT" -l "$SSH_USER" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+            "$SSH_HOST" "bash -l -se -- $remote_args" <<'REMOTE'
+          set -euo pipefail
+          cd -- "$1"
+          export RAILS_ENV=production
+          export TMDB_SYNC_MEDIA_TYPES="$2" TMDB_SYNC_FULL="$3" TMDB_SYNC_PAGES="$4"
+          export TMDB_SYNC_PAGE_START="$5" TMDB_SYNC_MINIMUM_RELEASE_DATE="$6"
+          exec bundle exec rails import:tmdb:sync_now
+          REMOTE

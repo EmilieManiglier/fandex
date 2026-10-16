@@ -23,7 +23,6 @@
       <% if current_active_admin_user? %>
         <li><%= auto_link current_active_admin_user, class: "block px-2.5 py-2 no-underline text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-white dark:hover:bg-gray-600 dark:hover:text-white" %></li>
         <li><%= link_to I18n.t("active_admin.menu.leave_admin_panel"), ENV.fetch('WEB_BASE_URL'), class: "block px-2.5 py-2 no-underline text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-white dark:hover:bg-gray-600 dark:hover:text-white" %></li>
-        <li><%= link_to  "Sidekiq", '/sidekiq', target: :blank, class: "block px-2.5 py-2 no-underline text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-white dark:hover:bg-gray-600 dark:hover:text-white" %></li>
         <% unless App::RunIn::PRODUCTION || App::RunIn::STAGING %>
           <li><%= link_to  "Letter Opener", '/letter_opener', target: :blank, class: "block px-2.5 py-2 no-underline text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-white dark:hover:bg-gray-600 dark:hover:text-white" %></li>
         <% end %>
