@@ -61,6 +61,93 @@ Run the command:
 ./scripts/test
 ```
 
+## TMDB Imports
+
+The `TMDB Sync` GitHub Actions workflow imports on the first day of every month
+at 03:17 UTC. It can
+also be started from the Actions tab or the web administration panel. GitHub
+connects to the production server over SSH and runs the deployed Rails code;
+the workflow does not deploy code or need direct database access.
+
+### SSH Configuration
+
+Create a GitHub environment named `production`. Configure these environment
+secrets:
+
+| Secret | Value |
+| --- | --- |
+| `TMDB_SYNC_SSH_HOST` | Production server hostname or IP address |
+| `TMDB_SYNC_SSH_USER` | Dedicated, unprivileged application user |
+| `TMDB_SYNC_SSH_PRIVATE_KEY` | Private key whose public key is authorized on the server |
+| `TMDB_SYNC_SSH_KNOWN_HOSTS` | Server host-key entry, verified through a trusted channel |
+
+Configure these environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `TMDB_SYNC_API_PATH` | Absolute path to the deployed `api` directory |
+| `TMDB_SYNC_SSH_PORT` | Optional SSH port; defaults to `22` |
+
+The server must accept SSH from the runner. For a custom port, the known-hosts
+entry must use `[hostname]:port`. Do not bypass host-key verification.
+
+The SSH user's non-interactive login Bash environment must provide Ruby,
+Bundler, installed application dependencies, and all production environment
+variables needed to boot Rails, including PostgreSQL credentials and the TMDB
+API credentials. Variables configured only in a web-server service are not
+automatically available over SSH. The user needs write access to `api/tmp`.
+This workflow assumes Rails is installed on the host, not inside a container.
+
+Merge the workflow into the default branch to enable scheduled executions.
+Schedules can be delayed; free public repositories can have schedules disabled
+after 60 days of inactivity. GitHub serializes this workflow, but only retains
+one pending run: a new request can replace an older pending request. A server
+file lock also rejects simultaneous imports, including local CLI runs.
+
+### Web Administration
+
+Configure these variables on the Rails backend, never in the frontend:
+
+| Variable | Value |
+| --- | --- |
+| `TMDB_SYNC_GITHUB_REPOSITORY` | GitHub `owner/repository` containing the workflow |
+| `TMDB_SYNC_GITHUB_TOKEN` | Fine-grained token scoped to that repository with Actions write permission |
+| `TMDB_SYNC_GITHUB_REF` | Deployed branch containing the workflow; defaults to `main` |
+
+The admin button dispatches one workflow with the selected media types, page
+limit, mode, and minimum release date. Acceptance means GitHub accepted the
+request, not that the import has finished. Follow execution and errors in the
+Actions tab. No GitHub token is needed for scheduled runs or local imports.
+
+### Local Execution and Recovery
+
+From the deployed `api` directory, with the production environment configured:
+
+```bash
+RAILS_ENV=production bundle exec rails import:tmdb:sync_now
+```
+
+Defaults: films, series, and anime; five pages per type and country; releases
+from `1990-01-01`. Full mode processes successive batches without a job queue:
+
+```bash
+RAILS_ENV=production TMDB_SYNC_MEDIA_TYPES=movie,anime TMDB_SYNC_FULL=true \
+	TMDB_SYNC_PAGES=100 TMDB_SYNC_PAGE_START=11 \
+	TMDB_SYNC_MINIMUM_RELEASE_DATE=2000-01-01 \
+	bundle exec rails import:tmdb:sync_now
+```
+
+`TMDB_SYNC_PAGES` is an absolute final page, not a batch size (maximum 100).
+`TMDB_SYNC_PAGE_START` is available for full-mode recovery, including through
+the Actions tab. There is no automatic checkpoint: inspect the logs before
+resuming. Existing works are updated, not intentionally duplicated; those
+updates can overwrite manually edited imported fields.
+
+Validation failures, overlapping imports, and reported import errors exit
+unsuccessfully so GitHub marks the run as failed. GitHub-hosted jobs time out
+after six hours; use smaller imports if necessary. After a timeout, verify
+whether the remote process is still running before retrying.
+
 ## Linters
 
 ### Rubocop

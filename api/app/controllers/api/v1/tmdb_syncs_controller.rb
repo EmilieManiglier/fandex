@@ -6,23 +6,30 @@ module Api
     class TmdbSyncsController < ApiController
       before_action :require_admin
 
-      MEDIA_TYPES = {
-        'movie' => :movies,
-        'serie' => :series,
-        'anime' => :anime
-      }.freeze
+      rescue_from TmdbWorkflowDispatch::ConfigurationError do
+        render json: { errors: ['La synchronisation GitHub Actions n’est pas configurée.'] },
+               status: :service_unavailable
+      end
+
+      rescue_from TmdbWorkflowDispatch::DispatchError do
+        render json: { errors: ['Impossible de lancer la synchronisation sur GitHub Actions.'] },
+               status: :bad_gateway
+      end
+
+      MEDIA_TYPES = ['movie', 'serie', 'anime'].freeze
 
       def create
         media_types = Array(params[:media_types]).map(&:to_s).uniq
         pages = params[:pages].to_s
 
-        unless media_types.present? && (media_types - MEDIA_TYPES.keys).empty?
+        unless media_types.present? && (media_types - MEDIA_TYPES).empty?
           return render json: { errors: ['Sélectionnez au moins un type de média valide.'] },
                         status: :unprocessable_content
         end
 
         unless pages.match?(/\A[1-9]\d*\z/) && pages.to_i <= WorkImporter::MAX_TMDB_PAGES
-          return render json: { errors: ["Le nombre de pages doit être compris entre 1 et #{WorkImporter::MAX_TMDB_PAGES}."] },
+          error = "Le nombre de pages doit être compris entre 1 et #{WorkImporter::MAX_TMDB_PAGES}."
+          return render json: { errors: [error] },
                         status: :unprocessable_content
         end
 
@@ -33,17 +40,14 @@ module Api
                         status: :unprocessable_content
         end
 
-        media_types.each do |media_type|
-          TmdbSyncJob.perform_later(
-            media_type: MEDIA_TYPES.fetch(media_type),
-            full_sync: full_sync,
-            pages: pages.to_i,
-            max_pages: full_sync ? pages.to_i : nil,
-            minimum_release_date: minimum_release_date
-          )
-        end
+        TmdbWorkflowDispatch.call(
+          media_types: media_types,
+          full_sync: full_sync,
+          pages: pages.to_i,
+          minimum_release_date: minimum_release_date
+        )
 
-        render json: { message: 'Synchronisation lancée.' }, status: :accepted
+        render json: { message: 'Demande de synchronisation acceptée.' }, status: :accepted
       end
 
       private

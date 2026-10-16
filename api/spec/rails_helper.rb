@@ -12,8 +12,6 @@ require 'rspec/rails'
 
 require 'support/factory_bot'
 
-Sidekiq.testing!(:fake)
-
 # Add additional requires below this line. Rails is not loaded until this point!
 require 'devise'
 
