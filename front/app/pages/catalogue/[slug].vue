@@ -19,7 +19,6 @@ if (!data.value) {
 }
 
 const work = computed(() => data.value!);
-console.log(work.value);
 const {
   data: comments,
   status: commentsStatus,

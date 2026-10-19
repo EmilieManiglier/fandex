@@ -1753,7 +1753,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nuxt/ui@npm:^4.11.1":
+"@nuxt/ui@npm:^4.12.0":
   version: 4.12.0
   resolution: "@nuxt/ui@npm:4.12.0"
   dependencies:
@@ -1988,7 +1988,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pinia/nuxt@npm:^1.0.2":
+"@pinia/nuxt@npm:^1.0.3":
   version: 1.0.3
   resolution: "@pinia/nuxt@npm:1.0.3"
   dependencies:
@@ -2880,7 +2880,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extension-history@npm:^3.31.3":
+"@tiptap/extension-history@npm:^3.32.0":
   version: 3.32.0
   resolution: "@tiptap/extension-history@npm:3.32.0"
   peerDependencies:
@@ -3075,7 +3075,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/starter-kit@npm:^3.23.6, @tiptap/starter-kit@npm:^3.31.3, @tiptap/starter-kit@npm:^3.31.4":
+"@tiptap/starter-kit@npm:^3.23.6, @tiptap/starter-kit@npm:^3.31.4, @tiptap/starter-kit@npm:^3.32.0":
   version: 3.32.0
   resolution: "@tiptap/starter-kit@npm:3.32.0"
   dependencies:
@@ -3163,7 +3163,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:^26.6.2":
+"@types/node@npm:^26.6.5":
   version: 26.6.5
   resolution: "@types/node@npm:26.6.5"
   dependencies:
@@ -5083,22 +5083,22 @@ __metadata:
   resolution: "fandex-front@workspace:."
   dependencies:
     "@nuxt/image": "npm:^2.1.0"
-    "@nuxt/ui": "npm:^4.11.1"
-    "@pinia/nuxt": "npm:^1.0.2"
-    "@tiptap/extension-history": "npm:^3.31.3"
-    "@tiptap/starter-kit": "npm:^3.31.3"
-    "@types/node": "npm:^26.6.2"
-    isomorphic-dompurify: "npm:^4.3.0"
-    nuxt: "npm:^4.5.2"
+    "@nuxt/ui": "npm:^4.12.0"
+    "@pinia/nuxt": "npm:^1.0.3"
+    "@tiptap/extension-history": "npm:^3.32.0"
+    "@tiptap/starter-kit": "npm:^3.32.0"
+    "@types/node": "npm:^26.6.5"
+    isomorphic-dompurify: "npm:^4.6.0"
+    nuxt: "npm:^4.6.2"
     nuxt-lucide-icons: "npm:2.1.0"
     nuxt-tiptap-editor: "npm:3.4.0"
     nuxt-viewport: "npm:^2.6.1"
-    pinia: "npm:^4.0.3"
+    pinia: "npm:^4.1.0"
     prettier-plugin-tailwindcss: "npm:^0.8.1"
     tailwindcss: "npm:^4.3.3"
-    vue: "npm:^3.5.28"
-    vue-router: "npm:^5.3.1"
-    vue-tsc: "npm:^3.3.11"
+    vue: "npm:^3.5.44"
+    vue-router: "npm:^5.4.0"
+    vue-tsc: "npm:^3.3.13"
     yup: "npm:^1.7.1"
   languageName: unknown
   linkType: soft
@@ -5846,7 +5846,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"isomorphic-dompurify@npm:^4.3.0":
+"isomorphic-dompurify@npm:^4.6.0":
   version: 4.6.0
   resolution: "isomorphic-dompurify@npm:4.6.0"
   dependencies:
@@ -6858,7 +6858,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nuxt@npm:^4.5.2":
+"nuxt@npm:^4.6.2":
   version: 4.6.2
   resolution: "nuxt@npm:4.6.2"
   dependencies:
@@ -7167,7 +7167,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pinia@npm:^4.0.3":
+"pinia@npm:^4.1.0":
   version: 4.1.0
   resolution: "pinia@npm:4.1.0"
   dependencies:
@@ -9315,7 +9315,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vue-router@npm:^5.3.1, vue-router@npm:^5.4.0":
+"vue-router@npm:^5.4.0":
   version: 5.4.0
   resolution: "vue-router@npm:5.4.0"
   dependencies:
@@ -9354,7 +9354,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vue-tsc@npm:^3.3.11":
+"vue-tsc@npm:^3.3.13":
   version: 3.3.13
   resolution: "vue-tsc@npm:3.3.13"
   dependencies:
@@ -9368,7 +9368,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vue@npm:^3.4.5, vue@npm:^3.5.28, vue@npm:^3.5.44":
+"vue@npm:^3.4.5, vue@npm:^3.5.44":
   version: 3.5.44
   resolution: "vue@npm:3.5.44"
   dependencies:
