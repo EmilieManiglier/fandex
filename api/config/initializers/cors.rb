@@ -19,7 +19,9 @@ front_origins = case ENV.fetch('SENTRY_ENV', nil)
                   ]
                 when 'Production'
                   [
-                    'https://fandex.fr'
+                    'https://fandex.fr',
+                    # Cloudflare Pages
+                    /.*\.pages\.dev\z/
                   ]
                 else
                   []
