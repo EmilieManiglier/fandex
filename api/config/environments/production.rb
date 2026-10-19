@@ -27,7 +27,9 @@ Rails.application.configure do
   # config.asset_host = "http://assets.example.com"
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  config.active_storage.service = :r2
+  config.force_ssl = true
+
   # Add prefix to active storage routes
   config.active_storage.routes_prefix = '/api/v1'
 
@@ -57,7 +59,7 @@ Rails.application.configure do
   # config.cache_store = :mem_cache_store
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
-  # config.active_job.queue_adapter = :resque
+  config.active_job.queue_adapter = :async
 
   # Ignore bad email addresses and do not raise email delivery errors.
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
@@ -94,6 +96,9 @@ Rails.application.configure do
   #
   # Skip DNS rebinding protection for the default health check endpoint.
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+
+  # Fallback: allow render.com domains
+  config.hosts << /.*\.onrender\.com/
 
   # Raise errors in case of n+1 queries
   config.active_record.strict_loading_by_default = true

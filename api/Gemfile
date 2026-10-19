@@ -18,6 +18,8 @@ gem 'rails', '~> 8.1.2'
 gem 'pg'
 # Use Puma as the app server
 gem 'puma'
+# For Active Storage to R2 Cloudflare
+gem "aws-sdk-s3", "~> 1.0"
 
 # Use Active Model has_secure_password
 # gem 'bcrypt', '~> 3.1.7'
