@@ -266,7 +266,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_12_112442) do
     t.bigint "parent_work_id"
     t.string "poster"
     t.date "release_date"
-    t.integer "release_year"
     t.integer "season_number"
     t.string "slug", null: false
     t.string "source"
@@ -276,6 +275,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_12_112442) do
     t.float "tmdb_rating"
     t.datetime "updated_at", null: false
     t.string "work_type", null: false
+    t.integer "release_year"
     t.index ["franchise_id"], name: "index_works_on_franchise_id"
     t.index ["parent_work_id", "season_number"], name: "index_works_on_parent_work_id_and_season_number", unique: true
     t.index ["parent_work_id"], name: "index_works_on_parent_work_id"
