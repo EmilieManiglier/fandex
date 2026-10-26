@@ -215,7 +215,7 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     jmespath (1.6.2)
-    json (2.21.2)
+    json (3.1.0)
     json-schema (6.2.0)
       addressable (~> 2.8)
       bigdecimal (>= 3.1, < 5)
@@ -573,7 +573,7 @@ DEPENDENCIES
   faraday-retry
   image_processing (~> 1.2)
   importmap-rails
-  json (< 3)
+  json (< 4)
   json-schema_builder
   letter_opener_web
   listen

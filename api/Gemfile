@@ -37,7 +37,7 @@ gem 'blueprinter'
 
 gem 'faraday'
 gem 'faraday-retry'
-gem 'json', '< 3'
+gem 'json', '< 4'
 
 # Mailing
 gem 'mailjet'
