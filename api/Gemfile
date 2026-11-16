@@ -10,7 +10,7 @@ gem 'importmap-rails'
 gem 'propshaft'
 
 # Admin
-gem 'activeadmin', '4.0.0.beta22'
+gem 'activeadmin', '4.0.0.beta23'
 
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
 gem 'rails', '~> 8.1.4'
