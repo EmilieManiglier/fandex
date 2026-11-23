@@ -2954,12 +2954,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extension-history@npm:^3.32.2":
-  version: 3.32.2
-  resolution: "@tiptap/extension-history@npm:3.32.2"
+"@tiptap/extension-history@npm:^3.34.0":
+  version: 3.34.0
+  resolution: "@tiptap/extension-history@npm:3.34.0"
   peerDependencies:
-    "@tiptap/extensions": 3.32.2
-  checksum: 10c0/75666a3a5e604c94fd58d5fdc4fc8fad517576e638c7306db1080537596d90e20291c4650832c56e6017a0abf74b542a3a4ac5849f36dc8eb9215537dbaf9324
+    "@tiptap/extensions": 3.34.0
+  checksum: 10c0/6e91ef1060086335bbbc2e673565788392e874765b4c84577e4feaa42978e1cecd44b4c3f4f4739f8ed30d45a501396e68208c669b2f6797886f98276c34e6d4
   languageName: node
   linkType: hard
 
@@ -5506,7 +5506,7 @@ __metadata:
     "@nuxt/image": "npm:^2.2.1"
     "@nuxt/ui": "npm:^4.13.0"
     "@pinia/nuxt": "npm:^1.0.3"
-    "@tiptap/extension-history": "npm:^3.32.2"
+    "@tiptap/extension-history": "npm:^3.34.0"
     "@tiptap/starter-kit": "npm:^3.34.0"
     "@types/node": "npm:^26.6.6"
     isomorphic-dompurify: "npm:^4.7.0"
