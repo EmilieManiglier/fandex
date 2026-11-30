@@ -21,7 +21,7 @@
     "@pinia/nuxt": "^1.0.3",
     "@tiptap/extension-history": "^3.35.0",
     "@tiptap/starter-kit": "^3.34.0",
-    "isomorphic-dompurify": "^4.7.0",
+    "isomorphic-dompurify": "^4.9.0",
     "nuxt": "^4.6.2",
     "nuxt-lucide-icons": "2.1.0",
     "nuxt-tiptap-editor": "3.4.0",
