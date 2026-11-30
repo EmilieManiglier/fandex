@@ -134,14 +134,14 @@ async function handleFavoriteClick() {
         </div>
 
         <div class="flex flex-col gap-6 md:flex-row">
-          <div v-if="work.episode_count" class="flex flex-col gap-1 whitespace-nowrap">
+          <div v-if="work.episode_count" class="flex flex-col gap-1 whitespace-nowrap lg:w-44 lg:shrink-0">
             <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
               Nombre d'épisodes
             </span>
             <span class="text-sm">{{ work.episode_count ?? 'N/A' }}</span>
           </div>
 
-          <div v-if="work.chapter_count" class="flex flex-col gap-1 whitespace-nowrap">
+          <div v-if="work.chapter_count" class="flex flex-col gap-1 whitespace-nowrap lg:w-44 lg:shrink-0">
             <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
               Nombre de chapitres
             </span>
@@ -150,7 +150,7 @@ async function handleFavoriteClick() {
 
           <div
             v-if="work.release_date || work.release_year"
-            class="flex flex-col gap-1 whitespace-nowrap"
+            class="flex flex-col gap-1 whitespace-nowrap lg:w-44 lg:shrink-0"
             :class="{
               'md:border-border md:border-l md:pl-4': work.episode_count || work.chapter_count
             }"
@@ -169,7 +169,7 @@ async function handleFavoriteClick() {
           </div>
 
           <div
-            class="flex flex-col gap-1 whitespace-nowrap"
+            class="flex flex-col gap-1 whitespace-nowrap lg:w-44 lg:shrink-0"
             :class="{
               'md:border-border md:border-l md:pl-4':
                 work.episode_count || work.chapter_count || work.release_date || work.release_year
@@ -185,7 +185,7 @@ async function handleFavoriteClick() {
 
           <div
             v-if="work.genres && work.genres.length"
-            class="md:border-border flex flex-col gap-1 whitespace-nowrap md:border-l md:pl-4"
+            class="md:border-border flex flex-col gap-1 whitespace-nowrap md:border-l md:pl-4 lg:min-w-44"
           >
             <span class="text-xs font-bold text-gray-300 uppercase">Genres</span>
             <div class="flex flex-wrap gap-2">

@@ -198,10 +198,18 @@ module Api
         end
         works = works.where.not(global_rating: nil) if work_params[:rating].present?
 
-        works
-            .then { |scope| apply_filters(scope) }
-            .order(order)
-            .distinct
+        apply_sorting(apply_filters(works), order).distinct
+      end
+
+      def apply_sorting(works, order)
+        works = works.order_by_search_relevance(work_params[:search]) if sort_by_search_relevance?
+        works.order(order)
+      end
+
+      # Relevance takes precedence only when the client did not ask for an explicit sort
+      def sort_by_search_relevance?
+        work_params[:search].present? &&
+          [:sort_by, :user_rating, :rating, :with_top_rating].none? { |key| work_params[key].present? }
       end
 
       def default_order

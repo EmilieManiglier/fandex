@@ -77,18 +77,50 @@ class Work < ApplicationRecord
   scope :by_status, ->(status) { where(status: status) }
   scope :by_genres, ->(slugs) { joins(:genres).where(genres: { slug: slugs }) }
   scope :by_countries, ->(codes) { where(original_language: codes) }
+  # Matches the term in the title, slug, alternative titles or synopsis (HTML tags stripped).
+  # Case and accent insensitive
   scope :search, lambda { |term|
-    sanitized = sanitize_sql_like(term)
-    where(
-      'title ILIKE :term OR slug ILIKE :term OR array_to_string(alternative_titles, \' \') ILIKE :term',
-      term: "%#{sanitized}%"
-    )
+    where(<<~SQL.squish, term: "%#{sanitize_sql_like(term.to_s.strip)}%")
+      unaccent(works.title) ILIKE unaccent(:term)
+      OR works.slug ILIKE unaccent(:term)
+      OR unaccent(array_to_string(works.alternative_titles, ' ')) ILIKE unaccent(:term)
+      OR EXISTS (
+        SELECT 1 FROM action_text_rich_texts search_synopsis
+        WHERE search_synopsis.record_type = 'Work'
+          AND search_synopsis.record_id = works.id
+          AND search_synopsis.name = 'synopsis'
+          AND unaccent(regexp_replace(search_synopsis.body, '<[^>]+>', ' ', 'g')) ILIKE unaccent(:term)
+      )
+    SQL
+  }
+
+  # Orders works by search relevance: exact title > title prefix > title contains > alternative title/slug > synopsis.
+  # The rank is exposed as a `search_rank` column so it stays compatible with DISTINCT queries.
+  scope :order_by_search_relevance, lambda { |term|
+    rank_sql = sanitize_sql_array([<<~SQL.squish, search_rank_params(term)])
+      CASE
+        WHEN unaccent(works.title) ILIKE unaccent(:exact) THEN 0
+        WHEN unaccent(works.title) ILIKE unaccent(:prefix) THEN 1
+        WHEN unaccent(works.title) ILIKE unaccent(:contains) THEN 2
+        WHEN unaccent(array_to_string(works.alternative_titles, ' ')) ILIKE unaccent(:contains)
+          OR works.slug ILIKE unaccent(:contains) THEN 3
+        ELSE 4
+      END AS search_rank
+    SQL
+
+    relation = select_values.empty? ? select(arel_table[Arel.star]) : all
+    relation.select(Arel.sql(rank_sql)).order(Arel.sql('search_rank ASC'))
   }
 
   before_validation :generate_slug, if: -> { slug.blank? }
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
 
   after_save :recalculate_global_rating!, if: :saved_change_to_tmdb_rating?
+
+  def self.search_rank_params(term)
+    sanitized = sanitize_sql_like(term.to_s.strip)
+    { exact: sanitized, prefix: "#{sanitized}%", contains: "%#{sanitized}%" }
+  end
 
   def season_group
     parent_work || self
