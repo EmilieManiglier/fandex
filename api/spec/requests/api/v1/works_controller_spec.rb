@@ -3,6 +3,68 @@
 require 'rails_helper'
 
 RSpec.describe Api::V1::WorksController do
+  describe '#GET /api/v1/works/suggestions' do
+    let(:path) { '/api/v1/works/suggestions' }
+
+    before do
+      create(:work, title: 'Another Batman Story', release_date: '2010-01-01')
+      create(:work, title: 'Batman', release_date: '1989-01-01')
+      create(:work, title: 'Gotham', alternative_titles: ['Batman Begins'], release_date: '2014-01-01')
+      create(:work, title: 'Unrelated', synopsis: 'Nothing to see')
+    end
+
+    context 'with a matching term' do
+      before { get path, params: { search: 'bâtman' } }
+
+      it 'returns matching works ranked by relevance' do
+        expect(json_response['works'].pluck('title')).to eq(['Batman', 'Another Batman Story', 'Gotham'])
+      end
+
+      it 'returns the total count of matching works' do
+        expect(json_response['meta']['count']).to eq(3)
+      end
+
+      it 'returns a lightweight payload' do
+        expect(json_response['works'].first.keys).to contain_exactly(
+          'alternative_titles', 'id', 'poster', 'release_date', 'release_year', 'slug', 'title', 'work_type'
+        )
+      end
+    end
+
+    context 'with a limit' do
+      before { get path, params: { search: 'batman', limit: 1 } }
+
+      it 'limits the returned works' do
+        expect(json_response['works'].pluck('title')).to eq(['Batman'])
+      end
+
+      it 'still counts every matching work' do
+        expect(json_response['meta']['count']).to eq(3)
+      end
+    end
+
+    it 'caps the limit' do
+      stub_const("#{described_class}::SUGGESTIONS_MAX_LIMIT", 2)
+      get path, params: { search: 'batman', limit: 100 }
+
+      expect(json_response['works'].size).to eq(described_class::SUGGESTIONS_MAX_LIMIT)
+    end
+
+    it 'returns no work when the term is too short' do
+      get path, params: { search: ' b ' }
+
+      expect(json_response).to eq({ 'works' => [], 'meta' => { 'count' => 0 } })
+    end
+
+    it 'excludes seasons' do
+      parent = Work.find_by(title: 'Batman')
+      create(:work, title: 'Batman Season 2', parent_work: parent, season_number: 2)
+      get path, params: { search: 'batman season' }
+
+      expect(json_response['works']).to be_empty
+    end
+  end
+
   describe '#GET /api/v1/works/stats' do
     before do
       create_list(:work, 2, work_type: 'movie')

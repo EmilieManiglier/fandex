@@ -1,0 +1,25 @@
+# frozen_string_literal: true
+
+# Normalizes text for case and accent insensitive search: "Pokémon Œuvre" => "pokemon oeuvre".
+# Non-latin scripts (Japanese, Korean...) are kept as is.
+# The same normalization must be applied to the stored search columns and to the searched term.
+module SearchNormalizer
+  LIGATURES = { 'œ' => 'oe', 'æ' => 'ae', 'ß' => 'ss', 'ø' => 'o', 'đ' => 'd', 'ł' => 'l' }.freeze
+  LIGATURES_REGEX = Regexp.union(LIGATURES.keys)
+  ACCENTS_REGEX = /(?<=[\p{Latin}\p{Greek}\p{Cyrillic}])\p{Mn}+/
+
+  module_function
+
+  def normalize(text)
+    return '' if text.blank?
+
+    text.to_s
+        .unicode_normalize(:nfkd) # Splits accented chars ("é" => "e" + combining accent)
+        .gsub(ACCENTS_REGEX, '') # Removes accents of latin, greek and cyrillic letters ("ピ" stays "ピ")
+        .unicode_normalize(:nfc) # Recomposes the other scripts (Korean, Japanese...)
+        .downcase
+        .gsub(LIGATURES_REGEX, LIGATURES)
+        .gsub(/\s+/, ' ')
+        .strip
+  end
+end

@@ -4,6 +4,10 @@ module Api
   module V1
     # WorksController
     class WorksController < ApiController
+      SUGGESTIONS_DEFAULT_LIMIT = 10
+      SUGGESTIONS_MAX_LIMIT = 15
+      SUGGESTIONS_MIN_SEARCH_LENGTH = 2
+
       before_action :require_admin, only: [:create, :update, :destroy]
       before_action :set_work, only: [:show, :update, :destroy]
 
@@ -22,6 +26,25 @@ module Api
         return render404 unless @work
 
         render json: WorkSerializer.render(@work, view: :show, current_user: current_user), status: :ok
+      end
+
+      # Lightweight search used by the header search bar: ranked by relevance, minimal payload
+      def suggestions
+        term = params[:search].to_s.strip
+        if SearchNormalizer.normalize(term).length < SUGGESTIONS_MIN_SEARCH_LENGTH
+          return render json: { works: [], meta: { count: 0 } }, status: :ok
+        end
+
+        works = Work.where(parent_work_id: nil).search(term)
+        ranked_works = works.with_attached_poster_image
+                            .order_by_search_relevance(term)
+                            .order(default_order)
+                            .limit(suggestions_limit)
+
+        render json: {
+          works: WorkSuggestionSerializer.render_as_json(ranked_works),
+          meta: { count: works.count }
+        }, status: :ok
       end
 
       def stats
@@ -67,6 +90,10 @@ module Api
       end
 
       private
+
+      def suggestions_limit
+        params.fetch(:limit, SUGGESTIONS_DEFAULT_LIMIT).to_i.clamp(1, SUGGESTIONS_MAX_LIMIT)
+      end
 
       def set_work
         @work = Work.includes(:genres, :parent_work, seasons: :genres,

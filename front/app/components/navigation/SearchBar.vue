@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ROUTES } from '~/constants/routeNames';
-import { workTypeLabels, type PaginatedWorks, type Work } from '~/types/work';
+import { workTypeLabels, type WorkSuggestion, type WorkSuggestions } from '~/types/work';
 
 const { autofocus = false, showShortcutHint = false } = defineProps<{
   autofocus?: boolean;
@@ -12,6 +12,8 @@ const MIN_SEARCH_LENGTH = 2;
 const SUGGESTIONS_LIMIT = 10;
 const DEBOUNCE_DELAY = 250;
 const SKELETON_ROWS = 5;
+const CACHE_MAX_ENTRIES = 50;
+const CACHE_TTL = 5 * 60 * 1000;
 
 const route = useRoute();
 const router = useRouter();
@@ -19,7 +21,7 @@ const apiFetch = useApiFetchRaw();
 const listboxId = useId();
 
 const searchTerm = ref('');
-const results = ref<Work[]>([]);
+const results = ref<WorkSuggestion[]>([]);
 const totalCount = ref(0);
 const isLoading = ref(false);
 const hasError = ref(false);
@@ -29,6 +31,9 @@ const inputComponent = useTemplateRef('inputComponent');
 
 let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
 let latestRequestId = 0;
+let abortController: AbortController | null = null;
+// Avoids requesting the API again when the user deletes characters or retypes a previous term
+const suggestionsCache = new Map<string, { data: WorkSuggestions; expiresAt: number }>();
 
 const trimmedTerm = computed(() => searchTerm.value.trim());
 const canSearch = computed(() => trimmedTerm.value.length >= MIN_SEARCH_LENGTH);
@@ -46,22 +51,60 @@ const activeDescendant = computed(() =>
     : undefined
 );
 
+function cacheKey(term: string): string {
+  return term.toLowerCase();
+}
+
+function getCachedSuggestions(term: string): WorkSuggestions | null {
+  const entry = suggestionsCache.get(cacheKey(term));
+
+  if (!entry) return null;
+  if (entry.expiresAt < Date.now()) {
+    suggestionsCache.delete(cacheKey(term));
+    return null;
+  }
+
+  return entry.data;
+}
+
+function cacheSuggestions(term: string, data: WorkSuggestions) {
+  // Map keeps insertion order: drop the oldest entry when full
+  if (suggestionsCache.size >= CACHE_MAX_ENTRIES) {
+    const oldestKey = suggestionsCache.keys().next().value;
+    if (oldestKey !== undefined) suggestionsCache.delete(oldestKey);
+  }
+
+  suggestionsCache.set(cacheKey(term), { data, expiresAt: Date.now() + CACHE_TTL });
+}
+
+function showSuggestions(data: WorkSuggestions) {
+  results.value = data.works;
+  totalCount.value = data.meta.count;
+  activeIndex.value = -1;
+  hasError.value = false;
+  isLoading.value = false;
+}
+
 async function fetchSuggestions(term: string) {
   const requestId = ++latestRequestId;
   isLoading.value = true;
   hasError.value = false;
 
+  // Cancels the previous request still in flight
+  abortController?.abort();
+  abortController = new AbortController();
+
   try {
-    const data = await apiFetch<PaginatedWorks>('/works', {
-      query: { search: term, limit: SUGGESTIONS_LIMIT }
+    const data = await apiFetch<WorkSuggestions>('/works/suggestions', {
+      query: { search: term, limit: SUGGESTIONS_LIMIT },
+      signal: abortController.signal
     });
 
     // Ignore responses from outdated requests
     if (requestId !== latestRequestId) return;
 
-    results.value = data.works;
-    totalCount.value = data.meta.count;
-    activeIndex.value = -1;
+    cacheSuggestions(term, data);
+    showSuggestions(data);
   } catch {
     if (requestId !== latestRequestId) return;
 
@@ -78,6 +121,7 @@ watch(trimmedTerm, (term) => {
 
   if (term.length < MIN_SEARCH_LENGTH) {
     latestRequestId++;
+    abortController?.abort();
     results.value = [];
     totalCount.value = 0;
     isLoading.value = false;
@@ -85,14 +129,24 @@ watch(trimmedTerm, (term) => {
     return;
   }
 
-  isLoading.value = true;
   isOpen.value = true;
+
+  const cached = getCachedSuggestions(term);
+  if (cached) {
+    latestRequestId++;
+    abortController?.abort();
+    showSuggestions(cached);
+    return;
+  }
+
+  isLoading.value = true;
   activeIndex.value = -1;
   debounceTimeout = setTimeout(() => fetchSuggestions(term), DEBOUNCE_DELAY);
 });
 
 onBeforeUnmount(() => {
   if (debounceTimeout) clearTimeout(debounceTimeout);
+  abortController?.abort();
 });
 
 function close() {
@@ -120,7 +174,7 @@ function goToAllResults() {
   reset();
 }
 
-function goToWork(work: Work) {
+function goToWork(work: WorkSuggestion) {
   router.push(`${ROUTES.catalogue}/${work.slug}`);
   reset();
 }
@@ -188,7 +242,7 @@ function normalizeForSearch(text: string): string {
 }
 
 // Explains why a work matches when the term is not in its title
-function matchHint(work: Work): string | null {
+function matchHint(work: WorkSuggestion): string | null {
   const term = normalizeForSearch(trimmedTerm.value);
 
   if (normalizeForSearch(work.title).includes(term)) return null;
@@ -201,7 +255,7 @@ function matchHint(work: Work): string | null {
   return 'Correspondance dans le synopsis';
 }
 
-function releaseYear(work: Work): number | string | null {
+function releaseYear(work: WorkSuggestion): number | string | null {
   return work.release_year ?? work.release_date?.slice(0, 4) ?? null;
 }
 
