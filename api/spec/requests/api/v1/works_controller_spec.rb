@@ -483,6 +483,28 @@ RSpec.describe Api::V1::WorksController do
           end
         end
 
+        context 'when combined with a genres filter' do
+          let(:drama) { Genre.create!(name: 'Drama', slug: 'drama-search') }
+
+          before do
+            create(:work, title: 'Batman Drama', genres: [drama], global_rating: 4.0)
+            create(:work, title: 'Batman Comedy', global_rating: 4.0)
+            get '/api/v1/works', params: { search: 'batman drama', genres: drama.slug }
+          end
+
+          it 'returns works matching both the search and the genre, once' do
+            expect(json_response['works'].pluck('title')).to eq(['Batman Drama'])
+          end
+        end
+
+        context 'with a very long term' do
+          before { get '/api/v1/works', params: { search: "Dark Knight#{' ' * 200}zzz" } }
+
+          it 'truncates the term instead of failing' do
+            expect(json_response['works'].pluck('slug')).to include(work_by_title.slug)
+          end
+        end
+
         context 'when searching in the synopsis' do
           before { get '/api/v1/works', params: { search: 'saving Gotham' } }
 

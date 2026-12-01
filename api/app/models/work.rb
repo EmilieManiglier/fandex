@@ -77,17 +77,29 @@ class Work < ApplicationRecord
   scope :by_status, ->(status) { where(status: status) }
   scope :by_genres, ->(slugs) { joins(:genres).where(genres: { slug: slugs }) }
   scope :by_countries, ->(codes) { where(original_language: codes) }
-  # Matches the term in the title, slug, alternative titles or synopsis, case and accent insensitive.
-  # Uses the precomputed `search_document` column, indexed with pg_trgm (GIN) to support LIKE '%term%'.
+  # Matches the term (String or SearchQuery), case and accent insensitive:
+  # - 3+ characters: in the title, alternative titles, slug or synopsis, through `search_document`
+  #   indexed with pg_trgm (GIN) for LIKE '%term%';
+  # - 1-2 characters: titles starting with the term only (trigrams need 3 characters),
+  #   through the `search_title` text_pattern_ops index.
   scope :search, lambda { |term|
-    where('works.search_document LIKE ?', "%#{sanitize_sql_like(SearchNormalizer.normalize(term))}%")
+    query = SearchQuery.wrap(term)
+    next all if query.blank?
+
+    if query.short?
+      where('works.search_title LIKE ?', query.prefix_pattern)
+    else
+      where('works.search_document LIKE ?', query.contains_pattern)
+    end
   }
 
   # Orders works by search relevance: exact title > title prefix > title contains > alternative title/slug > synopsis.
-  # The rank is exposed as a `search_rank` column so it stays compatible with DISTINCT queries.
+  # The rank expression is also selected (as `search_rank`) so it stays compatible with DISTINCT queries.
+  # Ordering by the expression, not its alias, keeps it valid in the DISTINCT subquery Rails builds
+  # when eager loading with a limit (e.g. search combined with the genres filter).
   scope :order_by_search_relevance, lambda { |term|
-    normalized = sanitize_sql_like(SearchNormalizer.normalize(term))
-    patterns = { exact: normalized, prefix: "#{normalized}%", contains: "%#{normalized}%" }
+    query = SearchQuery.wrap(term)
+    patterns = { exact: query.normalized, prefix: query.prefix_pattern, contains: query.contains_pattern }
     rank_sql = sanitize_sql_array([<<~SQL.squish, patterns])
       CASE
         WHEN works.search_title = :exact THEN 0
@@ -95,11 +107,11 @@ class Work < ApplicationRecord
         WHEN works.search_title LIKE :contains THEN 2
         WHEN works.search_alternative_titles LIKE :contains OR works.slug LIKE :contains THEN 3
         ELSE 4
-      END AS search_rank
+      END
     SQL
 
     relation = select_values.empty? ? select(arel_table[Arel.star]) : all
-    relation.select(Arel.sql(rank_sql)).order(Arel.sql('search_rank ASC'))
+    relation.select(Arel.sql("#{rank_sql} AS search_rank")).order(Arel.sql("#{rank_sql} ASC"))
   }
 
   before_validation :generate_slug, if: -> { slug.blank? }
@@ -107,21 +119,6 @@ class Work < ApplicationRecord
 
   before_save :refresh_search_columns, if: :search_columns_outdated?
   after_save :recalculate_global_rating!, if: :saved_change_to_tmdb_rating?
-
-  # Normalized values stored in the search columns (also used by the backfill migration).
-  # Fields are separated by new lines so that a term cannot match across two fields.
-  def self.search_columns_for(title:, slug:, alternative_titles:, synopsis:)
-    normalized_alternative_titles = Array(alternative_titles).map { |alt| SearchNormalizer.normalize(alt) }
-                                                             .compact_blank.join("\n")
-    search_title = SearchNormalizer.normalize(title)
-
-    {
-      search_title: search_title,
-      search_alternative_titles: normalized_alternative_titles,
-      search_document: [search_title, normalized_alternative_titles, slug.to_s.downcase,
-                        SearchNormalizer.normalize(synopsis)].compact_blank.join("\n")
-    }
-  end
 
   def season_group
     parent_work || self
@@ -160,14 +157,16 @@ class Work < ApplicationRecord
 
   private
 
+  # The synopsis association is only checked when already loaded: assigning `synopsis=` always loads it,
+  # so an unloaded association means an unchanged synopsis (avoids one query per save).
   def search_columns_outdated?
     search_document.nil? || title_changed? || slug_changed? || alternative_titles_changed? ||
-      rich_text_synopsis&.changed?
+      (association(:rich_text_synopsis).loaded? && rich_text_synopsis&.changed?)
   end
 
   def refresh_search_columns
     assign_attributes(
-      self.class.search_columns_for(
+      WorkSearchColumns.compute(
         title: title, slug: slug, alternative_titles: alternative_titles,
         synopsis: rich_text_synopsis&.body&.to_plain_text
       )

@@ -109,4 +109,37 @@ RSpec.describe WorkImporter do
       end
     end
   end
+
+  describe 'search columns of imported works' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:importer) { described_class.new(source: :tmdb, media_type: :movies, pages: 1) }
+    let(:tmdb_movie) do
+      { 'id' => 4242, 'title' => 'Le Voyage de Chihiro', 'original_title' => 'Sen to Chihiro no Kamikakushi',
+        'overview' => 'Une fillette égarée', 'release_date' => '2001-07-20', 'original_language' => 'ja' }
+    end
+
+    before do
+      allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:discover_movies).and_return({ 'total_pages' => 1, 'results' => [tmdb_movie] })
+      allow(importer).to receive(:sleep)
+    end
+
+    it 'makes imported works searchable by title' do
+      importer.call
+
+      expect(Work.search('voyage de chihiro').pluck(:tmdb_id)).to eq([4242])
+    end
+
+    it 'makes imported works searchable by synopsis, accents ignored' do
+      importer.call
+
+      expect(Work.search('fillette egaree').pluck(:tmdb_id)).to eq([4242])
+    end
+
+    it 'does not match a term spanning two fields' do
+      importer.call
+
+      expect(Work.search('chihiro une fillette')).to be_empty
+    end
+  end
 end

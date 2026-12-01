@@ -30,14 +30,14 @@ module Api
 
       # Lightweight search used by the header search bar: ranked by relevance, minimal payload
       def suggestions
-        term = params[:search].to_s.strip
-        if SearchNormalizer.normalize(term).length < SUGGESTIONS_MIN_SEARCH_LENGTH
+        query = SearchQuery.new(params[:search])
+        if query.length < SUGGESTIONS_MIN_SEARCH_LENGTH
           return render json: { works: [], meta: { count: 0 } }, status: :ok
         end
 
-        works = Work.where(parent_work_id: nil).search(term)
+        works = Work.where(parent_work_id: nil).search(query)
         ranked_works = works.with_attached_poster_image
-                            .order_by_search_relevance(term)
+                            .order_by_search_relevance(query)
                             .order(default_order)
                             .limit(suggestions_limit)
 
@@ -90,6 +90,11 @@ module Api
       end
 
       private
+
+      # Normalized once and shared by the search and relevance scopes
+      def search_query
+        @search_query ||= SearchQuery.new(work_params[:search])
+      end
 
       def suggestions_limit
         params.fetch(:limit, SUGGESTIONS_DEFAULT_LIMIT).to_i.clamp(1, SUGGESTIONS_MAX_LIMIT)
@@ -185,7 +190,7 @@ module Api
 
       def apply_filters(works)
         works = works.by_work_type(work_params[:work_type]) if work_params[:work_type].present?
-        works = works.search(work_params[:search]) if work_params[:search].present?
+        works = works.search(search_query) if search_query.present?
 
         Work::FILTERABLE_ATTRIBUTES.each do |param_key, scope_name|
           works = works.public_send(scope_name, work_params[param_key]) if work_params[param_key].present?
@@ -229,13 +234,13 @@ module Api
       end
 
       def apply_sorting(works, order)
-        works = works.order_by_search_relevance(work_params[:search]) if sort_by_search_relevance?
+        works = works.order_by_search_relevance(search_query) if sort_by_search_relevance?
         works.order(order)
       end
 
       # Relevance takes precedence only when the client did not ask for an explicit sort
       def sort_by_search_relevance?
-        work_params[:search].present? &&
+        search_query.present? &&
           [:sort_by, :user_rating, :rating, :with_top_rating].none? { |key| work_params[key].present? }
       end
 
