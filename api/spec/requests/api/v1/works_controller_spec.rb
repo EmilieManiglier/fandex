@@ -56,6 +56,18 @@ RSpec.describe Api::V1::WorksController do
       expect(json_response).to eq({ 'works' => [], 'meta' => { 'count' => 0 } })
     end
 
+    it 'does not accept a format suffix' do
+      get '/api/v1/works/suggestions.json', params: { search: 'batman' }
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'answers HEAD requests without a body' do
+      head path, params: { search: 'batman' }
+
+      expect(response.body).to be_empty
+    end
+
     it 'excludes seasons' do
       parent = Work.find_by(title: 'Batman')
       create(:work, title: 'Batman Season 2', parent_work: parent, season_number: 2)

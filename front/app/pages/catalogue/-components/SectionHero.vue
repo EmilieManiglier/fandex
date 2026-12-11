@@ -109,7 +109,7 @@ async function handleFavoriteClick() {
         </div>
       </div>
 
-      <div class="flex flex-1 flex-col items-start gap-4">
+      <div class="flex min-w-0 flex-1 flex-col items-start gap-4">
         <div class="flex items-center gap-2">
           <UBadge v-if="work.work_type" :color="workTypeColor(work.work_type)">
             {{ workTypeLabels[work.work_type] }}
@@ -133,15 +133,21 @@ async function handleFavoriteClick() {
           <Rating :work="work" @rating-changed="emit('rating-changed')" />
         </div>
 
-        <div class="flex flex-col gap-6 md:flex-row">
-          <div v-if="work.episode_count" class="flex flex-col gap-1 whitespace-nowrap lg:w-44 lg:shrink-0">
+        <div class="flex flex-col gap-6 md:flex-row md:flex-wrap md:gap-y-4">
+          <div
+            v-if="work.episode_count"
+            class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
+          >
             <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
               Nombre d'épisodes
             </span>
             <span class="text-sm">{{ work.episode_count ?? 'N/A' }}</span>
           </div>
 
-          <div v-if="work.chapter_count" class="flex flex-col gap-1 whitespace-nowrap lg:w-44 lg:shrink-0">
+          <div
+            v-if="work.chapter_count"
+            class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
+          >
             <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
               Nombre de chapitres
             </span>
@@ -150,7 +156,7 @@ async function handleFavoriteClick() {
 
           <div
             v-if="work.release_date || work.release_year"
-            class="flex flex-col gap-1 whitespace-nowrap lg:w-44 lg:shrink-0"
+            class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
             :class="{
               'md:border-border md:border-l md:pl-4': work.episode_count || work.chapter_count
             }"
@@ -169,7 +175,7 @@ async function handleFavoriteClick() {
           </div>
 
           <div
-            class="flex flex-col gap-1 whitespace-nowrap lg:w-44 lg:shrink-0"
+            class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
             :class="{
               'md:border-border md:border-l md:pl-4':
                 work.episode_count || work.chapter_count || work.release_date || work.release_year
@@ -185,7 +191,7 @@ async function handleFavoriteClick() {
 
           <div
             v-if="work.genres && work.genres.length"
-            class="md:border-border flex flex-col gap-1 whitespace-nowrap md:border-l md:pl-4 lg:min-w-44"
+            class="md:border-border flex flex-col gap-1 whitespace-nowrap md:border-l md:pl-4 xl:min-w-44"
           >
             <span class="text-xs font-bold text-gray-300 uppercase">Genres</span>
             <div class="flex flex-wrap gap-2">

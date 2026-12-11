@@ -18,8 +18,12 @@ class AddSearchColumnsToWorks < ActiveRecord::Migration[8.1]
     add_column :works, :search_document, :text, if_not_exists: true
     # rubocop:enable Rails/BulkChangeTable
 
-    # Only processes works without search columns: resumable
-    say_with_time('Backfilling works search columns') { WorkSearchColumns.refresh_all(only_missing: true) }
+    # Only processes works without search columns: resumable.
+    # WorkSearchColumns writes every current search column: when a later migration adds one (e.g. search_slug),
+    # this one cannot write it yet and that later migration runs the backfill instead.
+    if WorkSearchColumns::COLUMNS.all? { |column| column_exists?(:works, column) }
+      say_with_time('Backfilling works search columns') { WorkSearchColumns.refresh_all(only_missing: true) }
+    end
 
     add_index :works, :search_document, using: :gin, opclass: :gin_trgm_ops,
                                         algorithm: :concurrently, if_not_exists: true

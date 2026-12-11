@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ROUTES } from '~/constants/routeNames';
 import { workTypeLabels, type WorkSuggestion, type WorkSuggestions } from '~/types/work';
+import type { HighlightPart } from '~/utils/searchNormalizer';
 
 const { autofocus = false, showShortcutHint = false } = defineProps<{
   autofocus?: boolean;
@@ -28,6 +29,7 @@ const hasError = ref(false);
 const isOpen = ref(false);
 const activeIndex = ref(-1);
 const inputComponent = useTemplateRef('inputComponent');
+const listbox = useTemplateRef('listbox');
 
 let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
 let latestRequestId = 0;
@@ -85,13 +87,18 @@ function showSuggestions(data: WorkSuggestions) {
   isLoading.value = false;
 }
 
+// Invalidates the request in flight (its response will be ignored) and aborts it
+function cancelPendingRequest() {
+  latestRequestId++;
+  abortController?.abort();
+  abortController = null;
+}
+
 async function fetchSuggestions(term: string) {
-  const requestId = ++latestRequestId;
+  cancelPendingRequest();
+  const requestId = latestRequestId;
   isLoading.value = true;
   hasError.value = false;
-
-  // Cancels the previous request still in flight
-  abortController?.abort();
   abortController = new AbortController();
 
   try {
@@ -118,10 +125,10 @@ async function fetchSuggestions(term: string) {
 
 watch(trimmedTerm, (term) => {
   if (debounceTimeout) clearTimeout(debounceTimeout);
+  // The previous term's request must not land during the debounce delay of the new term
+  cancelPendingRequest();
 
   if (term.length < MIN_SEARCH_LENGTH) {
-    latestRequestId++;
-    abortController?.abort();
     results.value = [];
     totalCount.value = 0;
     isLoading.value = false;
@@ -133,8 +140,6 @@ watch(trimmedTerm, (term) => {
 
   const cached = getCachedSuggestions(term);
   if (cached) {
-    latestRequestId++;
-    abortController?.abort();
     showSuggestions(cached);
     return;
   }
@@ -146,7 +151,7 @@ watch(trimmedTerm, (term) => {
 
 onBeforeUnmount(() => {
   if (debounceTimeout) clearTimeout(debounceTimeout);
-  abortController?.abort();
+  cancelPendingRequest();
 });
 
 function close() {
@@ -198,6 +203,23 @@ function moveActive(step: 1 | -1) {
   if (next >= optionsCount.value) activeIndex.value = -1;
   else if (next < -1) activeIndex.value = optionsCount.value - 1;
   else activeIndex.value = next;
+
+  scrollActiveOptionIntoView();
+}
+
+// Focus stays on the input (aria-activedescendant): the listbox must be scrolled manually so that the
+// option selected with the keyboard is visible. Not called on hover: the hovered option is already visible.
+async function scrollActiveOptionIntoView() {
+  await nextTick();
+
+  if (activeIndex.value < 0) {
+    listbox.value?.scrollTo({ top: 0 });
+    return;
+  }
+
+  document
+    .getElementById(`${listboxId}-option-${activeIndex.value}`)
+    ?.scrollIntoView({ block: 'nearest' });
 }
 
 function focus() {
@@ -232,16 +254,8 @@ watch(
   () => close()
 );
 
-// Lowercases and strips accents character by character, so indexes stay aligned with the
-// original text (mirrors the API `unaccent` + ILIKE matching)
-function normalizeForSearch(text: string): string {
-  return text
-    .split('')
-    .map((char) => char.normalize('NFD').charAt(0).toLowerCase().charAt(0))
-    .join('');
-}
-
-// Explains why a work matches when the term is not in its title
+// Explains why a work matches when the term is not in its title.
+// Uses the same normalization as the API (utils/searchNormalizer.ts) so hints agree with the results.
 function matchHint(work: WorkSuggestion): string | null {
   const term = normalizeForSearch(trimmedTerm.value);
 
@@ -260,17 +274,8 @@ function releaseYear(work: WorkSuggestion): number | string | null {
 }
 
 // Splits the title to highlight the searched term without using v-html
-function highlightParts(text: string): { text: string; match: boolean }[] {
-  const term = trimmedTerm.value;
-  const index = normalizeForSearch(text).indexOf(normalizeForSearch(term));
-
-  if (!term || index === -1) return [{ text, match: false }];
-
-  return [
-    { text: text.slice(0, index), match: false },
-    { text: text.slice(index, index + term.length), match: true },
-    { text: text.slice(index + term.length), match: false }
-  ].filter((part) => part.text);
+function highlightParts(text: string): HighlightPart[] {
+  return highlightSearchMatch(text, trimmedTerm.value);
 }
 </script>
 
@@ -360,6 +365,7 @@ function highlightParts(text: string): { text: string; match: boolean }[] {
 
       <ul
         :id="listboxId"
+        ref="listbox"
         role="listbox"
         aria-label="Suggestions de recherche"
         class="max-h-[min(70vh,36rem)] overflow-y-auto"

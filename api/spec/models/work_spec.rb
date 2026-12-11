@@ -21,6 +21,19 @@ RSpec.describe Work do
       expect(work.search_document).to eq("le chateau ambulant\nhauru no ugoku shiro\nhowl\nune jeune chapeliere")
     end
 
+    it 'stores the normalized slug' do
+      work.update!(slug: 'Château-Ambulant')
+
+      expect(work.reload).to have_attributes(search_slug: 'chateau-ambulant')
+    end
+
+    it 'fills a missing search column on the next save' do
+      described_class.where(id: work.id).update_all(search_slug: nil) # rubocop:disable Rails/SkipsModelValidations
+      described_class.find(work.id).update!(status: 'ongoing')
+
+      expect(work.reload.search_slug).to eq('howl')
+    end
+
     it 'refreshes the search document when the synopsis changes' do
       work.update!(synopsis: '<p>Un sortilège</p>')
 
@@ -55,6 +68,24 @@ RSpec.describe Work do
 
     it 'returns every work for a blank term' do
       expect(described_class.search('  ')).to contain_exactly(it_movie, bit_movie)
+    end
+  end
+
+  describe 'search by custom slug with accents' do
+    let!(:deja_vu) { create(:work, title: 'Another Title', slug: 'déjà-vu', synopsis: nil, alternative_titles: []) }
+
+    it 'finds the work with an unaccented slug' do
+      expect(described_class.search('deja-vu')).to contain_exactly(deja_vu)
+    end
+
+    it 'finds the work with the accented slug' do
+      expect(described_class.search('déjà-vu')).to contain_exactly(deja_vu)
+    end
+
+    it 'ranks a slug match with alternative title matches, above synopsis matches' do
+      synopsis_match = create(:work, title: 'Synopsis Match', synopsis: 'Un étrange déjà-vu', alternative_titles: [])
+
+      expect(described_class.search('deja-vu').order_by_search_relevance('deja-vu')).to eq([deja_vu, synopsis_match])
     end
   end
 

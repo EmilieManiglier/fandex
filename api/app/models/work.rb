@@ -105,7 +105,7 @@ class Work < ApplicationRecord
         WHEN works.search_title = :exact THEN 0
         WHEN works.search_title LIKE :prefix THEN 1
         WHEN works.search_title LIKE :contains THEN 2
-        WHEN works.search_alternative_titles LIKE :contains OR works.slug LIKE :contains THEN 3
+        WHEN works.search_alternative_titles LIKE :contains OR works.search_slug LIKE :contains THEN 3
         ELSE 4
       END
     SQL
@@ -160,7 +160,8 @@ class Work < ApplicationRecord
   # The synopsis association is only checked when already loaded: assigning `synopsis=` always loads it,
   # so an unloaded association means an unchanged synopsis (avoids one query per save).
   def search_columns_outdated?
-    search_document.nil? || title_changed? || slug_changed? || alternative_titles_changed? ||
+    WorkSearchColumns::COLUMNS.any? { |column| self[column].nil? } ||
+      title_changed? || slug_changed? || alternative_titles_changed? ||
       (association(:rich_text_synopsis).loaded? && rich_text_synopsis&.changed?)
   end
 

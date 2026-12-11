@@ -3,6 +3,9 @@
 # Normalizes text for case and accent insensitive search: "Pokémon Œuvre" => "pokemon oeuvre".
 # Non-latin scripts (Japanese, Korean...) are kept as is.
 # The same normalization must be applied to the stored search columns and to the searched term.
+#
+# Mirrored by front/app/utils/searchNormalizer.ts (highlights and match hints of the search dropdown):
+# any change here must be reported there, then existing rows recomputed (works:refresh_search_columns ALL=1).
 module SearchNormalizer
   LIGATURES = { 'œ' => 'oe', 'æ' => 'ae', 'ß' => 'ss', 'ø' => 'o', 'đ' => 'd', 'ł' => 'l' }.freeze
   LIGATURES_REGEX = Regexp.union(LIGATURES.keys)

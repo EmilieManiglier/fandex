@@ -11,9 +11,13 @@ module Rack
       req.ip if req.path == '/api/v1/users/password' && req.post?
     end
 
+    # Every request form running WorksController#suggestions: GET and HEAD (Rails routes HEAD to GET actions),
+    # with or without a format suffix (the route rejects suffixes, but the throttle must not depend on it).
+    # Rack::Attack already normalizes the path like the router (trailing and duplicate slashes).
+    works_suggestions_path = %r{\A/api/v1/works/suggestions(?:\.[^/]+)?\z}
     throttle('works_suggestions/ip', limit: ->(_req) { Rails.application.config.x.works_suggestions_throttle_limit },
                                      period: 1.minute) do |req|
-      req.ip if req.path == '/api/v1/works/suggestions' && req.get?
+      req.ip if (req.get? || req.head?) && req.path.match?(works_suggestions_path)
     end
 
     self.throttled_responder = lambda do |request|
