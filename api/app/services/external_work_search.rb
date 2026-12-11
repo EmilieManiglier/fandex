@@ -1,0 +1,80 @@
+# frozen_string_literal: true
+
+# Searches a title on the external API matching the work type (TMDB for movies, series and animes,
+# AniList for mangas and manhwas) and returns Work attributes ready to prefill the admin form.
+# Nothing is saved.
+class ExternalWorkSearch < ApplicationService
+  class SearchError < StandardError; end
+
+  LIMIT = 10
+  TMDB_WORK_TYPES = ['movie', 'serie', 'anime'].freeze
+  ANILIST_WORK_TYPES = ['manga', 'manhwa'].freeze
+  WORK_TYPES = (TMDB_WORK_TYPES + ANILIST_WORK_TYPES).freeze
+  RESULT_ATTRIBUTES = [
+    :title, :alternative_titles, :synopsis, :poster, :banner, :work_type, :status, :release_date,
+    :release_year, :original_language, :chapter_count, :tmdb_id, :tmdb_rating, :anilist_id, :anilist_rating
+  ].freeze
+
+  def initialize(query:, work_type:)
+    super()
+    @query = query.to_s.strip
+    @work_type = work_type.to_s
+  end
+
+  def call
+    raise ArgumentError, "Unknown work type: #{@work_type}" unless WORK_TYPES.include?(@work_type)
+
+    results = TMDB_WORK_TYPES.include?(@work_type) ? search_tmdb : search_anilist
+    with_existing_works(results)
+  rescue ExternalApis::Tmdb::TmdbError, ExternalApis::Anilist::AnilistError, Faraday::Error => e
+    raise SearchError, e.message
+  end
+
+  private
+
+  def search_tmdb
+    client = ExternalApis::Tmdb::Client.new
+    entries = @work_type == 'movie' ? client.search_movies(@query) : client.search_tv(@query)
+
+    entries.fetch('results', []).first(LIMIT).map do |entry|
+      attributes = tmdb_attributes(entry)
+      genre_ids = attributes.delete(:tmdb_genre_ids)
+      build_result(attributes, source: 'tmdb', genre_ids: Genre.where(tmdb_id: genre_ids).ids, custom_genres: [])
+    end
+  end
+
+  def tmdb_attributes(entry)
+    if @work_type == 'movie'
+      ExternalApis::Tmdb::Mapper.movie_to_work(entry)
+    else
+      # The admin chose the work type: it prevails over the anime detection of the mapper
+      ExternalApis::Tmdb::Mapper.tv_to_work(entry, work_type: @work_type).merge(work_type: @work_type)
+    end
+  end
+
+  def search_anilist
+    country = WorkImporter::ANILIST_COUNTRIES.fetch(@work_type.to_sym)
+    medias = ExternalApis::Anilist::Client.new.search_manga(@query, country: country, limit: LIMIT)
+
+    medias.map do |media|
+      attributes = ExternalApis::Anilist::Mapper.manga_to_work(media)
+      genre_names = attributes.delete(:genre_names)
+      genres = Genre.where(slug: genre_names.map(&:parameterize))
+      custom_genres = genre_names.reject { |name| genres.any? { |genre| genre.slug == name.parameterize } }
+      build_result(attributes, source: 'anilist', genre_ids: genres.map(&:id), custom_genres: custom_genres)
+    end
+  end
+
+  def build_result(attributes, source:, genre_ids:, custom_genres:)
+    attributes.slice(*RESULT_ATTRIBUTES)
+              .merge(source: source, genre_ids: genre_ids, custom_genres: custom_genres)
+  end
+
+  # Flags the results already in the catalog, so the admin can open them instead of creating a duplicate
+  def with_existing_works(results)
+    id_column = results.first&.dig(:source) == 'anilist' ? :anilist_id : :tmdb_id
+    slugs = Work.where(id_column => results.pluck(id_column)).pluck(id_column, :slug).to_h
+
+    results.map { |result| result.merge(existing_work_slug: slugs[result[id_column]]) }
+  end
+end

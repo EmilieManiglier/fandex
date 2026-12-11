@@ -1,0 +1,125 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe ExternalWorkSearch do
+  subject(:results) { described_class.call(query: 'solo', work_type: work_type) }
+
+  let(:tmdb_client) { instance_double(ExternalApis::Tmdb::Client) }
+  let(:anilist_client) { instance_double(ExternalApis::Anilist::Client) }
+  let(:media) do
+    { 'id' => 105_398, 'title' => { 'english' => 'Solo Leveling' }, 'countryOfOrigin' => 'KR',
+      'genres' => ['Action', 'Psychological'], 'averageScore' => 84 }
+  end
+
+  before do
+    allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(tmdb_client)
+    allow(ExternalApis::Anilist::Client).to receive(:new).and_return(anilist_client)
+    tmdb_show = { 'id' => 127_532, 'name' => 'Solo Leveling', 'original_name' => '俺だけレベルアップな件',
+                  'genre_ids' => [16], 'origin_country' => ['JP'], 'vote_average' => 8.2 }
+    allow(tmdb_client).to receive_messages(search_movies: { 'results' => [] }, search_tv: { 'results' => [tmdb_show] })
+    allow(anilist_client).to receive(:search_manga).and_return([media])
+  end
+
+  context 'with a movie' do
+    let(:work_type) { 'movie' }
+
+    it 'searches the movies on TMDB' do
+      results
+      expect(tmdb_client).to have_received(:search_movies).with('solo')
+    end
+  end
+
+  context 'with a serie' do
+    let(:work_type) { 'serie' }
+
+    it 'keeps the work type chosen by the admin' do
+      expect(results.first[:work_type]).to eq('serie')
+    end
+  end
+
+  context 'with an anime' do
+    let(:work_type) { 'anime' }
+    let!(:animation) { Genre.create!(name: 'Animation', tmdb_id: 16) }
+
+    it 'searches the TV shows on TMDB' do
+      results
+      expect(tmdb_client).to have_received(:search_tv).with('solo')
+    end
+
+    it 'returns the TMDB attributes' do
+      expect(results.first).to include(title: 'Solo Leveling', tmdb_id: 127_532, tmdb_rating: 8.2, source: 'tmdb')
+    end
+
+    it 'converts the TMDB genres to local genres' do
+      expect(results.first[:genre_ids]).to eq([animation.id])
+    end
+
+    it 'does not return the TMDB internal attributes' do
+      expect(results.first).not_to include(:tmdb_genre_ids, :global_rating)
+    end
+
+    it 'flags a work already in the catalog' do
+      create(:work, slug: 'solo-leveling-anime', tmdb_id: 127_532)
+      expect(results.first[:existing_work_slug]).to eq('solo-leveling-anime')
+    end
+  end
+
+  context 'with a manhwa' do
+    let(:work_type) { 'manhwa' }
+    let!(:action) { Genre.create!(name: 'Action') }
+
+    it 'searches the korean works on AniList' do
+      results
+      expect(anilist_client).to have_received(:search_manga).with('solo', country: 'KR', limit: described_class::LIMIT)
+    end
+
+    it 'returns the AniList attributes' do
+      expect(results.first).to include(title: 'Solo Leveling', anilist_id: 105_398, anilist_rating: 8.4)
+    end
+
+    it 'converts the known genres to local genres' do
+      expect(results.first[:genre_ids]).to eq([action.id])
+    end
+
+    it 'proposes the unknown genres as custom genres' do
+      expect(results.first[:custom_genres]).to eq(['Psychologique'])
+    end
+
+    it 'does not flag a new work' do
+      expect(results.first[:existing_work_slug]).to be_nil
+    end
+
+    it 'flags a work already in the catalog' do
+      create(:work, slug: 'solo-leveling', anilist_id: 105_398)
+      expect(results.first[:existing_work_slug]).to eq('solo-leveling')
+    end
+  end
+
+  context 'with a manga' do
+    let(:work_type) { 'manga' }
+
+    it 'searches the japanese works on AniList' do
+      results
+      expect(anilist_client).to have_received(:search_manga).with('solo', country: 'JP', limit: described_class::LIMIT)
+    end
+  end
+
+  context 'when the external API fails' do
+    let(:work_type) { 'manga' }
+
+    before { allow(anilist_client).to receive(:search_manga).and_raise(ExternalApis::Anilist::AnilistError, 'Down') }
+
+    it 'raises a search error' do
+      expect { results }.to raise_error(described_class::SearchError, 'Down')
+    end
+  end
+
+  context 'with an unknown work type' do
+    let(:work_type) { 'book' }
+
+    it 'raises an argument error' do
+      expect { results }.to raise_error(ArgumentError)
+    end
+  end
+end

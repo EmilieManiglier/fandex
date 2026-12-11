@@ -3,8 +3,9 @@ import type { FormSubmitEvent } from '@nuxt/ui';
 import { object, string, number, array } from 'yup';
 import type { InferType } from 'yup';
 import { ROUTES } from '~/constants/routeNames';
-import type { Work, Genre } from '~/types/work';
-import { workTypeLabels } from '~/types/work';
+import type { Work, Genre, ExternalWork, WorkType } from '~/types/work';
+import { externalSourceLabels, workTypeLabels } from '~/types/work';
+import ExternalWorkSearch from './ExternalWorkSearch.vue';
 import type { Franchise } from '~/types/franchise';
 
 type GenreWithId = Genre & { id: number };
@@ -46,7 +47,11 @@ const schema = object({
   chapter_count: optionalNumber().min(0, 'Min: 0'),
   genre_ids: array().of(number().required()).default([]),
   custom_genres: string(),
-  alternative_titles_input: string()
+  alternative_titles_input: string(),
+  tmdb_id: optionalNumber(),
+  tmdb_rating: optionalNumber(),
+  anilist_id: optionalNumber(),
+  anilist_rating: optionalNumber()
 });
 
 type FormState = InferType<typeof schema>;
@@ -130,8 +135,51 @@ const form = reactive<FormState>({
   chapter_count: null,
   genre_ids: [],
   custom_genres: '',
-  alternative_titles_input: ''
+  alternative_titles_input: '',
+  tmdb_id: null,
+  tmdb_rating: null,
+  anilist_id: null,
+  anilist_rating: null
 });
+
+const prefilledFrom = ref<ExternalWork | null>(null);
+
+function clearExternalIds() {
+  form.tmdb_id = null;
+  form.tmdb_rating = null;
+  form.anilist_id = null;
+  form.anilist_rating = null;
+}
+
+// Prefills the form with a work found on TMDB or AniList, the admin can still edit every field
+function prefillFromExternal(result: ExternalWork) {
+  clearExternalIds();
+  form.title = result.title;
+  form.work_type = result.work_type;
+  form.status = result.status;
+  form.synopsis = result.synopsis ?? '';
+  form.original_language = result.original_language ?? '';
+  form.poster = result.poster ?? '';
+  form.banner = result.banner ?? '';
+  form.chapter_count = result.chapter_count ?? null;
+  form.genre_ids = result.genre_ids;
+  form.custom_genres = result.custom_genres.join(', ');
+  form.alternative_titles_input = result.alternative_titles.join(', ');
+  fixedDate.value = !!result.release_date || result.release_year == null;
+  form.release_date = result.release_date ?? '';
+  form.release_year = result.release_year ?? null;
+  form.tmdb_id = result.tmdb_id ?? null;
+  form.tmdb_rating = result.tmdb_rating ?? null;
+  form.anilist_id = result.anilist_id ?? null;
+  form.anilist_rating = result.anilist_rating ?? null;
+  prefilledFrom.value = result;
+}
+
+// The work stays prefilled but is created as a manual work, without link to the external API
+function unlinkExternalWork() {
+  clearExternalIds();
+  prefilledFrom.value = null;
+}
 
 // Initialize form with work data if editing
 watch(
@@ -202,6 +250,9 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
     event.data.genre_ids?.forEach((id) => formData.append('genre_ids[]', String(id)));
     alternativeTitles.forEach((title) => formData.append('alternative_titles[]', title));
     if (event.data.custom_genres) formData.append('custom_genres', event.data.custom_genres);
+    (['tmdb_id', 'tmdb_rating', 'anilist_id', 'anilist_rating'] as const).forEach((key) => {
+      if (event.data[key] != null) formData.append(key, String(event.data[key]));
+    });
 
     if (posterFile.value) formData.append('poster_image', posterFile.value);
     if (bannerFile.value) formData.append('banner_image', bannerFile.value);
@@ -226,7 +277,11 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
       chapter_count: event.data.chapter_count,
       genre_ids: event.data.genre_ids,
       custom_genres: event.data.custom_genres || undefined,
-      alternative_titles: alternativeTitles
+      alternative_titles: alternativeTitles,
+      tmdb_id: event.data.tmdb_id ?? undefined,
+      tmdb_rating: event.data.tmdb_rating ?? undefined,
+      anilist_id: event.data.anilist_id ?? undefined,
+      anilist_rating: event.data.anilist_rating ?? undefined
     };
   }
   return body;
@@ -288,6 +343,35 @@ async function onDeleteWork() {
       {{ submitError }}
     </p>
 
+    <div v-if="!isEditMode" class="flex flex-col gap-6 md:grid md:grid-cols-2">
+      <p class="subtext md:col-span-2">Pré-remplir depuis une source externe</p>
+
+      <UFormField label="Type" name="work_type" required>
+        <USelect v-model="form.work_type" :items="workTypeOptions" class="w-full" />
+      </UFormField>
+
+      <UFormField
+        label="Recherche"
+        help="Sélectionnez un résultat pour pré-remplir le formulaire, vous pourrez ensuite modifier chaque champ."
+      >
+        <ExternalWorkSearch :work-type="form.work_type as WorkType" @select="prefillFromExternal" />
+      </UFormField>
+
+      <div
+        v-if="prefilledFrom"
+        class="bg-surface-dark flex items-center justify-between gap-3 rounded-lg p-3 text-sm md:col-span-2"
+      >
+        <span>
+          Pré-rempli depuis {{ externalSourceLabels[prefilledFrom.source] }} :
+          <strong>{{ prefilledFrom.title }}</strong>. L'œuvre sera mise à jour par les prochaines
+          synchronisations.
+        </span>
+        <UButton variant="ghost" size="sm" icon="lucide:unlink" @click="unlinkExternalWork">
+          Dissocier
+        </UButton>
+      </div>
+    </div>
+
     <div class="flex flex-col gap-6 md:grid md:grid-cols-2">
       <p class="subtext">Informations générales</p>
 
@@ -299,7 +383,7 @@ async function onDeleteWork() {
         <UInput v-model="form.slug" placeholder="titre-de-l-oeuvre" class="w-full" />
       </UFormField>
 
-      <UFormField label="Type" name="work_type" required>
+      <UFormField v-if="isEditMode" label="Type" name="work_type" required>
         <USelect v-model="form.work_type" :items="workTypeOptions" class="w-full" />
       </UFormField>
 

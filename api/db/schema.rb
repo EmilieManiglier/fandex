@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -292,6 +292,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_100000) do
     t.text "search_alternative_titles"
     t.text "search_document"
     t.text "search_slug"
+    t.integer "anilist_id"
+    t.float "anilist_rating"
+    t.index ["anilist_id"], name: "index_works_on_anilist_id", unique: true
     t.index ["franchise_id"], name: "index_works_on_franchise_id"
     t.index ["parent_work_id", "season_number"], name: "index_works_on_parent_work_id_and_season_number", unique: true
     t.index ["parent_work_id"], name: "index_works_on_parent_work_id"

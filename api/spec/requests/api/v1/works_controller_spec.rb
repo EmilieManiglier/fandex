@@ -861,6 +861,32 @@ RSpec.describe Api::V1::WorksController do
         end
       end
 
+      context 'when prefilled from TMDB' do
+        before do
+          post '/api/v1/works', params: { title: 'Dune', work_type: 'movie', tmdb_id: 438_631, tmdb_rating: 7.8 }
+        end
+
+        it 'keeps the TMDB id and source so the next sync updates the work' do
+          expect(Work.find_by!(title: 'Dune')).to have_attributes(source: 'tmdb', tmdb_id: 438_631)
+        end
+
+        it 'includes the TMDB rating in the global rating' do
+          expect(json_response['global_rating']).to eq(7.8)
+        end
+      end
+
+      context 'when prefilled from AniList' do
+        before do
+          post '/api/v1/works', params: {
+            title: 'Solo Leveling', work_type: 'manhwa', anilist_id: 105_398, anilist_rating: 8.4
+          }
+        end
+
+        it 'keeps the AniList id and source so the next sync updates the work' do
+          expect(Work.find_by!(title: 'Solo Leveling')).to have_attributes(source: 'anilist', anilist_id: 105_398)
+        end
+      end
+
       context 'with invalid attributes' do
         before { post '/api/v1/works', params: { title: '', work_type: 'movie' } }
 

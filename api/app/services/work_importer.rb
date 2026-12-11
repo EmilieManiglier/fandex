@@ -1,12 +1,16 @@
 # frozen_string_literal: true
 
-# Service to import works from external APIs (TMDB, etc.)
+# Service to import works from external APIs (TMDB for movies, series and animes, AniList for mangas and manhwas)
 # Handles deduplication and updates of existing records
 class WorkImporter < ApplicationService
   MAX_TMDB_PAGES = 100
   TMDB_REQUEST_DELAY = 0.25
   ALLOWED_ORIGIN_COUNTRIES = 'US|FR|JP|KR'
   EXCLUDED_TV_GENRE_IDS = '10762|10767|10764' # Exclude TV Genres Kids, News, Talk Show
+  MAX_ANILIST_PAGES = 100
+  # AniList allows 30 to 90 requests per minute depending on its load
+  ANILIST_REQUEST_DELAY = 2.1
+  ANILIST_COUNTRIES = { manga: 'JP', manhwa: 'KR' }.freeze
 
   attr_reader :source, :options
 
@@ -20,6 +24,8 @@ class WorkImporter < ApplicationService
     case source
     when :tmdb
       import_from_tmdb
+    when :anilist
+      import_from_anilist
     else
       raise ArgumentError, "Unknown source: #{source}"
     end
@@ -161,6 +167,53 @@ class WorkImporter < ApplicationService
     end
   rescue ExternalApis::Tmdb::TmdbError => e
     Rails.logger.error "[WorkImporter] Error importing seasons for #{work.title}: #{e.message}"
+  end
+
+  def import_from_anilist
+    results = { imported: 0, updated: 0, skipped: 0, errors: [], next_page: nil }
+    country = ANILIST_COUNTRIES.fetch(options.fetch(:work_type, :manga).to_sym)
+    client = ExternalApis::Anilist::Client.new
+    page_start = [options[:page_start].to_i, 1].max
+    page_end = page_start + [options.fetch(:pages, 1).to_i, MAX_ANILIST_PAGES].min - 1
+
+    (page_start..page_end).each do |page|
+      Rails.logger.info "[WorkImporter] Fetching AniList #{country} page #{page}/#{page_end}"
+      response = client.popular_manga(country: country, page: page)
+      sleep(ANILIST_REQUEST_DELAY)
+      response['media'].each { |media| import_anilist_manga(media, results) }
+      break unless response.dig('pageInfo', 'hasNextPage')
+
+      results[:next_page] = page + 1 if page == page_end
+    end
+
+    results
+  end
+
+  def import_anilist_manga(media, results)
+    attributes = ExternalApis::Anilist::Mapper.manga_to_work(media)
+    genre_names = attributes.delete(:genre_names)
+    existing = Work.find_by(anilist_id: media['id'])
+
+    if existing
+      return results[:skipped] += 1 unless options[:update_existing]
+
+      existing.update!(attributes.except(:slug))
+      assign_genres_by_name(existing, genre_names)
+      results[:updated] += 1
+    else
+      work = Work.create!(attributes)
+      assign_genres_by_name(work, genre_names)
+      results[:imported] += 1
+      register_potential_duplicate(work)
+    end
+  rescue ActiveRecord::RecordInvalid => e
+    results[:errors] << { anilist_id: media['id'], title: attributes&.dig(:title), error: e.message }
+  end
+
+  def assign_genres_by_name(work, genre_names)
+    return if genre_names.blank?
+
+    work.genres = genre_names.map { |name| Genre.find_or_create_by!(slug: name.parameterize) { |g| g.name = name } }
   end
 
   def assign_genres_to_work(work, tmdb_genre_ids)

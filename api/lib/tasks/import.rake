@@ -224,6 +224,32 @@ namespace :import do
     end
   end
 
+  namespace :anilist do
+    desc 'Run AniList sync synchronously with ANILIST_SYNC_* options'
+    task sync_now: :environment do
+      work_types = ENV.fetch('ANILIST_SYNC_WORK_TYPES', 'manga,manhwa').split(',').map(&:strip).uniq
+      allowed_types = AnilistSyncJob::WORK_TYPES.map(&:to_s)
+      abort 'Invalid ANILIST_SYNC_WORK_TYPES' if work_types.empty? || (work_types - allowed_types).any?
+
+      pages = ENV.fetch('ANILIST_SYNC_PAGES', AnilistSyncJob::DEFAULT_PAGES.to_s)
+      page_start = ENV.fetch('ANILIST_SYNC_PAGE_START', '1')
+      [pages, page_start].each do |value|
+        unless value.match?(/\A[1-9]\d*\z/) && value.to_i <= WorkImporter::MAX_ANILIST_PAGES
+          abort "Pages must be between 1 and #{WorkImporter::MAX_ANILIST_PAGES}"
+        end
+      end
+
+      Rails.root.join('tmp/anilist-sync.lock').open(File::RDWR | File::CREAT, 0o600) do |lock|
+        abort 'Another AniList sync is already running' unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+
+        work_types.each do |work_type|
+          AnilistSyncJob.perform_now(work_type: work_type.to_sym, pages: pages.to_i, page_start: page_start.to_i)
+        end
+      end
+      puts 'Done!'
+    end
+  end
+
   def print_results(results)
     puts "\n=== Import Complete ==="
     puts "Imported: #{results[:imported]}"
