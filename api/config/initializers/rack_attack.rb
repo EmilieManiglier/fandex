@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+# Search suggestions are requested while typing: generous limit, but protects the database from abuse.
+# Configurable so that specs can use a small value.
+Rails.application.config.x.works_suggestions_throttle_limit = 120
+
 module Rack
   # Throttle password reset attempts to 5 per hour per IP address
   class Attack
@@ -7,11 +11,26 @@ module Rack
       req.ip if req.path == '/api/v1/users/password' && req.post?
     end
 
-    self.throttled_responder = lambda do |_env|
+    # Every request form running WorksController#suggestions: GET and HEAD (Rails routes HEAD to GET actions),
+    # with or without a format suffix (the route rejects suffixes, but the throttle must not depend on it).
+    # Rack::Attack already normalizes the path like the router (trailing and duplicate slashes).
+    works_suggestions_path = %r{\A/api/v1/works/suggestions(?:\.[^/]+)?\z}
+    throttle('works_suggestions/ip', limit: ->(_req) { Rails.application.config.x.works_suggestions_throttle_limit },
+                                     period: 1.minute) do |req|
+      req.ip if (req.get? || req.head?) && req.path.match?(works_suggestions_path)
+    end
+
+    self.throttled_responder = lambda do |request|
+      message = case request.env['rack.attack.matched']
+                when 'password_reset/ip' then 'Too many password reset attempts. Please try again later.'
+                when 'works_suggestions/ip' then 'Too many search requests. Please try again later.'
+                else 'Too many requests. Please try again later.'
+                end
+
       [
         429, # Too Many Requests
         { 'Content-Type' => 'application/json' },
-        [{ error: 'Too many password reset attempts. Please try again later.' }.to_json]
+        [{ error: message }.to_json]
       ]
     end
   end

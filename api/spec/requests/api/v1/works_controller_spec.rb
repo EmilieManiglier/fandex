@@ -3,6 +3,80 @@
 require 'rails_helper'
 
 RSpec.describe Api::V1::WorksController do
+  describe '#GET /api/v1/works/suggestions' do
+    let(:path) { '/api/v1/works/suggestions' }
+
+    before do
+      create(:work, title: 'Another Batman Story', release_date: '2010-01-01')
+      create(:work, title: 'Batman', release_date: '1989-01-01')
+      create(:work, title: 'Gotham', alternative_titles: ['Batman Begins'], release_date: '2014-01-01')
+      create(:work, title: 'Unrelated', synopsis: 'Nothing to see')
+    end
+
+    context 'with a matching term' do
+      before { get path, params: { search: 'bâtman' } }
+
+      it 'returns matching works ranked by relevance' do
+        expect(json_response['works'].pluck('title')).to eq(['Batman', 'Another Batman Story', 'Gotham'])
+      end
+
+      it 'returns the total count of matching works' do
+        expect(json_response['meta']['count']).to eq(3)
+      end
+
+      it 'returns a lightweight payload' do
+        expect(json_response['works'].first.keys).to contain_exactly(
+          'alternative_titles', 'id', 'poster', 'release_date', 'release_year', 'slug', 'title', 'work_type'
+        )
+      end
+    end
+
+    context 'with a limit' do
+      before { get path, params: { search: 'batman', limit: 1 } }
+
+      it 'limits the returned works' do
+        expect(json_response['works'].pluck('title')).to eq(['Batman'])
+      end
+
+      it 'still counts every matching work' do
+        expect(json_response['meta']['count']).to eq(3)
+      end
+    end
+
+    it 'caps the limit' do
+      stub_const("#{described_class}::SUGGESTIONS_MAX_LIMIT", 2)
+      get path, params: { search: 'batman', limit: 100 }
+
+      expect(json_response['works'].size).to eq(described_class::SUGGESTIONS_MAX_LIMIT)
+    end
+
+    it 'returns no work when the term is too short' do
+      get path, params: { search: ' b ' }
+
+      expect(json_response).to eq({ 'works' => [], 'meta' => { 'count' => 0 } })
+    end
+
+    it 'does not accept a format suffix' do
+      get '/api/v1/works/suggestions.json', params: { search: 'batman' }
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'answers HEAD requests without a body' do
+      head path, params: { search: 'batman' }
+
+      expect(response.body).to be_empty
+    end
+
+    it 'excludes seasons' do
+      parent = Work.find_by(title: 'Batman')
+      create(:work, title: 'Batman Season 2', parent_work: parent, season_number: 2)
+      get path, params: { search: 'batman season' }
+
+      expect(json_response['works']).to be_empty
+    end
+  end
+
   describe '#GET /api/v1/works/stats' do
     before do
       create_list(:work, 2, work_type: 'movie')
@@ -418,6 +492,124 @@ RSpec.describe Api::V1::WorksController do
           it 'does not return works that do not match both filters' do
             slugs = json_response['works'].pluck('slug')
             expect(slugs).not_to include('batman-serie-filter')
+          end
+        end
+
+        context 'when combined with a genres filter' do
+          let(:drama) { Genre.create!(name: 'Drama', slug: 'drama-search') }
+
+          before do
+            create(:work, title: 'Batman Drama', genres: [drama], global_rating: 4.0)
+            create(:work, title: 'Batman Comedy', global_rating: 4.0)
+            get '/api/v1/works', params: { search: 'batman drama', genres: drama.slug }
+          end
+
+          it 'returns works matching both the search and the genre, once' do
+            expect(json_response['works'].pluck('title')).to eq(['Batman Drama'])
+          end
+        end
+
+        context 'with a very long term' do
+          before { get '/api/v1/works', params: { search: "Dark Knight#{' ' * 200}zzz" } }
+
+          it 'truncates the term instead of failing' do
+            expect(json_response['works'].pluck('slug')).to include(work_by_title.slug)
+          end
+        end
+
+        context 'when searching in the synopsis' do
+          before { get '/api/v1/works', params: { search: 'saving Gotham' } }
+
+          it 'returns works whose synopsis matches' do
+            expect(json_response['works'].pluck('title')).to include('Another Movie')
+          end
+
+          it 'does not return works whose synopsis does not match' do
+            expect(json_response['works'].pluck('slug')).not_to include(unrelated_work.slug)
+          end
+        end
+
+        context 'when accents differ between the term and the work' do
+          before do
+            create(:work, title: 'Pokémon', slug: 'pokemon-title', global_rating: 4.0)
+            create(:work, title: 'Alt Accent', alternative_titles: ['Le Château ambulant'], global_rating: 4.0)
+            create(:work, title: 'Synopsis Accent', synopsis: '<p>Une histoire très étrange</p>', global_rating: 4.0)
+          end
+
+          it 'matches an accented title with an unaccented term' do
+            get '/api/v1/works', params: { search: 'pokemon' }
+
+            expect(json_response['works'].pluck('title')).to include('Pokémon')
+          end
+
+          it 'matches an accented alternative title' do
+            get '/api/v1/works', params: { search: 'chateau' }
+
+            expect(json_response['works'].pluck('title')).to include('Alt Accent')
+          end
+
+          it 'matches the synopsis regardless of accents' do
+            get '/api/v1/works', params: { search: 'ETRANGE' }
+
+            expect(json_response['works'].pluck('title')).to include('Synopsis Accent')
+          end
+
+          it 'ranks an exact unaccented title match first' do
+            get '/api/v1/works', params: { search: 'Pokemon' }
+
+            expect(json_response['works'].first['title']).to eq('Pokémon')
+          end
+        end
+
+        context 'when the term only matches HTML markup of the synopsis' do
+          before do
+            create(:work, title: 'Markup Movie', synopsis: '<p><strong>Plain</strong> text</p>', global_rating: 4.0)
+            get '/api/v1/works', params: { search: 'strong' }
+          end
+
+          it 'ignores HTML tags' do
+            expect(json_response['works'].pluck('title')).not_to include('Markup Movie')
+          end
+        end
+
+        context 'when ordering by relevance' do
+          before do
+            create(:work, title: 'Batman', slug: 'batman-exact', release_date: '2000-01-01', global_rating: 4.0)
+            create(:work, title: 'Batman Forever', slug: 'batman-prefix', release_date: '2001-01-01',
+                          global_rating: 4.0)
+            create(:work, title: 'The Lego Batman Movie', slug: 'lego-batman', release_date: '2002-01-01',
+                          global_rating: 4.0)
+            get '/api/v1/works', params: { search: 'batman' }
+          end
+
+          let(:titles) { json_response['works'].pluck('title') }
+
+          it 'ranks exact title, then title prefix, then title matches first' do
+            expect(titles.first(3)).to eq(['Batman', 'Batman Forever', 'The Lego Batman Movie'])
+          end
+
+          it 'ranks alternative title and slug matches after title matches' do
+            expect(titles[3..4]).to contain_exactly('Random Movie', 'Third Movie')
+          end
+
+          it 'ranks synopsis matches last' do
+            expect(titles.last).to eq('Another Movie')
+          end
+
+          it 'counts every match in pagination metadata' do
+            expect(json_response['meta']['count']).to eq(6)
+          end
+        end
+
+        context 'when an explicit sort is requested' do
+          before do
+            create(:work, title: 'Batman', slug: 'batman-exact', global_rating: 4.0)
+            get '/api/v1/works', params: { search: 'batman', sort_by: 'title', sort_order: 'desc' }
+          end
+
+          it 'keeps the requested order instead of relevance' do
+            titles = json_response['works'].pluck('title')
+            expect(titles).to eq(titles.sort.reverse)
           end
         end
       end

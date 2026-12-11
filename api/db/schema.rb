@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_12_112442) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
 
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
@@ -150,6 +151,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_12_112442) do
     t.index ["work_id"], name: "index_seasons_on_work_id"
   end
 
+  create_table "solid_cache_entries", force: :cascade do |t|
+    t.binary "key", null: false
+    t.binary "value", null: false
+    t.datetime "created_at", null: false
+    t.bigint "key_hash", null: false
+    t.integer "byte_size", null: false
+    t.index ["byte_size"], name: "index_solid_cache_entries_on_byte_size"
+    t.index ["key_hash", "byte_size"], name: "index_solid_cache_entries_on_key_hash_and_byte_size"
+    t.index ["key_hash"], name: "index_solid_cache_entries_on_key_hash", unique: true
+  end
+
   create_table "terms", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "effective_at", precision: nil
@@ -276,9 +288,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_12_112442) do
     t.datetime "updated_at", null: false
     t.string "work_type", null: false
     t.integer "release_year"
+    t.text "search_title"
+    t.text "search_alternative_titles"
+    t.text "search_document"
+    t.text "search_slug"
     t.index ["franchise_id"], name: "index_works_on_franchise_id"
     t.index ["parent_work_id", "season_number"], name: "index_works_on_parent_work_id_and_season_number", unique: true
     t.index ["parent_work_id"], name: "index_works_on_parent_work_id"
+    t.index ["search_document"], name: "index_works_on_search_document", opclass: :gin_trgm_ops, using: :gin
+    t.index ["search_title"], name: "index_works_on_search_title_prefix", opclass: :text_pattern_ops
     t.index ["slug"], name: "index_works_on_slug", unique: true
     t.index ["tmdb_id"], name: "index_works_on_tmdb_id", unique: true
     t.index ["work_type"], name: "index_works_on_work_type"

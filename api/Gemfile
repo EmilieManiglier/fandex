@@ -55,6 +55,9 @@ gem 'rack-cors'
 # Rate limiting and throttling
 gem 'rack-attack'
 
+# Database-backed Rails.cache (shared Rack::Attack counters across processes in production)
+gem 'solid_cache', '~> 1.0'
+
 gem 'sentry-rails'
 gem 'sentry-ruby'
 

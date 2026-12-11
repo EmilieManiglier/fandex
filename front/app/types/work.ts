@@ -51,6 +51,24 @@ export type PaginatedWorks = {
   };
 };
 
+// Lightweight work returned by GET /works/suggestions (header search bar)
+export type WorkSuggestion = Pick<
+  Work,
+  | 'id'
+  | 'alternative_titles'
+  | 'poster'
+  | 'release_date'
+  | 'release_year'
+  | 'slug'
+  | 'title'
+  | 'work_type'
+>;
+
+export type WorkSuggestions = {
+  works: WorkSuggestion[];
+  meta: { count: number };
+};
+
 export type WorkStats = {
   total: number;
   by_type: Record<WorkType, number>;

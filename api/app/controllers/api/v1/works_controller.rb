@@ -4,6 +4,10 @@ module Api
   module V1
     # WorksController
     class WorksController < ApiController
+      SUGGESTIONS_DEFAULT_LIMIT = 10
+      SUGGESTIONS_MAX_LIMIT = 15
+      SUGGESTIONS_MIN_SEARCH_LENGTH = 2
+
       before_action :require_admin, only: [:create, :update, :destroy]
       before_action :set_work, only: [:show, :update, :destroy]
 
@@ -22,6 +26,25 @@ module Api
         return render404 unless @work
 
         render json: WorkSerializer.render(@work, view: :show, current_user: current_user), status: :ok
+      end
+
+      # Lightweight search used by the header search bar: ranked by relevance, minimal payload
+      def suggestions
+        query = SearchQuery.new(params[:search])
+        if query.length < SUGGESTIONS_MIN_SEARCH_LENGTH
+          return render json: { works: [], meta: { count: 0 } }, status: :ok
+        end
+
+        works = Work.where(parent_work_id: nil).search(query)
+        ranked_works = works.with_attached_poster_image
+                            .order_by_search_relevance(query)
+                            .order(default_order)
+                            .limit(suggestions_limit)
+
+        render json: {
+          works: WorkSuggestionSerializer.render_as_json(ranked_works),
+          meta: { count: works.count }
+        }, status: :ok
       end
 
       def stats
@@ -67,6 +90,15 @@ module Api
       end
 
       private
+
+      # Normalized once and shared by the search and relevance scopes
+      def search_query
+        @search_query ||= SearchQuery.new(work_params[:search])
+      end
+
+      def suggestions_limit
+        params.fetch(:limit, SUGGESTIONS_DEFAULT_LIMIT).to_i.clamp(1, SUGGESTIONS_MAX_LIMIT)
+      end
 
       def set_work
         @work = Work.includes(:genres, :parent_work, seasons: :genres,
@@ -158,7 +190,7 @@ module Api
 
       def apply_filters(works)
         works = works.by_work_type(work_params[:work_type]) if work_params[:work_type].present?
-        works = works.search(work_params[:search]) if work_params[:search].present?
+        works = works.search(search_query) if search_query.present?
 
         Work::FILTERABLE_ATTRIBUTES.each do |param_key, scope_name|
           works = works.public_send(scope_name, work_params[param_key]) if work_params[param_key].present?
@@ -198,10 +230,18 @@ module Api
         end
         works = works.where.not(global_rating: nil) if work_params[:rating].present?
 
-        works
-            .then { |scope| apply_filters(scope) }
-            .order(order)
-            .distinct
+        apply_sorting(apply_filters(works), order).distinct
+      end
+
+      def apply_sorting(works, order)
+        works = works.order_by_search_relevance(search_query) if sort_by_search_relevance?
+        works.order(order)
+      end
+
+      # Relevance takes precedence only when the client did not ask for an explicit sort
+      def sort_by_search_relevance?
+        search_query.present? &&
+          [:sort_by, :user_rating, :rating, :with_top_rating].none? { |key| work_params[key].present? }
       end
 
       def default_order

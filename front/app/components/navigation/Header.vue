@@ -4,13 +4,13 @@ import { ROUTES } from '~/constants/routeNames';
 import { useAuthStore } from '~/stores/auth';
 
 const route = useRoute();
-const router = useRouter();
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const { $viewport } = useNuxtApp();
 
 const searchBarVisible = ref(false);
-const searchTerm = ref('');
+const desktopSearchBar = useTemplateRef('desktopSearchBar');
+const mobileSearchBar = useTemplateRef('mobileSearchBar');
 
 const isMobile = computed(() => $viewport.isLessThan('desktop'));
 const navLinks = computed(() => {
@@ -39,26 +39,27 @@ const navLinks = computed(() => {
   return links;
 });
 
+// Cmd + K on macOS, Ctrl + K on other OS (handled by Nuxt UI)
+defineShortcuts({
+  meta_k: {
+    usingInput: true,
+    handler: async () => {
+      if (!isMobile.value) {
+        desktopSearchBar.value?.focus();
+        return;
+      }
+
+      searchBarVisible.value = true;
+      await nextTick();
+      mobileSearchBar.value?.focus();
+    }
+  }
+});
+
 function isLinkActive(path: string): boolean {
   if (path === ROUTES.home) return route.path === path;
 
   return route.path === path || route.path.startsWith(`${path}/`);
-}
-
-function handleSearch() {
-  const search = searchTerm.value.trim();
-
-  if (!search) return;
-
-  if (route.path !== ROUTES.catalogue) {
-    // Go to cata page with query
-    router.push({ path: ROUTES.catalogue, query: { search } });
-  } else {
-    // Already on search page, just update query
-    router.push({ query: { ...route.query, search }, replace: true });
-  }
-
-  searchTerm.value = '';
 }
 </script>
 
@@ -101,34 +102,23 @@ function handleSearch() {
           </span>
         </UButton>
 
-        <UForm class="hidden w-full items-center lg:block" @submit.prevent="handleSearch">
-          <UInput
-            v-model="searchTerm"
-            :placeholder="'Rechercher un titre ou un contenu...'"
-            icon="lucide:search"
-            class="w-full"
-            :ui="{ base: 'pl-10!' }"
-          />
-        </UForm>
+        <NavigationSearchBar ref="desktopSearchBar" class="hidden lg:block" show-shortcut-hint />
 
         <UserDropdown v-if="currentUser" />
       </div>
     </nav>
 
     <Transition name="search-bar">
-      <UForm
+      <div
         v-if="searchBarVisible"
-        class="bg-surface-elevated shadow-search absolute top-full left-0 flex max-h-20 w-full items-center overflow-hidden p-4 lg:hidden"
-        @submit.prevent="handleSearch"
+        class="bg-surface-elevated shadow-search absolute top-full left-0 w-full p-4 lg:hidden"
       >
-        <UInput
-          v-model="searchTerm"
-          :placeholder="'Rechercher un titre ou un contenu...'"
-          icon="lucide:search"
-          class="w-full"
-          :ui="{ base: 'pl-10!' }"
+        <NavigationSearchBar
+          ref="mobileSearchBar"
+          autofocus
+          @navigate="searchBarVisible = false"
         />
-      </UForm>
+      </div>
     </Transition>
   </header>
 
@@ -156,15 +146,13 @@ function handleSearch() {
 .search-bar-enter-active,
 .search-bar-leave-active {
   transition:
-    max-height 0.25s ease,
-    padding 0.25s ease,
+    transform 0.2s ease,
     opacity 0.2s ease;
 }
 
 .search-bar-enter-from,
 .search-bar-leave-to {
-  max-height: 0;
-  padding-block: 0;
+  transform: translateY(-0.5rem);
   opacity: 0;
 }
 </style>
