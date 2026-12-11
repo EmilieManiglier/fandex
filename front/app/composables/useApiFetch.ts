@@ -1,7 +1,11 @@
-import type { UseFetchOptions } from 'nuxt/app';
+import type { AnyServerRouteMethod, KeysOf, UseFetchOptions } from 'nuxt/app';
 import type { NitroFetchOptions, NitroFetchRequest } from 'nitropack';
 
-type UseApiFetchOptions<T> = Omit<UseFetchOptions<T>, 'baseURL'>;
+// Widen the HTTP method: by default `UseFetchOptions` only accepts 'get' for unknown (external) routes
+type UseApiFetchOptions<T> = Omit<
+  UseFetchOptions<T, T, KeysOf<T>, undefined, string, AnyServerRouteMethod>,
+  'baseURL'
+>;
 type ApiFetchOptions = Omit<NitroFetchOptions<NitroFetchRequest>, 'baseURL'>;
 
 export const useApiFetch = <T>(url: string, fetchOptions: UseApiFetchOptions<T> = {}) => {
