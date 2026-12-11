@@ -111,7 +111,7 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
         </UForm>
 
         <NuxtLink
-          to="/inscription"
+          :to="ROUTES.register"
           class="link-hover-dotted mx-auto mt-12 mb-4 block w-fit text-sm text-gray-300"
         >
           Pas encore de compte ? S'inscrire

@@ -92,7 +92,9 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
   if (error.value) {
     toast.add({
       title: 'Erreur',
-      description: error.value.data?.error || "Erreur lors de l'inscription",
+      description:
+        (error.value.data as { error?: string } | undefined)?.error ||
+        "Erreur lors de l'inscription",
       color: 'error'
     });
     return;
