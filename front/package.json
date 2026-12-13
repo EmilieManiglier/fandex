@@ -26,7 +26,7 @@
     "@tiptap/extensions": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.1",
-    "isomorphic-dompurify": "^4.9.0",
+    "isomorphic-dompurify": "^4.10.0",
     "nuxt": "^4.7.1",
     "nuxt-lucide-icons": "2.1.0",
     "nuxt-tiptap-editor": "3.4.0",
