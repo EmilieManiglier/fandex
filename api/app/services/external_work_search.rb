@@ -7,6 +7,9 @@ class ExternalWorkSearch < ApplicationService
   class SearchError < StandardError; end
 
   LIMIT = 10
+  # Extra AniList results compensate for the works of other countries filtered out
+  ANILIST_FETCH_LIMIT = 25
+  ANILIST_COUNTRIES = WorkImporter::ANILIST_COUNTRIES.values.freeze
   TMDB_WORK_TYPES = ['movie', 'serie', 'anime'].freeze
   ANILIST_WORK_TYPES = ['manga', 'manhwa'].freeze
   WORK_TYPES = (TMDB_WORK_TYPES + ANILIST_WORK_TYPES).freeze
@@ -35,11 +38,13 @@ class ExternalWorkSearch < ApplicationService
   def search_tmdb
     client = ExternalApis::Tmdb::Client.new
     entries = @work_type == 'movie' ? client.search_movies(@query) : client.search_tv(@query)
+    attributes_list = entries.fetch('results', []).first(LIMIT).map { |entry| tmdb_attributes(entry) }
+    genre_ids_by_tmdb_id = Genre.where(tmdb_id: attributes_list.flat_map { |attributes| attributes[:tmdb_genre_ids] })
+                                .pluck(:tmdb_id, :id).to_h
 
-    entries.fetch('results', []).first(LIMIT).map do |entry|
-      attributes = tmdb_attributes(entry)
-      genre_ids = attributes.delete(:tmdb_genre_ids)
-      build_result(attributes, source: 'tmdb', genre_ids: Genre.where(tmdb_id: genre_ids).ids, custom_genres: [])
+    attributes_list.map do |attributes|
+      genre_ids = attributes.delete(:tmdb_genre_ids).filter_map { |tmdb_id| genre_ids_by_tmdb_id[tmdb_id] }
+      build_result(attributes, source: 'tmdb', genre_ids: genre_ids, custom_genres: [])
     end
   end
 
@@ -52,17 +57,27 @@ class ExternalWorkSearch < ApplicationService
     end
   end
 
+  # Searches every supported country: the admin may not know if a title is a manga or a manhwa,
+  # the work type of each result is deduced from its country of origin
   def search_anilist
-    country = WorkImporter::ANILIST_COUNTRIES.fetch(@work_type.to_sym)
-    medias = ExternalApis::Anilist::Client.new.search_manga(@query, country: country, limit: LIMIT)
+    medias = anilist_client.search_manga(@query, limit: ANILIST_FETCH_LIMIT)
+                           .select { |media| ANILIST_COUNTRIES.include?(media['countryOfOrigin']) }
+                           .first(LIMIT)
+    attributes_list = medias.map { |media| ExternalApis::Anilist::Mapper.manga_to_work(media) }
+    genre_slugs = attributes_list.flat_map { |attributes| attributes[:genre_names] }.map(&:parameterize).uniq
+    genre_ids_by_slug = Genre.where(slug: genre_slugs).pluck(:slug, :id).to_h
 
-    medias.map do |media|
-      attributes = ExternalApis::Anilist::Mapper.manga_to_work(media)
+    attributes_list.map do |attributes|
       genre_names = attributes.delete(:genre_names)
-      genres = Genre.where(slug: genre_names.map(&:parameterize))
-      custom_genres = genre_names.reject { |name| genres.any? { |genre| genre.slug == name.parameterize } }
-      build_result(attributes, source: 'anilist', genre_ids: genres.map(&:id), custom_genres: custom_genres)
+      known_names, custom_genres = genre_names.partition { |name| genre_ids_by_slug.key?(name.parameterize) }
+      genre_ids = known_names.map { |name| genre_ids_by_slug[name.parameterize] }
+      build_result(attributes, source: 'anilist', genre_ids: genre_ids, custom_genres: custom_genres)
     end
+  end
+
+  # No retry: an admin is waiting for the response, a rate limited search must fail fast
+  def anilist_client
+    ExternalApis::Anilist::Client.new(retries: 0)
   end
 
   def build_result(attributes, source:, genre_ids:, custom_genres:)

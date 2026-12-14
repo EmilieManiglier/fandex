@@ -197,7 +197,7 @@ class WorkImporter < ApplicationService
     if existing
       return results[:skipped] += 1 unless options[:update_existing]
 
-      existing.update!(attributes.except(:slug))
+      existing.update!(attributes.except(:slug, :global_rating))
       assign_genres_by_name(existing, genre_names)
       results[:updated] += 1
     else

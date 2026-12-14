@@ -23,7 +23,7 @@ module ExternalApis
         bannerImage
       GRAPHQL
 
-      # Null variables (search, country) are ignored by AniList
+      # Variables left out (search, country) are ignored by AniList
       MANGA_PAGE_QUERY = <<~GRAPHQL.freeze
         query ($page: Int, $perPage: Int, $country: CountryCode, $search: String, $sort: [MediaSort]) {
           Page(page: $page, perPage: $perPage) {
@@ -35,8 +35,14 @@ module ExternalApis
         }
       GRAPHQL
 
-      def initialize
-        @connection = build_connection
+      TIMEOUT = 10
+      OPEN_TIMEOUT = 5
+      # Caps the wait requested by the Retry-After header of a rate limited response
+      MAX_RETRY_INTERVAL = 30
+
+      # @param retries [Integer] Retries of a failed or rate limited request (0 for requests an user is waiting for)
+      def initialize(retries: 3)
+        @connection = build_connection(retries)
       end
 
       # Most popular mangas of a country of origin, by descending popularity
@@ -49,7 +55,7 @@ module ExternalApis
 
       # Mangas matching a title, best matches first
       # @param query [String] Searched title (any language, synonyms included)
-      # @param country [String, nil] ISO country code ('JP' for mangas, 'KR' for manhwas)
+      # @param country [String, nil] ISO country code ('JP' for mangas, 'KR' for manhwas), nil for every country
       # @param limit [Integer] Maximum number of results
       # @return [Array<Hash>] Raw AniList media
       def search_manga(query, country: nil, limit: 10)
@@ -59,15 +65,18 @@ module ExternalApis
 
       private
 
-      def build_connection
+      def build_connection(retries)
         Faraday.new(url: URL) do |conn|
+          conn.options.timeout = TIMEOUT
+          conn.options.open_timeout = OPEN_TIMEOUT
           conn.request :json
           conn.response :json, content_type: /\bjson$/
           # AniList is rate limited (HTTP 429 with a Retry-After header, honoured by faraday-retry)
           conn.request :retry, {
-            max: 3,
+            max: retries,
             interval: 2,
             backoff_factor: 2,
+            max_interval: MAX_RETRY_INTERVAL,
             methods: [:post],
             retry_statuses: [429, 500, 502, 503],
             exceptions: [Faraday::TimeoutError, Faraday::ConnectionFailed, Faraday::RetriableResponse]
@@ -76,8 +85,9 @@ module ExternalApis
         end
       end
 
+      # An explicit null filters on null values (no work has a null country): nil variables must be left out
       def manga_page(**variables)
-        query(MANGA_PAGE_QUERY, variables).fetch('Page')
+        query(MANGA_PAGE_QUERY, variables.compact).fetch('Page')
       end
 
       def query(graphql, variables)
@@ -99,7 +109,5 @@ module ExternalApis
         end
       end
     end
-
-    class AnilistError < StandardError; end
   end
 end

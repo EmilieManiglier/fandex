@@ -55,7 +55,7 @@ module ExternalApis
           status: STATUSES.fetch(media['status'], 'ongoing'),
           source: 'anilist',
           release_date: build_date(start_date),
-          release_year: start_date['year'],
+          release_year: build_date(start_date) ? nil : start_date['year'],
           chapter_count: media['chapters'],
           original_language: LANGUAGES[media['countryOfOrigin']],
           anilist_id: media['id'],

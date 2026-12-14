@@ -41,6 +41,17 @@ RSpec.describe Rake::Task do
     expect { run_import }.to raise_error(SystemExit)
   end
 
+  it 'resumes an import beyond the page limit' do
+    allow(ENV).to receive(:fetch).with('ANILIST_SYNC_PAGE_START', anything).and_return('101')
+    run_import
+    expect(AnilistSyncJob).to have_received(:perform_now).with(work_type: :manga, pages: 20, page_start: 101)
+  end
+
+  it 'rejects an invalid starting page before importing' do
+    allow(ENV).to receive(:fetch).with('ANILIST_SYNC_PAGE_START', anything).and_return('0')
+    expect { run_import }.to raise_error(SystemExit)
+  end
+
   it 'does not import with invalid options' do
     allow(ENV).to receive(:fetch).with('ANILIST_SYNC_PAGES', anything).and_return('0')
     suppress(SystemExit) { run_import }

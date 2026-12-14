@@ -17,7 +17,7 @@ on:
         default: '20'
         type: string
       page_start:
-        description: 'First page (resume)'
+        description: 'First page (resume with the next page of a previous import)'
         required: true
         default: '1'
         type: string

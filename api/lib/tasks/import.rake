@@ -233,11 +233,11 @@ namespace :import do
 
       pages = ENV.fetch('ANILIST_SYNC_PAGES', AnilistSyncJob::DEFAULT_PAGES.to_s)
       page_start = ENV.fetch('ANILIST_SYNC_PAGE_START', '1')
-      [pages, page_start].each do |value|
-        unless value.match?(/\A[1-9]\d*\z/) && value.to_i <= WorkImporter::MAX_ANILIST_PAGES
-          abort "Pages must be between 1 and #{WorkImporter::MAX_ANILIST_PAGES}"
-        end
+      # The limit applies to the batch size only: a resumed import can start beyond it (e.g. page 101)
+      unless pages.match?(/\A[1-9]\d*\z/) && pages.to_i <= WorkImporter::MAX_ANILIST_PAGES
+        abort "ANILIST_SYNC_PAGES must be between 1 and #{WorkImporter::MAX_ANILIST_PAGES}"
       end
+      abort 'ANILIST_SYNC_PAGE_START must be a positive integer' unless page_start.match?(/\A[1-9]\d*\z/)
 
       Rails.root.join('tmp/anilist-sync.lock').open(File::RDWR | File::CREAT, 0o600) do |lock|
         abort 'Another AniList sync is already running' unless lock.flock(File::LOCK_EX | File::LOCK_NB)

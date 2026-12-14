@@ -44,6 +44,22 @@ RSpec.describe ExternalApis::Anilist::Client do
       it 'raises an AniList error after retrying' do
         expect { popular_manga }.to raise_error(ExternalApis::Anilist::AnilistError, /503/)
       end
+
+      it 'retries the request three times by default' do
+        suppress(ExternalApis::Anilist::AnilistError) { popular_manga }
+        expect(a_request(:post, described_class::URL)).to have_been_made.times(4)
+      end
+    end
+
+    context 'without retries' do
+      subject(:popular_manga) { described_class.new(retries: 0).popular_manga(country: 'KR') }
+
+      before { stub_request(:post, described_class::URL).to_return(status: 503, body: '{}', headers: headers) }
+
+      it 'sends the request only once' do
+        suppress(ExternalApis::Anilist::AnilistError) { popular_manga }
+        expect(a_request(:post, described_class::URL)).to have_been_made.once
+      end
     end
   end
 
@@ -60,6 +76,13 @@ RSpec.describe ExternalApis::Anilist::Client do
 
     it 'returns the matching media' do
       expect(search_manga).to eq(media)
+    end
+
+    it 'leaves out the country when searching every country' do
+      described_class.new.search_manga('lecteur omniscient')
+      sent_variables = ->(request) { JSON.parse(request.body)['variables'] }
+      expect(a_request(:post, described_class::URL).with { |request| sent_variables.call(request).exclude?('country') })
+        .to have_been_made
     end
 
     it 'searches the title among the works of the given country, best matches first' do

@@ -69,9 +69,14 @@ RSpec.describe ExternalWorkSearch do
     let(:work_type) { 'manhwa' }
     let!(:action) { Genre.create!(name: 'Action') }
 
-    it 'searches the korean works on AniList' do
+    it 'searches every country on AniList' do
       results
-      expect(anilist_client).to have_received(:search_manga).with('solo', country: 'KR', limit: described_class::LIMIT)
+      expect(anilist_client).to have_received(:search_manga).with('solo', limit: described_class::ANILIST_FETCH_LIMIT)
+    end
+
+    it 'searches without retry so the admin is not kept waiting' do
+      results
+      expect(ExternalApis::Anilist::Client).to have_received(:new).with(retries: 0)
     end
 
     it 'returns the AniList attributes' do
@@ -99,9 +104,26 @@ RSpec.describe ExternalWorkSearch do
   context 'with a manga' do
     let(:work_type) { 'manga' }
 
-    it 'searches the japanese works on AniList' do
-      results
-      expect(anilist_client).to have_received(:search_manga).with('solo', country: 'JP', limit: described_class::LIMIT)
+    it 'returns a manhwa found while searching a manga' do
+      expect(results.first[:work_type]).to eq('manhwa')
+    end
+
+    context 'when AniList returns works from other countries' do
+      before do
+        manhua = media.merge('id' => 1, 'countryOfOrigin' => 'CN')
+        japanese_media = Array.new(described_class::LIMIT) do |index|
+          media.merge('id' => index + 2, 'countryOfOrigin' => 'JP')
+        end
+        allow(anilist_client).to receive(:search_manga).and_return([manhua, media, *japanese_media])
+      end
+
+      it 'keeps only the japanese and korean works' do
+        expect(results.pluck(:anilist_id)).not_to include(1)
+      end
+
+      it 'returns at most the result limit' do
+        expect(results.size).to eq(described_class::LIMIT)
+      end
     end
   end
 

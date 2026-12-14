@@ -3,6 +3,7 @@ import { ROUTES } from '~/constants/routeNames';
 import {
   externalSourceByWorkType,
   externalSourceLabels,
+  workTypeLabels,
   type ExternalWork,
   type WorkType
 } from '~/types/work';
@@ -59,6 +60,7 @@ async function search(term: string, workType: WorkType) {
 watch([trimmedQuery, () => props.workType], ([term, workType]) => {
   if (debounceTimeout) clearTimeout(debounceTimeout);
   abortController?.abort();
+  results.value = [];
 
   if (term.length < MIN_QUERY_LENGTH) {
     results.value = [];
@@ -131,7 +133,16 @@ function selectResult(result: ExternalWork) {
           <div v-else class="bg-surface-dark h-16 w-11 shrink-0 rounded" />
 
           <div class="min-w-0 grow">
-            <p class="truncate font-medium text-white">{{ result.title }}</p>
+            <p class="flex items-center gap-2">
+              <span class="truncate font-medium text-white">{{ result.title }}</span>
+              <UBadge
+                v-if="result.source === 'anilist'"
+                :label="workTypeLabels[result.work_type]"
+                variant="subtle"
+                size="sm"
+                class="shrink-0"
+              />
+            </p>
             <p class="truncate text-sm text-gray-300">
               {{ [resultYear(result), result.alternative_titles[0]].filter(Boolean).join(' · ') }}
             </p>
