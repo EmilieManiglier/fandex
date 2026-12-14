@@ -4748,15 +4748,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:^3.5.0":
-  version: 3.5.0
-  resolution: "dompurify@npm:3.5.0"
+"dompurify@npm:^3.5.1":
+  version: 3.5.1
+  resolution: "dompurify@npm:3.5.1"
   dependencies:
     "@types/trusted-types": "npm:^2.0.7"
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: 10c0/e01e1ee94c70f30da9ba923f34d07aa1e4135e57d0f6c5da5b7e0de6a5ff9bed15bb3af0996cf112786768b7e9aea3408fb5b5c776c42739ad4871c5216b8df5
+  checksum: 10c0/5c61504ed2f7ecb45b5f095926dcc0df1fd1115874269707b7c1adf72a12d30a94b6a8a3d5696822b7e0aa8e85e1da1322b0d86d1f7f7050ad486403cd5a1d81
   languageName: node
   linkType: hard
 
@@ -5158,7 +5158,7 @@ __metadata:
     "@tiptap/pm": "npm:^3.35.2"
     "@tiptap/starter-kit": "npm:^3.35.1"
     "@types/node": "npm:^26.6.6"
-    isomorphic-dompurify: "npm:^4.9.0"
+    isomorphic-dompurify: "npm:^4.10.0"
     nuxt: "npm:^4.7.1"
     nuxt-lucide-icons: "npm:2.1.0"
     nuxt-tiptap-editor: "npm:3.4.0"
@@ -5865,13 +5865,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"isomorphic-dompurify@npm:^4.9.0":
-  version: 4.9.0
-  resolution: "isomorphic-dompurify@npm:4.9.0"
+"isomorphic-dompurify@npm:^4.10.0":
+  version: 4.10.0
+  resolution: "isomorphic-dompurify@npm:4.10.0"
   dependencies:
-    dompurify: "npm:^3.5.0"
+    dompurify: "npm:^3.5.1"
     jsdom: "npm:^31.0.1"
-  checksum: 10c0/e2e9094df86dfa6efbf71422ebf3100b01b8df14572db0c32d8fa71694ebad200f5742cc0feff7ecaad0b75a5fde184a95b96e0cc77144c1d6538de2a4823f0c
+  checksum: 10c0/1bb06688ea6e8879de4b29a839c19efd809780dc7f7ffd00289494157fd0f6d5ee7f9ca7629b1a45eca81c35cfe66bfee1b88e0e4bb761467f45919779d90e80
   languageName: node
   linkType: hard
 
