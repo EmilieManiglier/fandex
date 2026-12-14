@@ -99,3 +99,39 @@ export const workTypeLabelPlurals: Record<WorkType, string> = {
   manga: 'Mangas',
   manhwa: 'Manhwas'
 } as const;
+
+// Work found on an external API (TMDB, AniList) by GET /external_works, used to prefill the admin form
+export type ExternalWork = {
+  title: string;
+  alternative_titles: string[];
+  synopsis: string | null;
+  poster: string | null;
+  banner: string | null;
+  work_type: WorkType;
+  status: Work['status'];
+  release_date: string | null;
+  release_year?: number | null;
+  original_language: string | null;
+  chapter_count?: number | null;
+  tmdb_id?: number | null;
+  tmdb_rating?: number | null;
+  anilist_id?: number | null;
+  anilist_rating?: number | null;
+  source: 'tmdb' | 'anilist';
+  genre_ids: number[];
+  custom_genres: string[];
+  existing_work_slug: string | null;
+};
+
+export const externalSourceLabels: Record<ExternalWork['source'], string> = {
+  tmdb: 'TMDB',
+  anilist: 'AniList'
+} as const;
+
+export const externalSourceByWorkType: Record<WorkType, ExternalWork['source']> = {
+  movie: 'tmdb',
+  serie: 'tmdb',
+  anime: 'tmdb',
+  manga: 'anilist',
+  manhwa: 'anilist'
+} as const;

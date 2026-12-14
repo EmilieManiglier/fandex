@@ -20,6 +20,8 @@ ActiveAdmin.register Work do
                 :title,
                 :tmdb_id,
                 :tmdb_rating,
+                :anilist_id,
+                :anilist_rating,
                 :work_type,
                 alternative_titles: [],
                 genre_ids: []
@@ -55,6 +57,8 @@ ActiveAdmin.register Work do
       row :global_rating
       row :tmdb_rating
       row :tmdb_id
+      row :anilist_rating
+      row :anilist_id
       row :franchise
       row :alternative_titles
       row :genres do |work|
@@ -89,6 +93,8 @@ ActiveAdmin.register Work do
       f.input :original_language
       f.input :tmdb_rating
       f.input :tmdb_id
+      f.input :anilist_rating
+      f.input :anilist_id
       f.input :franchise
       f.input :genres, as: :check_boxes, collection: Genre.order(:name)
       f.input :custom_genres, as: :string,

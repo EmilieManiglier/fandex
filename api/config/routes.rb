@@ -35,6 +35,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :csrf_tokens, only: :index
       post 'tmdb_sync', to: 'tmdb_syncs#create'
+      resources :external_works, only: [:index]
 
       resources :franchises, only: [:index, :show, :create, :update, :destroy]
       resources :genres, only: [:index]

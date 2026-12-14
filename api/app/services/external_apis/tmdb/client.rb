@@ -120,7 +120,5 @@ module ExternalApis
         end
       end
     end
-
-    class TmdbError < StandardError; end
   end
 end

@@ -99,4 +99,23 @@ RSpec.describe Work do
       )
     end
   end
+
+  describe 'AniList fields' do
+    it 'requires a unique AniList id' do
+      create(:work, anilist_id: 42)
+      expect(build(:work, anilist_id: 42)).not_to be_valid
+    end
+
+    it 'includes the AniList rating in the global rating' do
+      work = create(:work, tmdb_rating: 6.0)
+      work.update!(anilist_rating: 8.0)
+      expect(work.reload.global_rating).to eq(7.0)
+    end
+  end
+
+  describe 'slug generation' do
+    it 'reports a missing title instead of failing' do
+      expect(build(:work, title: nil, slug: nil)).not_to be_valid
+    end
+  end
 end

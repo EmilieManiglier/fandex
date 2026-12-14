@@ -1,0 +1,75 @@
+name: AniList Sync
+
+on:
+  schedule:
+    # Quarterly: 2nd of January, April, July and October
+    - cron: '43 4 2 1,4,7,10 *'
+  workflow_dispatch:
+    inputs:
+      work_types:
+        description: 'Types: manga,manhwa (comma-separated)'
+        required: true
+        default: 'manga,manhwa'
+        type: string
+      pages:
+        description: 'Pages of 50 most popular works per type (1-100)'
+        required: true
+        default: '20'
+        type: string
+      page_start:
+        description: 'First page (resume with the next page of a previous import)'
+        required: true
+        default: '1'
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: anilist-sync-production
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: production
+    steps:
+      - name: Run AniList import over SSH
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.TMDB_SYNC_SSH_HOST }}
+          SSH_USER: ${{ secrets.TMDB_SYNC_SSH_USER }}
+          SSH_KEY: ${{ secrets.TMDB_SYNC_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.TMDB_SYNC_SSH_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.TMDB_SYNC_SSH_PORT || '22' }}
+          API_PATH: ${{ vars.TMDB_SYNC_API_PATH }}
+          WORK_TYPES: ${{ inputs.work_types || 'manga,manhwa' }}
+          PAGES: ${{ inputs.pages || '20' }}
+          PAGE_START: ${{ inputs.page_start || '1' }}
+        run: |
+          set -euo pipefail
+          : "${SSH_HOST:?Missing TMDB_SYNC_SSH_HOST}"
+          : "${SSH_USER:?Missing TMDB_SYNC_SSH_USER}"
+          : "${SSH_KEY:?Missing TMDB_SYNC_SSH_PRIVATE_KEY}"
+          : "${SSH_KNOWN_HOSTS:?Missing TMDB_SYNC_SSH_KNOWN_HOSTS}"
+          : "${API_PATH:?Missing TMDB_SYNC_API_PATH}"
+          [[ "$SSH_HOST" != -* && "$SSH_PORT" =~ ^[0-9]+$ ]]
+
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+
+          printf -v remote_args '%q ' "$API_PATH" "$WORK_TYPES" "$PAGES" "$PAGE_START"
+          ssh -T -i "$ssh_dir/key" -p "$SSH_PORT" -l "$SSH_USER" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+            "$SSH_HOST" "bash -l -se -- $remote_args" <<'REMOTE'
+          set -euo pipefail
+          cd -- "$1"
+          export RAILS_ENV=production
+          export ANILIST_SYNC_WORK_TYPES="$2" ANILIST_SYNC_PAGES="$3" ANILIST_SYNC_PAGE_START="$4"
+          exec bundle exec rails import:anilist:sync_now
+          REMOTE

@@ -41,7 +41,8 @@ class Work < ApplicationRecord
 
   enum :source, {
     manual: 'manual',
-    tmdb: 'tmdb'
+    tmdb: 'tmdb',
+    anilist: 'anilist'
   }
 
   FILTERABLE_SCOPES = {
@@ -59,7 +60,7 @@ class Work < ApplicationRecord
 
   validates :title, :slug, :work_type, presence: true
   validates :slug, uniqueness: true
-  validates :tmdb_id, uniqueness: true, allow_nil: true
+  validates :tmdb_id, :anilist_id, uniqueness: true, allow_nil: true
   validates :season_number, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :episode_count, :chapter_count, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :season_number, presence: true, if: :parent_work_id?
@@ -118,14 +119,14 @@ class Work < ApplicationRecord
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
 
   before_save :refresh_search_columns, if: :search_columns_outdated?
-  after_save :recalculate_global_rating!, if: :saved_change_to_tmdb_rating?
+  after_save :recalculate_global_rating!, if: -> { saved_change_to_tmdb_rating? || saved_change_to_anilist_rating? }
 
   def season_group
     parent_work || self
   end
 
   def self.ransackable_attributes(_auth_object = nil)
-    ['alternative_titles', 'banner', 'created_at', 'franchise_id', 'global_rating', 'id', 'id_value',
+    ['alternative_titles', 'anilist_id', 'banner', 'created_at', 'franchise_id', 'global_rating', 'id', 'id_value',
      'original_language', 'poster', 'release_date', 'slug', 'source', 'status', 'title', 'tmdb_id',
      'updated_at', 'work_type']
   end
@@ -136,19 +137,19 @@ class Work < ApplicationRecord
 
   def recalculate_global_rating!
     scores = work_ratings.pluck(:score)
-    scores << tmdb_rating if tmdb_rating.present?
+    scores.concat([tmdb_rating, anilist_rating].compact)
 
     update!(global_rating: scores.present? ? (scores.sum / scores.size).round(1) : nil)
   end
 
-  # Returns the poster URL: uploaded image takes priority over TMDB URL
+  # Returns the poster URL: uploaded image takes priority over the external (TMDB, AniList) URL
   def poster_url
     return Rails.application.routes.url_helpers.rails_blob_url(poster_image) if poster_image.attached?
 
     poster
   end
 
-  # Returns the banner URL: uploaded image takes priority over TMDB URL
+  # Returns the banner URL: uploaded image takes priority over the external (TMDB, AniList) URL
   def banner_url
     return Rails.application.routes.url_helpers.rails_blob_url(banner_image) if banner_image.attached?
 
@@ -175,9 +176,9 @@ class Work < ApplicationRecord
   end
 
   def generate_slug
-    base_slug = title.parameterize
+    base_slug = title.to_s.parameterize
     # Fallback for non-latin characters (Chinese, Japanese, etc.)
-    base_slug = "work-#{tmdb_id || SecureRandom.hex(4)}" if base_slug.blank?
+    base_slug = "work-#{tmdb_id || anilist_id || SecureRandom.hex(4)}" if base_slug.blank?
     self.slug = base_slug
   end
 

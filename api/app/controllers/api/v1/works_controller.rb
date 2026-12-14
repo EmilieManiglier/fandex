@@ -58,7 +58,7 @@ module Api
 
       def create
         work = Work.new(work_create_params)
-        work.source = :manual
+        work.source = creation_source(work)
 
         if work.save
           assign_genres(work)
@@ -119,7 +119,10 @@ module Api
           :release_date,
           :release_year,
           :original_language,
+          :tmdb_id,
           :tmdb_rating,
+          :anilist_id,
+          :anilist_rating,
           :poster,
           :banner,
           :poster_image,
@@ -132,6 +135,14 @@ module Api
           :custom_genres,
           alternative_titles: []
         )
+      end
+
+      # A work prefilled from an external API keeps its source, so the next sync updates it instead of duplicating it
+      def creation_source(work)
+        return :anilist if work.anilist_id.present?
+        return :tmdb if work.tmdb_id.present?
+
+        :manual
       end
 
       def work_update_params
