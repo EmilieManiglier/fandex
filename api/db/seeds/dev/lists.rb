@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
-# Create default favorite list for every user
+# Create default lists (favorites, to watch, watched) for every user
 User.find_each do |user|
-  user.lists.find_or_create_by!(slug: 'favorites') do |list|
-    list.name = 'Favoris'
-    list.is_public = false
-    list.is_auto_list = true
+  List::DEFAULT_LISTS.each do |slug, name|
+    user.lists.find_or_create_by!(slug: slug) do |list|
+      list.name = name
+      list.is_public = false
+      list.is_auto_list = true
+    end
   end
 end

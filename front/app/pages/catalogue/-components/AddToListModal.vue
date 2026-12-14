@@ -1,10 +1,21 @@
 <!-- Modal to add a work to a list, from the work show page -->
 <script setup lang="ts">
-import type { List } from '~/types/list';
+import {
+  defaultListLabel,
+  EXCLUSIVE_LIST_SLUGS,
+  TO_WATCH_SLUG,
+  WATCHED_SLUG,
+  type List
+} from '~/types/list';
 import { workTypeLabels, type Work } from '~/types/work';
 import ListForm from '~/pages/profile/-components/ListForm.vue';
 
 const props = defineProps<{ work: Work }>();
+
+const defaultListIcons: Record<string, string> = {
+  [TO_WATCH_SLUG]: 'lucide:clock',
+  [WATCHED_SLUG]: 'lucide:circle-check'
+};
 const open = defineModel<boolean>('open', { default: false });
 
 const { removeWorkFromList, addWorkToList } = useWorkList();
@@ -27,6 +38,12 @@ watchEffect(() => {
   });
 });
 
+// Default lists ("À voir", "Vu") keep the API order so they are always shown in the same place
+const defaultLists = computed(() =>
+  (listsData.value?.lists ?? []).filter((list) => list.is_auto_list)
+);
+const customLists = computed(() => lists.value.filter((list) => !list.is_auto_list));
+
 watch(open, (isOpen) => {
   if (!isOpen) return;
 
@@ -37,9 +54,15 @@ watch(open, (isOpen) => {
 });
 
 function toggleList(listSlug: string) {
+  const exclusiveSlug = EXCLUSIVE_LIST_SLUGS[listSlug];
+
   selectedListSlugs.value = selectedListSlugs.value.includes(listSlug)
     ? selectedListSlugs.value.filter((slug) => slug !== listSlug)
-    : [...selectedListSlugs.value, listSlug];
+    : [...selectedListSlugs.value.filter((slug) => slug !== exclusiveSlug), listSlug];
+}
+
+function listLabel(list: List) {
+  return defaultListLabel(list, props.work.work_type);
 }
 
 function worksCountLabel(count: number) {
@@ -52,10 +75,16 @@ async function saveLists() {
   const changes = lists.value.flatMap((list) => {
     const wasSelected = list.work_slugs?.includes(props.work.slug) ?? false;
     const isSelected = selectedListSlugs.value.includes(list.slug);
+    const exclusiveSlug = EXCLUSIVE_LIST_SLUGS[list.slug];
+    // The API already removes the work from the exclusive list when adding it to its counterpart
+    const isRemovedByApi = !!exclusiveSlug && selectedListSlugs.value.includes(exclusiveSlug);
+    const labelledList = { ...list, name: listLabel(list) };
 
-    if (wasSelected === isSelected) return [];
+    if (wasSelected === isSelected || (!isSelected && isRemovedByApi)) return [];
     return [
-      isSelected ? addWorkToList(list, props.work.slug) : removeWorkFromList(list, props.work.slug)
+      isSelected
+        ? addWorkToList(labelledList, props.work.slug)
+        : removeWorkFromList(labelledList, props.work.slug)
     ];
   });
 
@@ -117,11 +146,47 @@ async function onCreateList() {
             </div>
           </div>
 
-          <p class="mb-2 text-sm font-bold text-gray-400">Sélectionnez une ou plusieurs listes</p>
+          <template v-if="defaultLists.length">
+            <p class="mb-2 text-sm font-bold text-gray-400">Suivi</p>
+
+            <div class="mb-6 grid grid-cols-2 gap-2">
+              <button
+                v-for="list in defaultLists"
+                :key="list.slug"
+                type="button"
+                class="group border-border bg-surface flex w-full cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors"
+                :class="
+                  selectedListSlugs.includes(list.slug)
+                    ? 'border-primary bg-primary/25 hover:bg-primary/30'
+                    : 'hover:border-primary/60 hover:bg-primary/10'
+                "
+                :aria-pressed="selectedListSlugs.includes(list.slug)"
+                @click="toggleList(list.slug)"
+              >
+                <UIcon
+                  :name="defaultListIcons[list.slug] ?? 'lucide:bookmark'"
+                  class="size-5 shrink-0 transition-colors"
+                  :class="
+                    selectedListSlugs.includes(list.slug)
+                      ? 'text-primary'
+                      : 'group-hover:text-primary text-gray-400'
+                  "
+                />
+                <span class="min-w-0">
+                  <span class="block truncate text-sm">{{ listLabel(list) }}</span>
+                  <span class="block text-xs text-gray-400">
+                    {{ worksCountLabel(list.works_count) }}
+                  </span>
+                </span>
+              </button>
+            </div>
+          </template>
+
+          <p class="mb-2 text-sm font-bold text-gray-400">Mes listes</p>
 
           <div class="flex max-h-66 flex-col gap-2 overflow-y-auto">
             <button
-              v-for="list in lists"
+              v-for="list in customLists"
               :key="list.slug"
               type="button"
               class="border-border bg-surface flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors"
@@ -129,7 +194,7 @@ async function onCreateList() {
                 selectedListSlugs.includes(list.slug) &&
                 'border-primary bg-primary/25 hover:bg-primary/30'
               "
-              :aria-selected="selectedListSlugs.includes(list.slug)"
+              :aria-pressed="selectedListSlugs.includes(list.slug)"
               @click="toggleList(list.slug)"
             >
               <span
@@ -151,7 +216,7 @@ async function onCreateList() {
             </button>
 
             <div
-              v-if="!lists.length"
+              v-if="!customLists.length"
               class="flex-center-center border-border flex-col rounded-lg border border-dashed p-4"
             >
               <UIcon name="lucide:library-big" class="mb-8 h-9 w-9" />

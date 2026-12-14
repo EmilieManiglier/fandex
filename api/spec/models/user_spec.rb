@@ -36,6 +36,18 @@ RSpec.describe User do
     end
   end
 
+  describe 'default lists' do
+    let(:user) { create(:user) }
+
+    it 'creates the default lists after creation' do
+      expect(user.lists.default_lists.pluck(:slug)).to contain_exactly('favorites', 'to-watch', 'watched')
+    end
+
+    it 'creates the default lists as private' do
+      expect(user.lists.default_lists.pluck(:is_public)).to all(be false)
+    end
+  end
+
   describe '#status' do
     it 'returns :active when confirmed_at is present' do
       user = valid_user

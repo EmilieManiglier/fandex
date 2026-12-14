@@ -17,5 +17,17 @@ FactoryBot.define do
       slug { 'favorites' }
       is_auto_list { true }
     end
+
+    trait :to_watch do
+      name { 'À voir' }
+      slug { 'to-watch' }
+      is_auto_list { true }
+    end
+
+    trait :watched do
+      name { 'Vu' }
+      slug { 'watched' }
+      is_auto_list { true }
+    end
   end
 end

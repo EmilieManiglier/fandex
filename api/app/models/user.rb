@@ -26,7 +26,7 @@ class User < ApplicationRecord
   validate :avatar_image_content_type
   validate :avatar_image_size
 
-  after_create :create_favorites_list
+  after_create :create_default_lists
 
   def favorites_list
     lists.find_by(slug: List::FAVORITES_SLUG, is_auto_list: true)
@@ -54,13 +54,10 @@ class User < ApplicationRecord
 
   private
 
-  def create_favorites_list
-    lists.create!(
-      name: 'Favoris',
-      slug: List::FAVORITES_SLUG,
-      is_auto_list: true,
-      is_public: false
-    )
+  def create_default_lists
+    List::DEFAULT_LISTS.each do |slug, name|
+      lists.create!(name: name, slug: slug, is_auto_list: true, is_public: false)
+    end
   end
 
   def avatar_image_content_type

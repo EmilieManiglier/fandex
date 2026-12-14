@@ -37,6 +37,11 @@ fr:
         created_at: Créée le
         updated_at: Modifiée le
     errors:
+      models:
+        list:
+          attributes:
+            name:
+              taken: est déjà utilisé par une autre de vos listes
       messages:
         record_invalid: 'La validation a échoué : %{errors}'
         restrict_dependent_destroy:

@@ -35,6 +35,11 @@ RSpec.describe Api::V1::ListsController do
         expect(slugs).not_to include('favorites')
       end
 
+      it 'includes the to watch and watched default lists first' do
+        slugs = json_response['lists'].pluck('slug')
+        expect(slugs).to eq(['to-watch', 'watched', custom_list.slug])
+      end
+
       it 'does not include work_slugs by default' do
         expect(json_response['lists'].first).not_to have_key('work_slugs')
       end
@@ -145,6 +150,18 @@ RSpec.describe Api::V1::ListsController do
         end
       end
 
+      context 'when trying to create a list with the name of a default list' do
+        before do
+          post '/api/v1/lists', params: { name: 'Vu' }
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'returns an error' do
+          expect(json_response['errors']).to include('Name est déjà utilisé par une autre de vos listes')
+        end
+      end
+
       context 'when trying to create a list with favorites slug' do
         before do
           post '/api/v1/lists', params: { name: 'Favorites' }
@@ -174,6 +191,18 @@ RSpec.describe Api::V1::ListsController do
         end
       end
 
+      context 'when renaming a list with the name of another list' do
+        before do
+          patch "/api/v1/lists/#{list.slug}", params: { name: 'À voir' }
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'does not rename the list' do
+          expect(list.reload.name).to eq('Old Name')
+        end
+      end
+
       context 'when updating favorites list' do
         before do
           patch "/api/v1/lists/#{favorites_list.slug}", params: { name: 'New Favorites' }
@@ -182,7 +211,23 @@ RSpec.describe Api::V1::ListsController do
         it_behaves_like 'forbidden status'
 
         it 'returns an error' do
-          expect(json_response['errors']).to include('Cannot modify the favorites list name or slug')
+          expect(json_response['errors']).to include('Cannot modify the favorites list')
+        end
+      end
+
+      context 'when renaming the watched default list' do
+        before do
+          patch '/api/v1/lists/watched', params: { name: 'Déjà vus' }
+        end
+
+        it_behaves_like 'successful status'
+
+        it 'renames the list' do
+          expect(user.lists.find_by(slug: 'watched').name).to eq('Déjà vus')
+        end
+
+        it 'keeps the slug' do
+          expect(json_response['slug']).to eq('watched')
         end
       end
     end
@@ -215,6 +260,16 @@ RSpec.describe Api::V1::ListsController do
           expect(user.favorites_list).to be_present
         end
       end
+
+      context 'when deleting the to watch default list' do
+        before { delete '/api/v1/lists/to-watch' }
+
+        it_behaves_like 'no_content status'
+
+        it 'deletes the list' do
+          expect(user.lists.exists?(slug: 'to-watch')).to be false
+        end
+      end
     end
 
     describe 'POST /api/v1/lists/:slug/works' do
@@ -234,6 +289,31 @@ RSpec.describe Api::V1::ListsController do
 
         it 'returns the list with works' do
           expect(json_response['works'].length).to eq(1)
+        end
+      end
+
+      context 'when adding a work to the watched default list' do
+        before do
+          post '/api/v1/lists/watched/works', params: { work_slug: work.slug }
+        end
+
+        it_behaves_like 'created status'
+
+        it 'adds the work to the list' do
+          expect(user.lists.find_by(slug: 'watched').works).to include(work)
+        end
+      end
+
+      context 'when adding a work to watched while it is in to watch' do
+        before do
+          user.lists.find_by(slug: 'to-watch').works << work
+          post '/api/v1/lists/watched/works', params: { work_slug: work.slug }
+        end
+
+        it_behaves_like 'created status'
+
+        it 'removes the work from to watch' do
+          expect(user.lists.find_by(slug: 'to-watch').works).not_to include(work)
         end
       end
 

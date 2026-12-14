@@ -11,7 +11,7 @@ module Api
 
       # GET /api/v1/lists
       def index
-        lists = current_user.lists.where.not(slug: List::FAVORITES_SLUG)
+        lists = current_user.lists.where.not(slug: List::FAVORITES_SLUG).default_first
         view = params[:view].presence_in(ALLOWED_VIEWS)&.to_sym || :default
 
         render json: {
@@ -37,9 +37,7 @@ module Api
 
       # PATCH/PUT /api/v1/lists/:slug
       def update
-        if @list.favorites?
-          return render json: { errors: ['Cannot modify the favorites list name or slug'] }, status: :forbidden
-        end
+        return render json: { errors: ['Cannot modify the favorites list'] }, status: :forbidden if @list.favorites?
 
         if @list.update(list_params)
           render json: ListSerializer.render(@list), status: :ok

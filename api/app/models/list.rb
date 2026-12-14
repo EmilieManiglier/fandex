@@ -4,9 +4,25 @@
 # It belongs to a user and has many seasons through user season entries.
 # It also has many works through list_works.
 # A list is uniquely identified by its slug within a user.
-# The "Favorites" list is a special auto-list that cannot be deleted.
+# Default lists ("Favoris", "À voir", "Vu") are auto-lists created for every user.
+# Their slug never changes so they stay identifiable once renamed.
+# "Favoris" is locked: its slug is reserved and it cannot be renamed or deleted.
 class List < ApplicationRecord
   FAVORITES_SLUG = 'favorites'
+  TO_WATCH_SLUG = 'to-watch'
+  WATCHED_SLUG = 'watched'
+
+  DEFAULT_LISTS = {
+    FAVORITES_SLUG => 'Favoris',
+    TO_WATCH_SLUG => 'À voir',
+    WATCHED_SLUG => 'Vu'
+  }.freeze
+
+  # A work can only be in one of these lists at a time
+  EXCLUSIVE_LIST_SLUGS = {
+    TO_WATCH_SLUG => WATCHED_SLUG,
+    WATCHED_SLUG => TO_WATCH_SLUG
+  }.freeze
 
   belongs_to :user
 
@@ -17,22 +33,29 @@ class List < ApplicationRecord
 
   validates :name, :slug, presence: true
   validates :slug, uniqueness: { scope: :user_id }
+  validates :name, uniqueness: { scope: :user_id, case_sensitive: false }
   validate :cannot_have_favorites_slug, on: :create, unless: :is_auto_list?
 
   before_validation :generate_slug, if: :should_generate_slug?
   before_destroy :prevent_favorites_deletion
 
   scope :favorites, -> { where(slug: FAVORITES_SLUG, is_auto_list: true) }
+  scope :default_lists, -> { where(slug: DEFAULT_LISTS.keys, is_auto_list: true) }
   scope :custom, -> { where(is_auto_list: false) }
+  scope :default_first, -> { order(is_auto_list: :desc, created_at: :asc, id: :asc) }
 
   def favorites?
     slug == FAVORITES_SLUG && is_auto_list?
   end
 
+  def exclusive_list_slug
+    EXCLUSIVE_LIST_SLUGS[slug] if is_auto_list?
+  end
+
   private
 
   def should_generate_slug?
-    slug.blank? || (persisted? && will_save_change_to_name?)
+    slug.blank? || (persisted? && !is_auto_list? && will_save_change_to_name?)
   end
 
   def generate_slug

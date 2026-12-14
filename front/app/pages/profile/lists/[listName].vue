@@ -2,7 +2,7 @@
 import AddWorkToListModal from '../-components/AddWorkToListModal.vue';
 import ListForm from '../-components/ListForm.vue';
 import { ROUTES } from '~/constants/routeNames';
-import type { List } from '~/types/list';
+import { FAVORITES_SLUG, type List } from '~/types/list';
 import type { Work } from '~/types/work';
 
 definePageMeta({ path: `${ROUTES.profileLists}/:listName`, layout: 'profile-layout' });
@@ -20,6 +20,9 @@ const deleteModalOpen = ref(false);
 const workToRemove = ref<Work | null>(null);
 
 const listName = computed(() => list.value?.name || routeListName);
+const isFavoritesList = computed(
+  () => !!list.value?.is_auto_list && list.value.slug === FAVORITES_SLUG
+);
 
 const breadcrumbLabel = useBreadcrumbLabel();
 onMounted(() => {
@@ -97,7 +100,7 @@ async function handleDeleteList() {
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-4">
+      <div v-if="!isFavoritesList" class="flex flex-wrap items-center gap-4">
         <UModal v-model:open="listModalOpen">
           <UButton size="sm" variant="ghost" @click="listModalOpen = true">
             Modifier la liste

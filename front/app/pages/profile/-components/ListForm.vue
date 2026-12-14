@@ -74,6 +74,11 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
 
   isSubmitting.value = false;
 
+  if (error.value?.statusCode === 422) {
+    submitError.value = 'Ce nom est déjà utilisé par une de vos listes.';
+    return;
+  }
+
   if (error.value || !data.value) {
     submitError.value = isEditMode.value
       ? 'Impossible de modifier la liste. Veuillez réessayer.'

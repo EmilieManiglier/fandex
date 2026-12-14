@@ -52,6 +52,12 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   ];
 });
 
+function openListModal() {
+  if (!currentUser.value) return;
+
+  showListModal.value = true;
+}
+
 async function handleFavoriteClick() {
   if (!currentUser.value || !props.work) return;
 
@@ -158,7 +164,7 @@ async function handleFavoriteClick() {
             v-if="work.release_date || work.release_year"
             class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
             :class="{
-              'md:border-border md:border-l md:pl-4': work.episode_count || work.chapter_count
+              'md:border-l md:border-gray-300 md:pl-4': work.episode_count || work.chapter_count
             }"
           >
             <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Sortie</span>
@@ -177,7 +183,7 @@ async function handleFavoriteClick() {
           <div
             class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
             :class="{
-              'md:border-border md:border-l md:pl-4':
+              'md:border-l md:border-gray-300 md:pl-4':
                 work.episode_count || work.chapter_count || work.release_date || work.release_year
             }"
           >
@@ -191,7 +197,7 @@ async function handleFavoriteClick() {
 
           <div
             v-if="work.genres && work.genres.length"
-            class="md:border-border flex flex-col gap-1 whitespace-nowrap md:border-l md:pl-4 xl:min-w-44"
+            class="md:border-gray-300 flex flex-col gap-1 whitespace-nowrap md:border-l md:pl-4 xl:min-w-44"
           >
             <span class="text-xs font-bold text-gray-300 uppercase">Genres</span>
             <div class="flex flex-wrap gap-2">
@@ -231,19 +237,18 @@ async function handleFavoriteClick() {
               sideOffset: 8
             }"
             :disabled="!!currentUser"
-            @click="showListModal = true"
           >
             <UButton
               color="neutral"
               class="max-lg:w-full"
               icon="lucide:bookmark-plus"
-              @click="showListModal = true"
+              @click="openListModal"
             >
               Ajouter à une liste
             </UButton>
           </UTooltip>
 
-          <AddToListModal v-model:open="showListModal" :work="work" />
+          <AddToListModal v-if="currentUser" v-model:open="showListModal" :work="work" />
 
           <UButton
             v-if="isAdmin"
