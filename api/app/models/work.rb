@@ -152,6 +152,11 @@ class Work < ApplicationRecord
     progress_unit.present?
   end
 
+  # A main work with seasons is tracked season by season: its own number of episodes is often unknown
+  def tracked_by_seasons?
+    parent_work_id.nil? && seasons.exists?
+  end
+
   # Number of episodes or chapters, nil when unknown or when the work has no progression
   def progress_total
     case progress_unit

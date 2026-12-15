@@ -44,6 +44,14 @@ RSpec.describe Api::V1::WorkProgressesController do
         end
       end
 
+      context 'with a work whose total is 0' do
+        let!(:work) { create(:work, work_type: 'serie', episode_count: 0) }
+
+        before { put "/api/v1/works/#{work.slug}/progress", params: { current_unit: 3 } }
+
+        it_behaves_like 'created status'
+      end
+
       context 'with a current unit above the number of chapters' do
         before { put "/api/v1/works/#{work.slug}/progress", params: { current_unit: 124 } }
 
@@ -53,6 +61,17 @@ RSpec.describe Api::V1::WorkProgressesController do
 
         it 'does not create a progression' do
           expect(user.work_progresses.find_by(work: work)).to be_nil
+        end
+      end
+
+      context 'with a main work tracked season by season' do
+        before do
+          create(:work, work_type: 'manga', parent_work: work, season_number: 1, chapter_count: 50)
+          put "/api/v1/works/#{work.slug}/progress", params: { current_unit: 1 }
+        end
+
+        it 'returns unprocessable content' do
+          expect(response).to have_http_status(:unprocessable_content)
         end
       end
 

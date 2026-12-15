@@ -43,8 +43,7 @@ class WorkSerializer < ApplicationSerializer
     end
 
     field :user_progress, default: nil do |work, options|
-      progress = options[:current_user]&.work_progresses&.find_by(work: work) if work.trackable_progress?
-      progress && WorkProgressSerializer.render_as_hash(progress)
+      WorkProgress.summary_for(user: options[:current_user], work: work)
     end
 
     field :seasons do |work|

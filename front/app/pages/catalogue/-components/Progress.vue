@@ -43,7 +43,16 @@ const percentage = computed(() =>
 );
 const isCompleted = computed(() => !!total.value && currentUnit.value >= total.value);
 
+// Set when the value changes while a request is in flight: saves are sent one at a time,
+// so responses cannot arrive out of order and the last value entered is always the one saved
+let hasPendingSave = false;
+
 async function saveProgress() {
+  if (isSaving.value) {
+    hasPendingSave = true;
+    return;
+  }
+
   const value = currentUnit.value;
   if (value === savedUnit.value) return;
 
@@ -56,10 +65,15 @@ async function saveProgress() {
     });
     savedUnit.value = progress.current_unit;
   } catch {
-    currentUnit.value = savedUnit.value;
+    // Only roll back when nothing newer was entered meanwhile, the pending save will retry it
+    if (currentUnit.value === value) currentUnit.value = savedUnit.value;
     toast.error('Impossible d’enregistrer votre progression');
   } finally {
     isSaving.value = false;
+    if (hasPendingSave) {
+      hasPendingSave = false;
+      saveProgress();
+    }
   }
 }
 

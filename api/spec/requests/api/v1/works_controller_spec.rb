@@ -795,6 +795,24 @@ RSpec.describe Api::V1::WorksController do
       end
     end
 
+    context 'when the current user tracks their progression in the seasons of the work' do
+      include_context 'with authenticated user'
+
+      let!(:work) { create(:work, work_type: 'serie', episode_count: nil) }
+
+      before do
+        season = create(:work, work_type: 'serie', parent_work: work, season_number: 1, episode_count: 10)
+        create(:work_progress, user: user, work: season, current_unit: 10)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the progression summed over the seasons' do
+        expect(json_response['user_progress']).to include(
+          'current_unit' => 10, 'total' => 10, 'completed_seasons' => 1, 'seasons_count' => 1
+        )
+      end
+    end
+
     context 'when the current user has no progression in the work' do
       include_context 'with authenticated user'
 

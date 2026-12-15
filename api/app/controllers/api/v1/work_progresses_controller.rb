@@ -8,10 +8,10 @@ module Api
       before_action :set_work
 
       def update
-        progress = current_user.work_progresses.find_or_initialize_by(work: @work)
-        status = progress.new_record? ? :created : :ok
+        progress = WorkProgress.track(user: current_user, work: @work, current_unit: params.expect(:current_unit))
 
-        if progress.update(current_unit: params.expect(:current_unit))
+        if progress.errors.empty?
+          status = progress.previously_new_record? ? :created : :ok
           render json: WorkProgressSerializer.render(progress), status: status
         else
           render json: { errors: progress.errors.full_messages }, status: :unprocessable_content

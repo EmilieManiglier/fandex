@@ -6,6 +6,7 @@ import { workTypeLabelPlurals, workTypeLabels, type Work } from '~/types/work';
 
 import Rating from './Rating.vue';
 import Progress from './Progress.vue';
+import SeasonsProgress from './SeasonsProgress.vue';
 import AddToListModal from './AddToListModal.vue';
 
 const props = defineProps<{ work: Work }>();
@@ -23,6 +24,9 @@ const { isInFavorites, toggleFavorite } = useFavorites();
 const isFavoriteLoading = ref(false);
 const isFavorite = computed(() => isInFavorites(props.work.slug));
 const showListModal = ref(false);
+
+// A season page also lists its sibling seasons: only a main work is tracked season by season
+const isTrackedBySeasons = computed(() => !props.work.parent_work && props.work.seasons?.length > 0);
 
 const workStatus = computed(() => {
   if (!props.work?.status) return '';
@@ -207,7 +211,8 @@ async function handleFavoriteClick() {
           </div>
         </div>
 
-        <Progress :work="work" />
+        <SeasonsProgress v-if="isTrackedBySeasons" :work="work" />
+        <Progress v-else :work="work" />
 
         <div class="mt-6 flex w-full flex-col gap-2 md:gap-4 lg:flex-row">
           <UTooltip

@@ -130,4 +130,24 @@ RSpec.describe Work do
       expect(build(:work, title: nil, slug: nil)).not_to be_valid
     end
   end
+
+  describe '#tracked_by_seasons?' do
+    let(:main_work) { create(:work, work_type: 'serie') }
+
+    it 'is true for a main work with seasons' do
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 1)
+
+      expect(main_work).to be_tracked_by_seasons
+    end
+
+    it 'is false for a main work without seasons' do
+      expect(main_work).not_to be_tracked_by_seasons
+    end
+
+    it 'is false for a season' do
+      season = create(:work, work_type: 'serie', parent_work: main_work, season_number: 1)
+
+      expect(season).not_to be_tracked_by_seasons
+    end
+  end
 end

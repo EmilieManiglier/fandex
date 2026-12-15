@@ -41,6 +41,9 @@ export type WorkProgress = {
   total: number | null;
   unit: ProgressUnit;
   percentage: number | null;
+  // Only on a main work with seasons, whose progression sums the progressions of its seasons
+  completed_seasons?: number;
+  seasons_count?: number;
 };
 
 // Movies have no progression

@@ -37,6 +37,19 @@ RSpec.describe WorkProgress do
       expect(build(:work_progress, work: work, current_unit: 500)).to be_valid
     end
 
+    it 'accepts any current unit when the total is 0' do
+      work = create(:work, work_type: 'serie', episode_count: 0)
+
+      expect(build(:work_progress, work: work, current_unit: 3)).to be_valid
+    end
+
+    it 'rejects a main work with seasons, tracked season by season' do
+      work = create(:work, work_type: 'serie', episode_count: nil)
+      create(:work, work_type: 'serie', parent_work: work, season_number: 1, episode_count: 10)
+
+      expect(build(:work_progress, work: work)).not_to be_valid
+    end
+
     it 'rejects a movie' do
       expect(build(:work_progress, work: create(:work, work_type: 'movie'))).not_to be_valid
     end
@@ -53,6 +66,98 @@ RSpec.describe WorkProgress do
       work = create(:work, work_type: 'manga', chapter_count: nil)
 
       expect(build(:work_progress, work: work, current_unit: 55).percentage).to be_nil
+    end
+
+    it 'returns nil when the total is 0' do
+      work = create(:work, work_type: 'serie', episode_count: 0)
+
+      expect(build(:work_progress, work: work, current_unit: 3).percentage).to be_nil
+    end
+
+    it 'is capped at 100 when the total was lowered below the progression' do
+      progress = create(:work_progress, work: create(:work, work_type: 'manga', chapter_count: 100), current_unit: 100)
+      progress.work.update!(chapter_count: 80)
+
+      expect(progress.reload.percentage).to eq(100)
+    end
+  end
+
+  describe '.track' do
+    let(:user) { create(:user) }
+    let(:work) { create(:work, work_type: 'manga', chapter_count: 123) }
+
+    it 'creates the progression' do
+      described_class.track(user: user, work: work, current_unit: 55)
+
+      expect(user.work_progresses.find_by(work: work).current_unit).to eq(55)
+    end
+
+    it 'updates the existing progression without duplicating it' do
+      create(:work_progress, user: user, work: work, current_unit: 10)
+      described_class.track(user: user, work: work, current_unit: 11)
+
+      expect(user.work_progresses.where(work: work).pluck(:current_unit)).to eq([11])
+    end
+
+    it 'returns the errors of an invalid progression' do
+      progress = described_class.track(user: user, work: work, current_unit: 124)
+
+      expect(progress.errors[:current_unit]).to be_present
+    end
+
+    def sql_queries_during(&)
+      queries = []
+      ActiveSupport::Notifications.subscribed(->(*, payload) { queries << payload[:sql] }, 'sql.active_record', &)
+      queries
+    end
+
+    it 'locks the user row to serialize concurrent requests' do
+      queries = sql_queries_during { described_class.track(user: user, work: work, current_unit: 1) }
+
+      expect(queries).to include(a_string_matching(/FROM "users".*FOR UPDATE/))
+    end
+  end
+
+  describe '.summary_for' do
+    let(:user) { create(:user) }
+    let(:work) { create(:work, work_type: 'serie', episode_count: nil) }
+    let!(:first_season) { create(:work, work_type: 'serie', parent_work: work, season_number: 1, episode_count: 10) }
+    let!(:second_season) { create(:work, work_type: 'serie', parent_work: work, season_number: 2, episode_count: 30) }
+
+    it 'returns the progression of a work without seasons' do
+      progress = create(:work_progress, user: user, current_unit: 3)
+
+      expect(described_class.summary_for(user: user, work: progress.work)).to include(current_unit: 3, total: 24)
+    end
+
+    it 'sums the progressions of the seasons of a main work' do
+      create(:work_progress, user: user, work: first_season, current_unit: 10)
+      create(:work_progress, user: user, work: second_season, current_unit: 10)
+
+      expect(described_class.summary_for(user: user, work: work)).to eq(
+        current_unit: 20, total: 40, unit: 'episode', percentage: 50, completed_seasons: 1, seasons_count: 2
+      )
+    end
+
+    it 'returns an unknown total when a season has an unknown number of episodes' do
+      second_season.update!(episode_count: nil)
+      create(:work_progress, user: user, work: first_season, current_unit: 10)
+
+      expect(described_class.summary_for(user: user, work: work)).to include(total: nil, percentage: nil)
+    end
+
+    it 'returns nil without any season progression' do
+      expect(described_class.summary_for(user: user, work: work)).to be_nil
+    end
+
+    it 'returns nil without user' do
+      expect(described_class.summary_for(user: nil, work: work)).to be_nil
+    end
+
+    it 'ignores the progressions of other users' do
+      create(:work_progress, work: first_season, current_unit: 10)
+
+      expect(described_class.summary_for(user: user, work: work)).to be_nil
     end
   end
 end
