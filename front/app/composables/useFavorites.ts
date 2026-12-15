@@ -1,6 +1,4 @@
-import type { List } from '~/types/list';
-
-const FAVORITES_SLUG = 'favorites';
+import { FAVORITES_SLUG, type List } from '~/types/list';
 
 export const useFavorites = () => {
   const authStore = useAuthStore();

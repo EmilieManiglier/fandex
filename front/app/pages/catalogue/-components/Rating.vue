@@ -47,7 +47,7 @@ async function handleRatingChange(score: number) {
       </div>
     </div>
 
-    <div class="md:border-border flex flex-col items-start gap-1 md:border-l md:pl-4">
+    <div class="flex flex-col items-start gap-1 md:border-l md:border-gray-300 md:pl-4">
       <span class="text-xs font-bold tracking-wider text-gray-300 uppercase"> Ma note </span>
 
       <div class="flex items-center gap-3 text-lg">

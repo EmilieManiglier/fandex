@@ -101,8 +101,7 @@ module Api
       end
 
       def set_work
-        @work = Work.includes(:genres, :parent_work, seasons: :genres,
-                  franchise: { works: :genres }).find_by(slug: params[:id])
+        @work = Work.includes(:genres, :parent_work, :franchise).find_by(slug: params[:id])
       end
 
       def require_admin

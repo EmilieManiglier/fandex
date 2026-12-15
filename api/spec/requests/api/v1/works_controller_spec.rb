@@ -981,7 +981,7 @@ RSpec.describe Api::V1::WorksController do
       context 'when destruction fails' do
         before do
           allow(Work).to receive(:includes)
-            .with(:genres, :parent_work, seasons: :genres, franchise: { works: :genres })
+            .with(:genres, :parent_work, :franchise)
             .and_return(Work)
           allow(Work).to receive(:find_by).with(slug: work.slug).and_return(work)
           allow(work).to receive(:destroy) do

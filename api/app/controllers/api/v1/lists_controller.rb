@@ -7,15 +7,15 @@ module Api
       before_action :require_authentication
       before_action :set_list, only: [:show, :update, :destroy, :add_work, :remove_work]
 
-      ALLOWED_VIEWS = ['with_work_slugs'].freeze
+      ALLOWED_VIEWS = ['with_preview', 'with_work_slugs'].freeze
 
       # GET /api/v1/lists
       def index
-        lists = current_user.lists.where.not(slug: List::FAVORITES_SLUG)
-        view = params[:view].presence_in(ALLOWED_VIEWS)&.to_sym || :default
+        lists = current_user.lists.where.not(slug: List::FAVORITES_SLUG).default_first.to_a
+        view = params[:view].presence_in(ALLOWED_VIEWS)&.to_sym || :with_preview
 
         render json: {
-          lists: ListSerializer.render_as_json(lists, view: view)
+          lists: ListSerializer.render_as_json(lists, view: view, **index_view_options(view, lists.map(&:id)))
         }, status: :ok
       end
 
@@ -31,20 +31,18 @@ module Api
         if list.save
           render json: ListSerializer.render(list), status: :created
         else
-          render json: { errors: list.errors.full_messages }, status: :unprocessable_content
+          render_validation_errors(list)
         end
       end
 
       # PATCH/PUT /api/v1/lists/:slug
       def update
-        if @list.favorites?
-          return render json: { errors: ['Cannot modify the favorites list name or slug'] }, status: :forbidden
-        end
+        return render json: { errors: ['Cannot modify the favorites list'] }, status: :forbidden if @list.favorites?
 
         if @list.update(list_params)
           render json: ListSerializer.render(@list), status: :ok
         else
-          render json: { errors: @list.errors.full_messages }, status: :unprocessable_content
+          render_validation_errors(@list)
         end
       end
 
@@ -100,6 +98,20 @@ module Api
         render json: ListSerializer.render_as_json(@list).merge(
           works: WorkSerializer.render_as_json(ordered_list_works)
         ), status: status
+      end
+
+      def index_view_options(view, list_ids)
+        case view
+        when :with_work_slugs then { work_slugs_by_list: ListWork.work_slugs_by_list(list_ids) }
+        when :with_preview then { preview_works_by_list: ListWork.preview_works_by_list(list_ids) }
+        else {}
+        end
+      end
+
+      # error_details exposes the validation error keys (e.g. taken, blank) so clients can show a precise message
+      def render_validation_errors(list)
+        render json: { errors: list.errors.full_messages, error_details: list.errors.details },
+               status: :unprocessable_content
       end
 
       def list_params

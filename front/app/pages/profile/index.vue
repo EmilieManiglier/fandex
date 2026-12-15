@@ -17,7 +17,7 @@ const { data: listsData } = await useApiFetch<{ lists: List[] }>('/lists');
 
 const lists = computed(() => listsData.value?.lists ?? []);
 const favoriteWorks = computed(() => favoritesList.value?.works?.slice(0, 4) ?? []);
-const previewLists = computed(() => lists.value.filter((list) => !list.is_auto_list).slice(0, 3));
+const previewLists = computed(() => lists.value.slice(0, 3));
 </script>
 
 <template>

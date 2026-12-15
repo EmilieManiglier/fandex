@@ -43,7 +43,7 @@ class WorkSerializer < ApplicationSerializer
     end
 
     field :seasons do |work|
-      WorkSerializer.render_as_json(work.season_group.seasons.order(:season_number))
+      WorkSerializer.render_as_json(work.season_group.seasons.with_serialized_associations.order(:season_number))
     end
 
     field :parent_work do |work|
@@ -60,7 +60,7 @@ class WorkSerializer < ApplicationSerializer
         name: work.franchise.name,
         slug: work.franchise.slug,
         works: WorkSerializer.render_as_json(
-          work.franchise.works.where.not(id: work.id).includes(:genres).order(:release_date)
+          work.franchise.works.where.not(id: work.id).with_serialized_associations.order(:release_date)
         )
       }
     end
