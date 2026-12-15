@@ -1,11 +1,10 @@
 <script setup lang="ts">
+import { toast } from '@yusufceng1z/ding-vue';
 import { object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
 import { ROUTES } from '~/constants/routeNames';
-
-const toast = useToast();
 
 useSeoMeta({
   title: 'Fandex - Inscription',
@@ -90,21 +89,15 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
   });
 
   if (error.value) {
-    toast.add({
-      title: 'Erreur',
+    toast.error('Erreur', {
       description:
         (error.value.data as { error?: string } | undefined)?.error ||
-        "Erreur lors de l'inscription",
-      color: 'error'
+        "Erreur lors de l'inscription"
     });
     return;
   }
 
-  toast.add({
-    title: 'Succès',
-    description: 'Votre compte a été créé avec succès.',
-    color: 'success'
-  });
+  toast.success('Succès', { description: 'Votre compte a été créé avec succès.' });
 
   await navigateTo(ROUTES.login);
 }

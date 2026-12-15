@@ -1,15 +1,9 @@
 <script setup lang="ts">
+import { Toaster } from '@yusufceng1z/ding-vue';
 import { ROUTES } from './constants/routeNames';
 
-type ToasterPosition = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+const toasterLabels = { region: 'Notifications', dismiss: 'Fermer la notification' };
 
-// Global toaster configuration
-const toaster = {
-  position: 'top-right' as ToasterPosition,
-  expand: false,
-  progress: false,
-  duration: 3000
-};
 const route = useRoute();
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
@@ -27,7 +21,8 @@ watch(currentUser, (user) => {
 </script>
 
 <template>
-  <UApp :toaster="toaster" :scroll-body="false">
+  <UApp :scroll-body="false">
+    <Toaster position="top-center" theme="dark" :labels="toasterLabels" />
     <NavigationHeader v-if="!isAuthRoute" />
 
     <main class="min-h-screen">

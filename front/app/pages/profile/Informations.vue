@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from '@yusufceng1z/ding-vue';
 import { object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { Form, FormSubmitEvent } from '@nuxt/ui';
@@ -17,7 +18,6 @@ const MAX_AVATAR_SIZE = 2 * 1024 * 1024; // 2MB
 
 const authStore = useAuthStore();
 const { currentUser, userFullname } = storeToRefs(authStore);
-const toast = useToast();
 
 const profileSchema = object({
   lastname: string().required('Ce champ est requis'),
@@ -112,7 +112,7 @@ function handleAvatarChange(event: Event) {
   if (!file) return;
 
   if (file.size > MAX_AVATAR_SIZE) {
-    toast.add({ title: 'Image trop volumineuse (2Mo maximum)', color: 'error' });
+    toast.error('Image trop volumineuse (2Mo maximum)');
     return;
   }
 
@@ -132,6 +132,7 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
   if (usernameError.value || checkingUsername.value) return;
 
   isSubmittingProfile.value = true;
+  const toastId = toast.loading('Mise à jour du profil…');
 
   const success = await authStore.updateProfile({
     firstname: event.data.firstname,
@@ -151,10 +152,12 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
     if (avatarInput.value) avatarInput.value.value = '';
   }
 
-  toast.add({
-    title: success ? 'Profil mis à jour' : 'Impossible de mettre à jour le profil',
-    color: success ? 'success' : 'error'
-  });
+  toast.update(
+    toastId,
+    success
+      ? { type: 'success', title: 'Profil mis à jour' }
+      : { type: 'error', title: 'Impossible de mettre à jour le profil' }
+  );
 }
 
 // Mot de passe
@@ -189,10 +192,8 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
 
   isSubmittingPassword.value = false;
 
-  toast.add({
-    title: success ? 'Mot de passe mis à jour' : 'Impossible de mettre à jour le mot de passe',
-    color: success ? 'success' : 'error'
-  });
+  if (success) toast.success('Mot de passe mis à jour');
+  else toast.error('Impossible de mettre à jour le mot de passe');
 
   if (success) {
     password.currentPassword = '';

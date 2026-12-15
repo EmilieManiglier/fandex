@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { toast } from '@yusufceng1z/ding-vue';
 import type { WorkComment } from '~/types/work';
 
 const props = defineProps<{ comments: WorkComment[]; workSlug: string; loading: boolean }>();
@@ -8,7 +9,6 @@ const emit = defineEmits<{
   (e: 'comment-updated', updatedComment: WorkComment): void;
 }>();
 
-const toast = useToast();
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const apiFetch = useApiFetchRaw();
@@ -36,7 +36,7 @@ async function handleCommentSubmit() {
     comment.value = '';
     commentFormVisible.value = false;
   } catch {
-    toast.add({ title: 'Impossible d’enregistrer le commentaire', color: 'error' });
+    toast.error('Impossible d’enregistrer le commentaire');
   } finally {
     isCommentSaving.value = false;
   }
@@ -65,7 +65,7 @@ async function handleEditSubmit(comment: WorkComment) {
     emit('comment-updated', updatedComment);
     cancelEditComment();
   } catch {
-    toast.add({ title: 'Impossible de modifier le commentaire', color: 'error' });
+    toast.error('Impossible de modifier le commentaire');
   } finally {
     isCommentSaving.value = false;
   }
@@ -81,7 +81,7 @@ async function handleDeleteComment(comment: WorkComment) {
     });
     emit('comment-deleted', comment);
   } catch {
-    toast.add({ title: 'Impossible de supprimer le commentaire', color: 'error' });
+    toast.error('Impossible de supprimer le commentaire');
   } finally {
     isCommentSaving.value = false;
   }

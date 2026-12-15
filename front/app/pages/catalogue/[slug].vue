@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { toast } from '@yusufceng1z/ding-vue';
 import { type Work, type WorkComment } from '~/types/work';
 import { useAuthStore } from '~/stores/auth';
 import { ROUTES } from '~/constants/routeNames';
@@ -6,7 +7,6 @@ import SectionComments from './-components/SectionComments.vue';
 import SectionHero from './-components/SectionHero.vue';
 
 const route = useRoute();
-const toast = useToast();
 const authStore = useAuthStore();
 
 const isAuthenticated = computed(() => !!authStore.currentUser);
@@ -26,7 +26,7 @@ const {
 } = await useApiFetch<WorkComment[]>(`/works/${slug.value}/comments`, {
   immediate: false,
   onResponseError: () =>
-    toast.add({ title: 'Impossible de charger les commentaires', color: 'error' })
+    toast.error('Impossible de charger les commentaires')
 });
 
 const commentsLoading = computed(() => commentsStatus.value === 'pending');

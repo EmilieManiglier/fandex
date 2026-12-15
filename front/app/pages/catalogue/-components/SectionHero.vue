@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from '@yusufceng1z/ding-vue';
 import type { BreadcrumbItem } from '@nuxt/ui';
 import { ROUTES } from '~/constants/routeNames.ts';
 import { workTypeLabelPlurals, workTypeLabels, type Work } from '~/types/work';
@@ -12,7 +13,6 @@ const emit = defineEmits<{
   (e: 'rating-changed'): void;
 }>();
 
-const toast = useToast();
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const isAdmin = computed(() => currentUser.value?.admin ?? false);
@@ -65,11 +65,9 @@ async function handleFavoriteClick() {
 
   const success = await toggleFavorite(props.work.slug);
   if (success) {
-    toast.add({
-      title: 'Favoris mis à jour',
+    toast.success('Favoris mis à jour', {
       description: `${props.work.title} a été ${isFavorite.value ? 'ajouté à' : 'retiré de'} vos favoris.`,
-      icon: isFavorite.value ? 'material-symbols-light:favorite-rounded' : 'i-lucide-heart',
-      color: 'success'
+      image: props.work.poster ?? undefined
     });
   }
   isFavoriteLoading.value = false;

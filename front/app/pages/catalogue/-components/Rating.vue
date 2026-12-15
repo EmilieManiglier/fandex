@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { toast } from '@yusufceng1z/ding-vue';
 import type { Work } from '~/types/work';
 
 const props = defineProps<{ work: Work }>();
@@ -10,7 +11,6 @@ const emit = defineEmits<{
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const apiFetch = useApiFetchRaw();
-const toast = useToast();
 
 const isRatingLoading = ref(false);
 
@@ -27,7 +27,7 @@ async function handleRatingChange(score: number) {
 
     emit('rating-changed');
   } catch {
-    toast.add({ title: 'Impossible d’enregistrer la note', color: 'error' });
+    toast.error('Impossible d’enregistrer la note');
   } finally {
     isRatingLoading.value = false;
   }

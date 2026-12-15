@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { toast } from '@yusufceng1z/ding-vue';
 import { ROUTES } from '~/constants/routeNames';
 import type { FranchiseWork } from '~/types/franchise';
 import { workTypeLabels, type Work } from '~/types/work';
@@ -8,7 +9,6 @@ const { work, fixedSize = false } = defineProps<{
   fixedSize?: boolean;
 }>();
 
-const toast = useToast();
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const { isInFavorites, toggleFavorite } = useFavorites();
@@ -24,11 +24,9 @@ async function handleFavoriteClick() {
   try {
     const success = await toggleFavorite(work.slug);
     if (success) {
-      toast.add({
-        title: 'Favoris mis à jour',
+      toast.success('Favoris mis à jour', {
         description: `${work.title} a été ${isFavorite.value ? 'ajouté à' : 'retiré de'} vos favoris.`,
-        icon: isFavorite.value ? 'material-symbols-light:favorite-rounded' : 'i-lucide-heart',
-        color: 'success'
+        image: work.poster ?? undefined
       });
     }
   } finally {

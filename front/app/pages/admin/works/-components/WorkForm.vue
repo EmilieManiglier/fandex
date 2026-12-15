@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from '@yusufceng1z/ding-vue';
 import type { FormSubmitEvent } from '@nuxt/ui';
 import { object, string, number, array } from 'yup';
 import type { InferType } from 'yup';
@@ -20,8 +21,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   success: [work: Work];
 }>();
-
-const toast = useToast();
 
 const optionalNumber = () =>
   number()
@@ -296,6 +295,9 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
   const method = isEditMode.value ? 'PUT' : 'POST';
 
   const body = formatPayload(event);
+  const toastId = toast.loading(
+    isEditMode.value ? 'Mise à jour de l’œuvre…' : 'Création de l’œuvre…'
+  );
 
   try {
     let work = await apiFetch<Work>(endpoint, { method, body });
@@ -307,14 +309,15 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
       });
     }
 
-    toast.add({
-      title: isEditMode.value ? 'Œuvre mise à jour' : 'Nouvelle œuvre créée',
-      color: 'success'
+    toast.update(toastId, {
+      type: 'success',
+      title: isEditMode.value ? 'Œuvre mise à jour' : 'Nouvelle œuvre créée'
     });
     emit('success', work);
   } catch (error: unknown) {
     const err = error as { data?: { errors?: string[] } };
     submitError.value = err.data?.errors?.join(', ') ?? 'Erreur lors de la sauvegarde';
+    toast.update(toastId, { type: 'error', title: 'Erreur lors de la sauvegarde' });
   } finally {
     isSubmitting.value = false;
   }
@@ -327,7 +330,7 @@ async function onDeleteWork() {
     await useApiFetch(`/works/${props.work.slug}`, { method: 'DELETE' });
     await navigateTo(ROUTES.adminWorks);
   } catch {
-    toast.add({ title: "Impossible de supprimer l'œuvre.", color: 'error' });
+    toast.error("Impossible de supprimer l'œuvre.");
   }
 }
 </script>

@@ -1,7 +1,7 @@
+import { toast } from '@yusufceng1z/ding-vue';
 import type { List } from '~/types/list';
 
 export function useWorkList() {
-  const toast = useToast();
   const apiFetch = useApiFetchRaw();
 
   async function addWorkToList(list: List, workSlug: string) {
@@ -11,15 +11,9 @@ export function useWorkList() {
         body: { work_slug: workSlug }
       });
 
-      toast.add({
-        title: `L'œuvre a été ajoutée à la liste "${list.name}"`,
-        color: 'success'
-      });
+      toast.success(`L'œuvre a été ajoutée à la liste "${list.name}"`);
     } catch {
-      toast.add({
-        title: `Impossible d'ajouter l'œuvre à la liste "${list.name}". Veuillez réessayer.`,
-        color: 'error'
-      });
+      toast.error(`Impossible d'ajouter l'œuvre à la liste "${list.name}". Veuillez réessayer.`);
     }
   }
 
@@ -29,16 +23,10 @@ export function useWorkList() {
         method: 'DELETE'
       });
 
-      toast.add({
-        title: `L'œuvre a été retirée de la liste "${list.name}"`,
-        color: 'success'
-      });
+      toast.success(`L'œuvre a été retirée de la liste "${list.name}"`);
       return true;
     } catch {
-      toast.add({
-        title: `Impossible de retirer l'œuvre de la liste "${list.name}". Veuillez réessayer.`,
-        color: 'error'
-      });
+      toast.error(`Impossible de retirer l'œuvre de la liste "${list.name}". Veuillez réessayer.`);
       return false;
     }
   }
