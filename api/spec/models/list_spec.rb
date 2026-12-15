@@ -14,6 +14,14 @@ RSpec.describe List do
       expect(list).not_to be_valid
     end
 
+    it 'is valid with a 70 characters name' do
+      expect(build(:list, name: 'a' * 70, slug: nil)).to be_valid
+    end
+
+    it 'is not valid with a name longer than 70 characters' do
+      expect(build(:list, name: 'a' * 71, slug: nil)).not_to be_valid
+    end
+
     it 'is not valid without a slug' do
       list = build(:list, slug: nil, name: nil)
       expect(list).not_to be_valid
@@ -64,6 +72,21 @@ RSpec.describe List do
       expect(build(:list, user: user, name: 'Vu', slug: nil)).to be_valid
     end
 
+    it 'is not valid with the favorites list name' do
+      expect(build(:list, user: user, name: 'FAVORIS', slug: nil)).not_to be_valid
+    end
+
+    it 'adds a reserved error for the favorites list name' do
+      list = build(:list, user: user, name: 'Favoris', slug: nil)
+      list.valid?
+
+      expect(list.errors.details[:name]).to eq([{ error: :reserved }])
+    end
+
+    it 'keeps the favorites list valid' do
+      expect(user.favorites_list).to be_valid
+    end
+
     it 'prevents renaming a list with the name of another list' do
       list = create(:list, user: user, name: 'Mes animés')
       expect(list.update(name: 'À voir')).to be false
@@ -106,6 +129,24 @@ RSpec.describe List do
     it 'returns false for regular list' do
       list = build(:list)
       expect(list.favorites?).to be false
+    end
+  end
+
+  describe '#default_name?' do
+    let(:user) { create(:user) }
+    let(:watched_list) { user.lists.find_by(slug: 'watched') }
+
+    it 'returns true for a default list with its default name' do
+      expect(watched_list.default_name?).to be true
+    end
+
+    it 'returns false once the default list is renamed' do
+      watched_list.update!(name: 'Déjà vus')
+      expect(watched_list.default_name?).to be false
+    end
+
+    it 'returns false for a custom list using a default name' do
+      expect(build(:list, slug: 'watched', name: 'Vu').default_name?).to be false
     end
   end
 

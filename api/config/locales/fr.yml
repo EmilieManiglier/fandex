@@ -42,6 +42,7 @@ fr:
           attributes:
             name:
               taken: est déjà utilisé par une autre de vos listes
+              reserved: est réservé à votre liste de favoris
       messages:
         record_invalid: 'La validation a échoué : %{errors}'
         restrict_dependent_destroy:

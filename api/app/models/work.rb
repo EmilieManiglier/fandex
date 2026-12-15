@@ -72,6 +72,9 @@ class Work < ApplicationRecord
       .where.not(active_storage_attachments: { id: nil })
       .or(where.not(poster: [nil, '']))
   }
+  scope :with_serialized_associations, lambda {
+    includes(:genres, :rich_text_synopsis, poster_image_attachment: :blob, banner_image_attachment: :blob)
+  }
   scope :with_release_date, -> { where.not(release_date: nil) }
   scope :with_rating, -> { where.not(global_rating: nil) }
   scope :with_synopsis, -> { joins(:rich_text_synopsis).where.not(action_text_rich_texts: { body: [nil, ''] }) }

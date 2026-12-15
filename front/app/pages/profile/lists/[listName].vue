@@ -43,6 +43,13 @@ async function handleWorkAdded() {
 
 async function handleListUpdated(updatedList: List) {
   listModalOpen.value = false;
+
+  // Default lists keep their slug when renamed: navigating to the same URL would not reload the data
+  if (updatedList.slug === routeListName) {
+    await refreshList();
+    return;
+  }
+
   await navigateTo(`${ROUTES.profileLists}/${updatedList.slug}`);
 }
 

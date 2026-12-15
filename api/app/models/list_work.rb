@@ -8,9 +8,45 @@ class ListWork < ApplicationRecord
 
   validates :work_id, uniqueness: { scope: :list_id, message: 'is already in this list' }
 
+  before_create :lock_user_lists, if: -> { list.exclusive_list_slug }
   after_create :remove_from_exclusive_list
 
+  PREVIEW_SIZE = 3
+  PREVIEW_WORK_INCLUDES = [
+    :genres, :rich_text_synopsis, { poster_image_attachment: :blob, banner_image_attachment: :blob }
+  ].freeze
+
+  # Returns { list_id => [work slugs] } in a single query
+  def self.work_slugs_by_list(list_ids)
+    joins(:work)
+      .where(list_id: list_ids)
+      .pluck(:list_id, 'works.slug')
+      .group_by(&:first)
+      .transform_values { |rows| rows.map(&:last) }
+  end
+
+  # Returns { list_id => [works] } with the latest works added to each list
+  def self.preview_works_by_list(list_ids, limit: PREVIEW_SIZE)
+    ranked = where(list_id: list_ids).select(
+      'list_works.*, ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY created_at DESC, id DESC) AS position'
+    )
+
+    from(ranked, :list_works)
+      .where(list_works: { position: ..limit })
+      .order(:list_id, :position)
+      .includes(work: PREVIEW_WORK_INCLUDES)
+      .group_by(&:list_id)
+      .transform_values { |list_works| list_works.map(&:work) }
+  end
+
   private
+
+  # Serializes concurrent additions to exclusive lists of the same user: without this row lock, two transactions
+  # adding a work to "À voir" and "Vu" could both miss each other's uncommitted insert and keep both memberships.
+  # Taken before the insert and held until commit, so the second transaction sees the first one's row.
+  def lock_user_lists
+    User.where(id: list.user_id).lock.pick(:id)
+  end
 
   def remove_from_exclusive_list
     exclusive_slug = list.exclusive_list_slug

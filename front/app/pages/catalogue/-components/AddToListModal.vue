@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import {
   defaultListLabel,
-  EXCLUSIVE_LIST_SLUGS,
   TO_WATCH_SLUG,
   WATCHED_SLUG,
   type List
@@ -53,12 +52,21 @@ watch(open, (isOpen) => {
   showListForm.value = false;
 });
 
-function toggleList(listSlug: string) {
-  const exclusiveSlug = EXCLUSIVE_LIST_SLUGS[listSlug];
+// Exclusivity only applies between two default lists: a custom list may reuse the slug of a deleted default list
+function exclusiveListOf(list: List): List | undefined {
+  if (!list.is_auto_list || !list.exclusive_list_slug) return undefined;
 
-  selectedListSlugs.value = selectedListSlugs.value.includes(listSlug)
-    ? selectedListSlugs.value.filter((slug) => slug !== listSlug)
-    : [...selectedListSlugs.value.filter((slug) => slug !== exclusiveSlug), listSlug];
+  return lists.value.find(
+    (other) => other.is_auto_list && other.slug === list.exclusive_list_slug
+  );
+}
+
+function toggleList(list: List) {
+  const exclusiveSlug = exclusiveListOf(list)?.slug;
+
+  selectedListSlugs.value = selectedListSlugs.value.includes(list.slug)
+    ? selectedListSlugs.value.filter((slug) => slug !== list.slug)
+    : [...selectedListSlugs.value.filter((slug) => slug !== exclusiveSlug), list.slug];
 }
 
 function listLabel(list: List) {
@@ -69,15 +77,24 @@ function worksCountLabel(count: number) {
   return `${count} œuvre${count > 1 ? 's' : ''}`;
 }
 
+function containsWork(list: List) {
+  return list.work_slugs?.includes(props.work.slug) ?? false;
+}
+
+function isBeingAdded(list: List) {
+  return !containsWork(list) && selectedListSlugs.value.includes(list.slug);
+}
+
 async function saveLists() {
   isSaving.value = true;
 
   const changes = lists.value.flatMap((list) => {
-    const wasSelected = list.work_slugs?.includes(props.work.slug) ?? false;
+    const wasSelected = containsWork(list);
     const isSelected = selectedListSlugs.value.includes(list.slug);
-    const exclusiveSlug = EXCLUSIVE_LIST_SLUGS[list.slug];
-    // The API already removes the work from the exclusive list when adding it to its counterpart
-    const isRemovedByApi = !!exclusiveSlug && selectedListSlugs.value.includes(exclusiveSlug);
+    // Adding the work to a default list makes the API remove it from its exclusive default list,
+    // so the DELETE is only skipped when that counterpart is actually being added
+    const exclusiveList = exclusiveListOf(list);
+    const isRemovedByApi = !!exclusiveList && isBeingAdded(exclusiveList);
     const labelledList = { ...list, name: listLabel(list) };
 
     if (wasSelected === isSelected || (!isSelected && isRemovedByApi)) return [];
@@ -161,7 +178,7 @@ async function onCreateList() {
                     : 'hover:border-primary/60 hover:bg-primary/10'
                 "
                 :aria-pressed="selectedListSlugs.includes(list.slug)"
-                @click="toggleList(list.slug)"
+                @click="toggleList(list)"
               >
                 <UIcon
                   :name="defaultListIcons[list.slug] ?? 'lucide:bookmark'"
@@ -195,7 +212,7 @@ async function onCreateList() {
                 'border-primary bg-primary/25 hover:bg-primary/30'
               "
               :aria-pressed="selectedListSlugs.includes(list.slug)"
-              @click="toggleList(list.slug)"
+              @click="toggleList(list)"
             >
               <span
                 class="border-border flex size-5 shrink-0 items-center justify-center rounded border"

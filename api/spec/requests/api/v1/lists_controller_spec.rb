@@ -43,6 +43,39 @@ RSpec.describe Api::V1::ListsController do
       it 'does not include work_slugs by default' do
         expect(json_response['lists'].first).not_to have_key('work_slugs')
       end
+
+      it 'exposes the exclusive list of the default lists' do
+        expect(json_response['lists'].first['exclusive_list_slug']).to eq('watched')
+      end
+
+      it 'tells whether a default list kept its default name' do
+        expect(json_response['lists'].first['has_default_name']).to be true
+      end
+    end
+
+    describe 'GET /api/v1/lists (works preview)' do
+      let!(:custom_list) { create(:list, user: user, name: 'Custom List') }
+      let!(:works) { create_list(:work, 4) }
+      let(:previewed_list) { json_response['lists'].find { |list| list['slug'] == custom_list.slug } }
+
+      before do
+        works.each_with_index do |work, index|
+          create(:list_work, list: custom_list, work: work, created_at: index.days.ago)
+        end
+        get '/api/v1/lists'
+      end
+
+      it 'returns the latest works added to each list' do
+        expect(previewed_list['works'].pluck('slug')).to eq(works.first(3).map(&:slug))
+      end
+
+      it 'keeps the total works count' do
+        expect(previewed_list['works_count']).to eq(4)
+      end
+
+      it 'returns an empty preview for empty lists' do
+        expect(json_response['lists'].first['works']).to eq([])
+      end
     end
 
     describe 'GET /api/v1/lists?view=with_work_slugs' do
@@ -72,8 +105,8 @@ RSpec.describe Api::V1::ListsController do
       it_behaves_like 'successful status'
       it_behaves_like 'json content type'
 
-      it 'falls back to the default view' do
-        expect(json_response['lists'].first).not_to have_key('work_slugs')
+      it 'falls back to the preview view' do
+        expect(json_response['lists'].first).to have_key('works')
       end
     end
 
@@ -150,6 +183,18 @@ RSpec.describe Api::V1::ListsController do
         end
       end
 
+      context 'with a name longer than 70 characters' do
+        before do
+          post '/api/v1/lists', params: { name: 'a' * 71 }
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'returns a too long error key' do
+          expect(json_response['error_details']['name']).to include(hash_including('error' => 'too_long'))
+        end
+      end
+
       context 'when trying to create a list with the name of a default list' do
         before do
           post '/api/v1/lists', params: { name: 'Vu' }
@@ -159,6 +204,34 @@ RSpec.describe Api::V1::ListsController do
 
         it 'returns an error' do
           expect(json_response['errors']).to include('Name est déjà utilisé par une autre de vos listes')
+        end
+
+        it 'returns the error key' do
+          expect(json_response['error_details']['name']).to include({ 'error' => 'taken', 'value' => 'Vu' })
+        end
+      end
+
+      context 'when trying to create a list with the favorites list name' do
+        before do
+          post '/api/v1/lists', params: { name: 'favoris' }
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'returns the reserved error key' do
+          expect(json_response['error_details']['name']).to eq([{ 'error' => 'reserved' }])
+        end
+      end
+
+      context 'when trying to create a list with a name producing no slug' do
+        before do
+          post '/api/v1/lists', params: { name: '🎬' }
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'returns a blank slug error key' do
+          expect(json_response['error_details']['slug']).to include({ 'error' => 'blank' })
         end
       end
 

@@ -6,13 +6,14 @@ import type { List } from '~/types/list';
 
 const schema = object({
   name: string()
-    .max(50, 'Le nom ne peut pas dépasser 50 caractères')
+    .max(70, 'Le nom ne peut pas dépasser 70 caractères')
     .required('Ce champ est requis'),
   description: string().max(75, 'La description ne peut pas dépasser 75 caractères'),
   isPublic: boolean()
 });
 
 type ListFormState = InferType<typeof schema>;
+type ValidationErrorDetails = Partial<Record<'name' | 'slug', { error: string }[]>>;
 
 const props = defineProps<{
   listToEdit?: List | null;
@@ -56,6 +57,23 @@ watch(
   { immediate: true }
 );
 
+// The slug is generated from the name, so slug errors are reported as name errors
+function validationErrorMessage(details?: ValidationErrorDetails): string | null {
+  const nameErrors = details?.name?.map(({ error }) => error) ?? [];
+  const slugErrors = details?.slug?.map(({ error }) => error) ?? [];
+
+  if (nameErrors.includes('taken') || slugErrors.includes('taken')) {
+    return 'Ce nom est déjà utilisé par une de vos listes.';
+  }
+  if (slugErrors.includes('blank')) {
+    return 'Le nom doit contenir au moins une lettre ou un chiffre.';
+  }
+  if (nameErrors.includes('reserved') || slugErrors.length) {
+    return 'Ce nom est réservé à votre liste de favoris.';
+  }
+  return null;
+}
+
 async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
   submitError.value = '';
   isSubmitting.value = true;
@@ -74,8 +92,10 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
 
   isSubmitting.value = false;
 
-  if (error.value?.statusCode === 422) {
-    submitError.value = 'Ce nom est déjà utilisé par une de vos listes.';
+  const errorData = error.value?.data as { error_details?: ValidationErrorDetails } | undefined;
+  const validationMessage = validationErrorMessage(errorData?.error_details);
+  if (error.value?.statusCode === 422 && validationMessage) {
+    submitError.value = validationMessage;
     return;
   }
 
@@ -113,7 +133,7 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
     >
       <p v-if="submitError" class="text-error text-sm">{{ submitError }}</p>
 
-      <UFormField label="Nom" name="name" class="w-full">
+      <UFormField label="Nom" name="name" class="w-full" help="max: 70 caractères">
         <UInput placeholder="Nom de la liste" class="w-full" v-model="listForm.name" />
       </UFormField>
 

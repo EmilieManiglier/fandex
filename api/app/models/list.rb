@@ -6,11 +6,12 @@
 # A list is uniquely identified by its slug within a user.
 # Default lists ("Favoris", "À voir", "Vu") are auto-lists created for every user.
 # Their slug never changes so they stay identifiable once renamed.
-# "Favoris" is locked: its slug is reserved and it cannot be renamed or deleted.
+# "Favoris" is locked: its name and slug are reserved and it cannot be renamed or deleted.
 class List < ApplicationRecord
   FAVORITES_SLUG = 'favorites'
   TO_WATCH_SLUG = 'to-watch'
   WATCHED_SLUG = 'watched'
+  NAME_MAX_LENGTH = 70
 
   DEFAULT_LISTS = {
     FAVORITES_SLUG => 'Favoris',
@@ -32,9 +33,11 @@ class List < ApplicationRecord
   has_many :works, through: :list_works
 
   validates :name, :slug, presence: true
+  validates :name, length: { maximum: NAME_MAX_LENGTH }
   validates :slug, uniqueness: { scope: :user_id }
-  validates :name, uniqueness: { scope: :user_id, case_sensitive: false }
+  validates :name, uniqueness: { scope: :user_id, case_sensitive: false }, unless: :uses_favorites_name?
   validate :cannot_have_favorites_slug, on: :create, unless: :is_auto_list?
+  validate :cannot_have_favorites_name, unless: :favorites?
 
   before_validation :generate_slug, if: :should_generate_slug?
   before_destroy :prevent_favorites_deletion
@@ -52,6 +55,11 @@ class List < ApplicationRecord
     EXCLUSIVE_LIST_SLUGS[slug] if is_auto_list?
   end
 
+  # True while a default list still has the name it was created with
+  def default_name?
+    is_auto_list? && DEFAULT_LISTS[slug] == name
+  end
+
   private
 
   def should_generate_slug?
@@ -66,6 +74,15 @@ class List < ApplicationRecord
     return unless slug == FAVORITES_SLUG
 
     errors.add(:slug, 'is reserved for the default favorites list')
+  end
+
+  # The favorites list is hidden from the lists index, so its name gets a dedicated error
+  def uses_favorites_name?
+    !favorites? && name.to_s.casecmp?(DEFAULT_LISTS[FAVORITES_SLUG])
+  end
+
+  def cannot_have_favorites_name
+    errors.add(:name, :reserved) if uses_favorites_name?
   end
 
   def prevent_favorites_deletion

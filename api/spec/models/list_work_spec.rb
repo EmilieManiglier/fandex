@@ -52,6 +52,20 @@ RSpec.describe ListWork do
       end
     end
 
+    context 'when a custom list reuses the slug of the deleted to watch list' do
+      let(:custom_to_watch_list) { create(:list, user: user, name: 'To watch') }
+
+      before do
+        to_watch_list.destroy!
+        custom_to_watch_list.works << work
+        watched_list.works << work
+      end
+
+      it 'keeps the work in the custom list' do
+        expect(custom_to_watch_list.reload.works).to include(work)
+      end
+    end
+
     context 'when adding a work to a custom list' do
       let(:custom_list) { create(:list, user: user) }
 
@@ -63,6 +77,87 @@ RSpec.describe ListWork do
       it 'keeps the work in to watch' do
         expect(to_watch_list.reload.works).to include(work)
       end
+    end
+  end
+
+  describe 'concurrent additions to exclusive lists' do
+    # Real concurrency needs one committed connection per thread, so records are cleaned up manually
+    self.use_transactional_tests = false
+
+    let!(:user) { create(:user) }
+    let!(:work) { create(:work) }
+    let!(:term_ids) { user.term_ids }
+
+    after do
+      described_class.where(work: work).delete_all
+      # Lists are deleted without callbacks since the favorites list cannot be destroyed
+      List.where(user: user).delete_all
+      user.destroy!
+      Term.where(id: term_ids).destroy_all
+      work.destroy!
+    end
+
+    def add_work(slug)
+      create(:list_work, list: user.lists.find_by!(slug: slug), work: work)
+    end
+
+    def add_work_holding_transaction_open(slug, inserted)
+      Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          ActiveRecord::Base.transaction do
+            add_work(slug)
+            inserted << true
+            # Keep the insert uncommitted while the other transaction adds the work
+            sleep 0.5
+          end
+        end
+      end
+    end
+
+    def add_work_once_inserted(slug, inserted)
+      Thread.new do
+        inserted.pop
+        ActiveRecord::Base.connection_pool.with_connection { add_work(slug) }
+      end
+    end
+
+    it 'keeps the work in only one of the two lists' do
+      inserted = Queue.new
+      threads = [add_work_holding_transaction_open('to-watch', inserted), add_work_once_inserted('watched', inserted)]
+      threads.each(&:join)
+
+      expect(described_class.joins(:list).where(work: work).pluck('lists.slug')).to eq(['watched'])
+    end
+  end
+
+  describe '.work_slugs_by_list' do
+    let(:list) { create(:list) }
+    let(:work) { create(:work) }
+
+    before { list.works << work }
+
+    it 'returns the work slugs grouped by list' do
+      expect(described_class.work_slugs_by_list([list.id])).to eq({ list.id => [work.slug] })
+    end
+  end
+
+  describe '.preview_works_by_list' do
+    let(:list) { create(:list) }
+    let(:other_list) { create(:list) }
+    let(:works) { create_list(:work, 3) }
+
+    before do
+      works.each_with_index { |work, index| create(:list_work, list: list, work: work, created_at: index.days.ago) }
+      create(:list_work, list: other_list, work: works.last)
+    end
+
+    it 'returns the latest works of each list up to the limit' do
+      expect(described_class.preview_works_by_list([list.id], limit: 2)[list.id]).to eq(works.first(2))
+    end
+
+    it 'groups the works by list' do
+      previews = described_class.preview_works_by_list([list.id, other_list.id])
+      expect(previews.keys).to contain_exactly(list.id, other_list.id)
     end
   end
 end

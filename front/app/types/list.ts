@@ -4,17 +4,7 @@ export const FAVORITES_SLUG = 'favorites';
 export const TO_WATCH_SLUG = 'to-watch';
 export const WATCHED_SLUG = 'watched';
 
-// A work can only be in one of these lists at a time
-export const EXCLUSIVE_LIST_SLUGS: Record<string, string> = {
-  [TO_WATCH_SLUG]: WATCHED_SLUG,
-  [WATCHED_SLUG]: TO_WATCH_SLUG
-};
-
 const READING_WORK_TYPES: WorkType[] = ['manga', 'manhwa'];
-const watchingListNames: Record<string, string> = {
-  [TO_WATCH_SLUG]: 'À voir',
-  [WATCHED_SLUG]: 'Vu'
-};
 const readingListLabels: Record<string, string> = {
   [TO_WATCH_SLUG]: 'À lire',
   [WATCHED_SLUG]: 'Lu'
@@ -24,8 +14,7 @@ const readingListLabels: Record<string, string> = {
 // unless the user renamed the list
 export function defaultListLabel(list: List, workType?: WorkType): string {
   const isReadingWork = !!workType && READING_WORK_TYPES.includes(workType);
-  const hasDefaultName = list.is_auto_list && watchingListNames[list.slug] === list.name;
-  return (hasDefaultName && isReadingWork && readingListLabels[list.slug]) || list.name;
+  return (list.has_default_name && isReadingWork && readingListLabels[list.slug]) || list.name;
 }
 
 export type List = {
@@ -35,6 +24,9 @@ export type List = {
   slug: string;
   is_public: boolean;
   is_auto_list: boolean;
+  // Slug of the default list a work is removed from when added to this one
+  exclusive_list_slug: string | null;
+  has_default_name: boolean;
   works_count: number;
   works?: Work[];
   work_slugs?: string[];
