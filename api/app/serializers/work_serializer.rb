@@ -52,15 +52,19 @@ class WorkSerializer < ApplicationSerializer
       WorkSerializer.render_as_json(work.parent_work)
     end
 
+    # Seasons display the franchise of their main work. `inherited` keeps its id out of the season edit form,
+    # since a season cannot have a franchise of its own.
     field :franchise do |work|
-      next nil unless work.franchise
+      franchise = work.resolved_franchise
+      next nil unless franchise
 
       {
-        id: work.franchise.id,
-        name: work.franchise.name,
-        slug: work.franchise.slug,
+        id: franchise.id,
+        name: franchise.name,
+        slug: franchise.slug,
+        inherited: work.franchise_id.nil?,
         works: WorkSerializer.render_as_json(
-          work.franchise.works.where.not(id: work.id).with_serialized_associations.order(:release_date)
+          franchise.works.where.not(id: work.season_group.id).with_serialized_associations.order(:release_date)
         )
       }
     end

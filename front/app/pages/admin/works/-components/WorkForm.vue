@@ -82,8 +82,12 @@ const genreOptions = computed(() =>
   }))
 );
 
+// Franchises created from the select menu, not yet in the franchises loaded by the page
+const createdFranchises = ref<Franchise[]>([]);
+const isCreatingFranchise = ref(false);
+
 const franchiseOptions = computed(() =>
-  props.franchises.map((franchise) => ({
+  [...props.franchises, ...createdFranchises.value].map((franchise) => ({
     label: franchise.name,
     value: franchise.id
   }))
@@ -102,10 +106,29 @@ const selectedFranchiseId = computed({
   }
 });
 
+async function createFranchise(name: string) {
+  isCreatingFranchise.value = true;
+  try {
+    const franchise = await useApiFetchRaw()<Franchise>('/franchises', {
+      method: 'POST',
+      body: { name: name.trim() }
+    });
+
+    createdFranchises.value.push(franchise);
+    form.franchise_id = franchise.id;
+    toast.success(`Franchise ${franchise.name} créée`);
+  } catch {
+    toast.error('Erreur lors de la création de la franchise');
+  } finally {
+    isCreatingFranchise.value = false;
+  }
+}
+
 const selectedParentWorkId = computed({
   get: () => form.parent_work_id ?? undefined,
   set: (value: number | undefined) => {
     form.parent_work_id = value ?? null;
+    if (form.parent_work_id != null) form.franchise_id = null;
   }
 });
 
@@ -198,7 +221,8 @@ watch(
     form.user_rating = work.user_rating ?? null;
     form.poster = work.poster ?? '';
     form.banner = work.banner ?? '';
-    form.franchise_id = work.franchise?.id ?? null;
+    // A season displays the franchise of its main work but cannot have one of its own
+    form.franchise_id = work.franchise && !work.franchise.inherited ? work.franchise.id : null;
     form.parent_work_id = work.parent_work_id ?? null;
     form.season_number = work.season_number ?? null;
     form.episode_count = work.episode_count ?? null;
@@ -469,14 +493,25 @@ async function onDeleteWork() {
 
       <p class="subtext border-border border-t pt-4 md:col-span-2">Saisons/Franchise</p>
 
-      <UFormField label="Franchise" name="franchise_id" class="md:col-span-2">
+      <!-- A season follows the franchise of its main work -->
+      <UFormField
+        v-if="form.parent_work_id == null"
+        label="Franchise"
+        name="franchise_id"
+        class="md:col-span-2"
+      >
         <USelectMenu
           v-model="selectedFranchiseId"
           :items="franchiseOptions"
+          :loading="isCreatingFranchise"
           value-key="value"
+          create-item
           placeholder="Aucune franchise"
           class="w-full"
-        />
+          @create="createFranchise"
+        >
+          <template #create-item-label="{ item }">Créer la franchise « {{ item }} »</template>
+        </USelectMenu>
       </UFormField>
 
       <UFormField

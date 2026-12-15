@@ -37,7 +37,13 @@ Rails.application.routes.draw do
       post 'tmdb_sync', to: 'tmdb_syncs#create'
       resources :external_works, only: [:index]
 
-      resources :franchises, only: [:index, :show, :create, :update, :destroy]
+      resources :franchises, only: [:index, :show, :create, :update, :destroy] do
+        member do
+          post 'works', to: 'franchises#add_works'
+          delete 'works/:work_slug', to: 'franchises#remove_work'
+          post 'merge'
+        end
+      end
       resources :genres, only: [:index]
       resources :works, only: [:index, :show, :create, :update, :destroy] do
         get :stats, on: :collection

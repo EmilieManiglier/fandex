@@ -3,6 +3,18 @@
 require 'rails_helper'
 
 RSpec.describe Work do
+  describe 'franchise of a season' do
+    let(:main_work) { create(:work) }
+
+    it 'rejects a franchise on a season' do
+      expect(build(:work, parent_work: main_work, season_number: 1, franchise: create(:franchise))).not_to be_valid
+    end
+
+    it 'accepts a franchise on a main work' do
+      expect(build(:work, franchise: create(:franchise))).to be_valid
+    end
+  end
+
   describe 'search columns' do
     let(:work) do
       create(:work, title: 'Le Château Ambulant', slug: 'howl', alternative_titles: ['Hauru no Ugoku Shiro'],

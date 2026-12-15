@@ -48,20 +48,18 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_movies(results)
-    import_tmdb_pages(:discover_movies, results) do |movie, _client|
-      import_tmdb_movie(movie, results)
+    import_tmdb_pages(:discover_movies, results) do |movie, client|
+      import_tmdb_movie(movie, results, client)
     end
   end
 
-  def import_tmdb_movie(tmdb_movie, results)
-    attributes = ExternalApis::Tmdb::Mapper.movie_to_work(tmdb_movie)
+  def import_tmdb_movie(tmdb_movie, results, client)
+    attributes = ExternalApis::Tmdb::Mapper.movie_to_work(tmdb_movie).except(:tmdb_collection)
     tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
-    tmdb_collection = attributes.delete(:tmdb_collection)
     existing = Work.find_by(tmdb_id: tmdb_movie['id'])
 
     if existing
       if options[:update_existing]
-        assign_franchise_to_work(existing, tmdb_collection)
         existing.update!(attributes.except(:slug))
         assign_genres_to_work(existing, tmdb_genre_ids)
         results[:updated] += 1
@@ -69,10 +67,9 @@ class WorkImporter < ApplicationService
         results[:skipped] += 1
       end
     else
-      work = Work.new(attributes)
-      assign_franchise_to_work(work, tmdb_collection)
-      work.save!
+      work = Work.create!(attributes)
       assign_genres_to_work(work, tmdb_genre_ids)
+      link_tmdb_franchise(work, client)
       results[:imported] += 1
       register_potential_duplicate(work)
     end
@@ -222,11 +219,12 @@ class WorkImporter < ApplicationService
     work.genres = Genre.where(tmdb_id: tmdb_genre_ids)
   end
 
-  def assign_franchise_to_work(work, tmdb_collection)
-    return if tmdb_collection.blank?
-
-    franchise = Franchise.find_or_create_from_tmdb(tmdb_collection)
-    work.franchise = franchise if franchise
+  # Only new movies are linked here (one more request each): existing ones are handled by TmdbFranchiseLinkJob
+  def link_tmdb_franchise(work, client)
+    TmdbFranchiseLinker.call(work: work, client: client)
+    sleep(TMDB_REQUEST_DELAY)
+  rescue ExternalApis::Tmdb::TmdbError, Faraday::Error, ActiveRecord::RecordInvalid => e
+    Rails.logger.warn "[WorkImporter] Franchise of #{work.title} not linked: #{e.message}"
   end
 
   def register_potential_duplicate(work)

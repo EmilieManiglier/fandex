@@ -745,6 +745,39 @@ RSpec.describe Api::V1::WorksController do
       end
     end
 
+    context 'when the work belongs to a franchise' do
+      let(:franchise) { create(:franchise) }
+      let!(:work) { create(:work, franchise: franchise) }
+      let!(:other_work) { create(:work, franchise: franchise) }
+
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'returns its own franchise' do
+        expect(json_response['franchise']).to include('slug' => franchise.slug, 'inherited' => false)
+      end
+
+      it 'returns the other works of the franchise' do
+        expect(json_response['franchise']['works'].pluck('slug')).to eq([other_work.slug])
+      end
+    end
+
+    context 'when the work is a season of a work belonging to a franchise' do
+      let(:franchise) { create(:franchise) }
+      let(:main_work) { create(:work, work_type: 'serie', franchise: franchise) }
+      let!(:other_work) { create(:work, franchise: franchise) }
+      let!(:work) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'returns the franchise of its main work as inherited' do
+        expect(json_response['franchise']).to include('slug' => franchise.slug, 'inherited' => true)
+      end
+
+      it 'returns the other works of the franchise, without its main work' do
+        expect(json_response['franchise']['works'].pluck('slug')).to eq([other_work.slug])
+      end
+    end
+
     context 'when the work does not exist' do
       before { get '/api/v1/works/unknown' }
 
@@ -873,6 +906,10 @@ RSpec.describe Api::V1::WorksController do
         it 'includes the TMDB rating in the global rating' do
           expect(json_response['global_rating']).to eq(7.8)
         end
+
+        it 'links the movie to the franchise of its TMDB collection in background' do
+          expect(TmdbFranchiseLinkJob).to have_been_enqueued.with(work_ids: [Work.find_by!(title: 'Dune').id])
+        end
       end
 
       context 'when prefilled from AniList' do
@@ -981,7 +1018,7 @@ RSpec.describe Api::V1::WorksController do
       context 'when destruction fails' do
         before do
           allow(Work).to receive(:includes)
-            .with(:genres, :parent_work, :franchise)
+            .with(:genres, :franchise, parent_work: :franchise)
             .and_return(Work)
           allow(Work).to receive(:find_by).with(slug: work.slug).and_return(work)
           allow(work).to receive(:destroy) do

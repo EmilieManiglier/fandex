@@ -1,4 +1,4 @@
-import type { Genre, WorkType } from './work';
+import type { Genre, WorkSuggestion, WorkType } from './work';
 
 export type FranchiseWork = {
   banner: string | null;
@@ -23,6 +23,21 @@ export type Franchise = {
   poster?: string | null;
   slug: string;
   works?: FranchiseWork[];
+  works_count?: number;
+  // Only in a work response: true when the franchise is the one of the main work of a season
+  inherited?: boolean;
+};
+
+export type FranchiseExternalId = {
+  source: 'tmdb' | 'anilist';
+  external_id: number;
+};
+
+// Franchise returned by the franchises API (show, create, update and works management)
+export type FranchiseDetails = Omit<Franchise, 'works'> & {
+  external_ids: FranchiseExternalId[];
+  works: WorkSuggestion[];
+  works_count: number;
 };
 
 export type PaginatedFranchises = {

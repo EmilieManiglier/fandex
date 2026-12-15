@@ -4,8 +4,13 @@ module Api
   module V1
     # FranchisesController
     class FranchisesController < ApiController
-      before_action :require_admin, only: [:create, :update, :destroy]
-      before_action :set_franchise, only: [:show, :update, :destroy]
+      before_action :require_admin, only: [:create, :update, :destroy, :add_works, :remove_work, :merge]
+      before_action :set_franchise, only: [:show, :update, :destroy, :add_works, :remove_work, :merge]
+
+      # A work that cannot be saved (e.g. an invalid legacy work) cancels the whole works update
+      rescue_from ActiveRecord::RecordInvalid do |error|
+        render json: { errors: error.record.errors.full_messages }, status: :unprocessable_content
+      end
 
       def index
         franchises = Franchise.all
@@ -16,20 +21,21 @@ module Api
 
         pagy, franchises = pagy(franchises, limit: params[:limit] || 20, page: params[:page] || 1)
 
-        render json: { franchises: franchises, meta: pagy_meta(pagy) }, status: :ok
+        render json: { franchises: FranchiseSerializer.render_as_json(franchises), meta: pagy_meta(pagy) },
+               status: :ok
       end
 
       def show
         return render404 unless @franchise
 
-        render json: @franchise, status: :ok
+        render_franchise(@franchise)
       end
 
       def create
         franchise = Franchise.new(franchise_params)
 
         if franchise.save
-          render json: franchise, status: :created
+          render_franchise(franchise, status: :created)
         else
           render json: { errors: franchise.errors.full_messages }, status: :unprocessable_content
         end
@@ -39,7 +45,7 @@ module Api
         return render404 unless @franchise
 
         if @franchise.update(franchise_params)
-          render json: @franchise, status: :ok
+          render_franchise(@franchise)
         else
           render json: { errors: @franchise.errors.full_messages }, status: :unprocessable_content
         end
@@ -55,6 +61,39 @@ module Api
         end
       end
 
+      def add_works
+        return render404 unless @franchise
+
+        @franchise.attach_works!(Array.wrap(params[:work_ids]))
+        render_franchise(@franchise.reload)
+      end
+
+      def remove_work
+        return render404 unless @franchise
+
+        work = @franchise.works.find_by(slug: params[:work_slug])
+        return render404 unless work
+
+        work.update!(franchise: nil)
+        render_franchise(@franchise.reload)
+      end
+
+      # Moves the works of the source franchise into this one, then deletes the source franchise
+      def merge
+        return render404 unless @franchise
+
+        source = Franchise.find_by(slug: params[:source_slug])
+        return render404 unless source
+
+        if source == @franchise
+          return render json: { errors: ['Une franchise ne peut pas être fusionnée avec elle-même.'] },
+                        status: :unprocessable_content
+        end
+
+        @franchise.absorb!(source)
+        render_franchise(@franchise.reload)
+      end
+
       private
 
       def set_franchise
@@ -67,6 +106,10 @@ module Api
 
       def franchise_params
         params.permit(:name, :slug, :description, :poster, :banner)
+      end
+
+      def render_franchise(franchise, status: :ok)
+        render json: FranchiseSerializer.render(franchise, view: :show), status: status
       end
     end
   end

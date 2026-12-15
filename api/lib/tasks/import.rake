@@ -51,6 +51,12 @@ namespace :import do
       print_results(results)
     end
 
+    desc 'Link the TMDB movies without franchise to the franchise of their TMDB collection'
+    task franchises: :environment do
+      linked_count = TmdbFranchiseLinkJob.perform_now
+      puts "#{linked_count} movie(s) linked to a franchise"
+    end
+
     desc 'Update existing works from TMDB'
     task update: :environment do
       tmdb_works = Work.where(source: 'tmdb').where.not(tmdb_id: nil)

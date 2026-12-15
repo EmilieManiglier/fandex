@@ -4,7 +4,7 @@
 class Work < ApplicationRecord
   attr_accessor :remove_poster_image, :remove_banner_image, :custom_genres
 
-  belongs_to :franchise, optional: true
+  belongs_to :franchise, optional: true, counter_cache: true
   belongs_to :parent_work, class_name: 'Work', optional: true, inverse_of: :seasons
 
   has_many :seasons, class_name: 'Work', foreign_key: :parent_work_id, dependent: :destroy,
@@ -64,6 +64,8 @@ class Work < ApplicationRecord
   validates :season_number, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :episode_count, :chapter_count, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :season_number, presence: true, if: :parent_work_id?
+  # A season follows the franchise of its main work, so that franchises only count and list main works
+  validates :franchise_id, absence: true, if: :parent_work_id?
   validate :parent_work_cannot_be_self
 
   scope :by_work_type, ->(type) { where(work_type: type) }
@@ -126,6 +128,11 @@ class Work < ApplicationRecord
 
   def season_group
     parent_work || self
+  end
+
+  # A season has no franchise of its own: it belongs to the franchise of its main work
+  def resolved_franchise
+    franchise || parent_work&.franchise
   end
 
   def self.ransackable_attributes(_auth_object = nil)
