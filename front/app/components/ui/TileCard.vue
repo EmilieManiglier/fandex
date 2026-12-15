@@ -22,24 +22,20 @@ defineProps<{ feature: Feature }>();
 
 <style scoped>
 .feature-card {
-  --color-card-icon-background: rgba(255, 255, 255, 0.08);
-  --color-card-icon-border: rgba(255, 255, 255, 0.12);
-  --color-card-line: #2a2b2c;
-  --color-card-tile: rgba(16, 185, 129, 0.05);
-  --card-background-color: rgba(255, 255, 255, 0.015);
-  --card-border-color: rgba(255, 255, 255, 0.1);
-  --card-icon-background-color: rgba(255, 255, 255, 0.08);
-  --card-icon-border-color: rgba(255, 255, 255, 0.12);
-  --card-line-color: #2a2b2c;
-  --card-hover-border-color: rgba(255, 255, 255, 0.2);
+  /* Overlays derived from the theme text color so the card adapts to dark and light themes */
+  --card-background-color: color-mix(in srgb, var(--color-gray-100) 1.5%, transparent);
+  --card-border-color: color-mix(in srgb, var(--color-gray-100) 10%, transparent);
+  --card-icon-background-color: color-mix(in srgb, var(--color-gray-100) 8%, transparent);
+  --card-icon-border-color: color-mix(in srgb, var(--color-gray-100) 12%, transparent);
+  --card-line-color: var(--color-border);
   --card-hover-icon-background-color: rgba(33, 150, 243, 0.1);
   --card-hover-icon-border-color: rgba(33, 150, 243, 0.2);
 
-  background-color: #1b1d2b;
+  background-color: var(--color-surface-light);
   box-shadow:
     0px 3px 6px rgba(0, 0, 0, 0.05),
     0px 8px 15px rgba(0, 0, 0, 0.1),
-    0 0 0 1px rgba(255, 255, 255, 0.1);
+    0 0 0 1px var(--card-border-color);
   padding: 56px 16px 16px 16px;
   border-radius: 0.94rem;
   position: relative;
@@ -181,7 +177,7 @@ defineProps<{ feature: Feature }>();
     .icon {
       background-color: var(--card-hover-icon-background-color);
       border-color: var(--card-hover-icon-border-color);
-      color: var(--color-secondary);
+      color: var(--text-color-secondary);
     }
 
     .shine {

@@ -93,7 +93,7 @@ async function handleDeleteList() {
             size="md"
             :color="list.is_public ? 'secondary' : 'warning'"
             variant="solid"
-            class="rounded-full text-white"
+            class="rounded-full text-gray-100"
           >
             {{ list?.is_public ? 'Publique' : 'Privée' }}
           </UBadge>

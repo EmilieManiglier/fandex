@@ -89,11 +89,11 @@ function workCount(workType: WorkType): number {
         <div
           v-if="stat.icon"
           class="flex h-9 w-9 items-center justify-center rounded-full border text-gray-100"
-          :class="[stat.color ?? 'border-border bg-white/5']"
+          :class="[stat.color ?? 'border-border bg-gray-100/5']"
         >
           <UIcon :name="stat.icon" />
         </div>
-        <div class="relative mt-8 text-4xl font-bold tracking-wide text-white">
+        <div class="relative mt-8 text-4xl font-bold tracking-wide text-gray-100">
           {{ stat.value }}
         </div>
         <div class="relative mt-1 text-sm text-gray-300">{{ stat.label }}</div>
@@ -112,7 +112,7 @@ function workCount(workType: WorkType): number {
           class="flex items-center gap-3 text-[11px] text-gray-300"
         >
           <span class="w-12">{{ item.label }}</span>
-          <div class="h-2 flex-1 overflow-hidden rounded-full bg-white/5">
+          <div class="h-2 flex-1 overflow-hidden rounded-full bg-gray-100/5">
             <div
               :class="`${item.color} h-full rounded-full`"
               :style="{ width: `${item.value}%` }"
@@ -122,9 +122,9 @@ function workCount(workType: WorkType): number {
       </div>
     </div>
 
-    <div class="bg-surface-dark mt-6 rounded-2xl border border-white/8 p-4">
+    <div class="bg-surface-dark mt-6 rounded-2xl border border-gray-100/8 p-4">
       <div class="mb-4 flex items-center justify-between">
-        <h2 class="heading-3 font-semibold text-white">Gestion du contenu</h2>
+        <h2 class="heading-3 font-semibold text-gray-100">Gestion du contenu</h2>
         <span class="text-xs font-medium tracking-[0.12em] text-gray-400 uppercase">
           Actions rapides
         </span>
@@ -140,7 +140,7 @@ function workCount(workType: WorkType): number {
                 <UIcon name="ion:library" />
               </div>
 
-              <span class="text-xl font-bold text-white">{{ formatNumber(totalWorks) }}</span>
+              <span class="text-xl font-bold text-gray-100">{{ formatNumber(totalWorks) }}</span>
             </div>
 
             <div class="mt-4 text-sm text-gray-300">Gérer les œuvres</div>
@@ -162,7 +162,7 @@ function workCount(workType: WorkType): number {
                 <UIcon name="ic:round-library-books" />
               </div>
 
-              <span class="text-xl font-bold text-white">642</span>
+              <span class="text-xl font-bold text-gray-100">642</span>
             </div>
             <div class="mt-4 text-sm text-gray-300">Gérer les franchises</div>
             <UButton

@@ -11,6 +11,16 @@
   }
 }
 
+/* BACKGROUNDS */
+@utility bg-brand-gradient {
+  background: linear-gradient(
+    105deg,
+    var(--brand-gradient-from) 0%,
+    var(--brand-gradient-via) 52%,
+    var(--brand-gradient-to) 100%
+  );
+}
+
 @utility no-scrollbar {
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none; /* Internet Explorer 10+ */
@@ -52,7 +62,7 @@
 }
 
 @utility subtext {
-  color: var(--color-secondary);
+  color: var(--text-color-secondary);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.04em;

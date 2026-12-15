@@ -73,7 +73,7 @@ function handleFileChange(selectedFile: File | null | undefined) {
       :class="class"
       :highlight="!!error"
       :color="error ? 'error' : 'primary'"
-      :ui="{ wrapper: '[&>span>span]:text-white', ...(ui ?? {}) }"
+      :ui="{ wrapper: '[&>span>span]:text-gray-100', ...(ui ?? {}) }"
       @update:model-value="handleFileChange"
     >
       <template #leading="{ ui: fileUploadUi }">

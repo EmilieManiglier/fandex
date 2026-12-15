@@ -57,7 +57,7 @@ async function startSync() {
         @submit.prevent="startSync"
       >
         <div>
-          <h2 class="heading-3 font-semibold text-white">Synchroniser les données</h2>
+          <h2 class="heading-3 font-semibold text-gray-100">Synchroniser les données</h2>
           <p class="mt-2 text-sm text-gray-300">Choisissez les contenus à importer depuis TMDB.</p>
         </div>
 

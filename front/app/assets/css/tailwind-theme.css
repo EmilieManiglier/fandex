@@ -9,29 +9,46 @@
   font-display: swap;
 }
 
+/*
+ * Theming
+ * -------
+ * Dark is the default theme. The light theme is applied through the `.light` class that
+ * @nuxtjs/color-mode sets on <html> (see `colorMode` in nuxt.config.ts).
+ *
+ * Brand colors (`primary`, `secondary`) and their 500 shade are identical in both themes.
+ *
+ */
 @theme {
-  /* Main colors for NuxtUI */
+  /* Brand colors, shared by both themes */
   --color-primary: #6366f1;
   --color-secondary: #14b8a6;
+  --color-primary-500: #6366f1;
+  --color-secondary-500: #14b8a6;
+
+  /* Solid backgrounds carrying text, shared by both themes */
+  --color-primary-strong: #4f46e5;
+  --color-primary-strong-hover: #4338ca;
+  --color-error-strong: #dc2626;
+  --color-error-strong-hover: #b91c1c;
+  --color-ink: #0d0f14;
+  --color-ink-muted: #4b5266;
 
   /* Shades for primary and secondary colors */
   --color-primary-300: #c7d2fe;
   --color-primary-350: #a99eff;
   --color-primary-400: #818cf8;
-  --color-primary-500: #6366f1;
   --color-primary-600: #433280;
   --color-primary-700: #2e2252;
   --color-primary-800: #121824;
   --color-secondary-300: #ccfbf1;
   --color-secondary-400: #2dd4bf;
-  --color-secondary-500: #14b8a6;
   --color-secondary-600: #115e59;
   --color-secondary-700: #0d3330;
   --color-secondary-800: #101f25;
   --color-gray-100: #ffffff;
   --color-gray-200: #f0f0f3;
   --color-gray-300: #aab3c5;
-  --color-gray-400: #6c748a;
+  --color-gray-400: #9aa2b6;
   --color-gray-500: #1f2433;
   --color-gray-600: #2d3244;
   --color-gray-700: #1a1d2b;
@@ -51,12 +68,25 @@
   --color-surface-light: #1b1d2b;
   --color-surface-dark: #0d1729;
   --color-border: #2d3244;
+  /* Boundaries of form controls, >= 3:1 against every surface */
+  --color-border-strong: #6c748a;
   --color-error-light: #ff5c5c;
   --color-success-light: #dcfce7;
 
+  /* Accessible text colors */
+  --text-color-primary: #929cfa;
+  --text-color-secondary: #14b8a6;
+  --text-color-error: #f87171;
+  --text-color-error-light: #ff7a7a;
+  --text-color-success: #10b981;
+  --text-color-warning: #f59e0b;
+  --text-color-info: #60a5fa;
+  --text-color-purple: #c084fc;
+  --text-color-pink: #f472b6;
+
   /* Shadows */
-  --shadow-menu: 0 4px 6px 4px rgba(255 255 255 / 20%);
-  --shadow-search: 6px 2px 12px 0 rgba(255 255 255 / 20%);
+  --shadow-menu: 0 4px 6px 4px var(--shadow-glow-color);
+  --shadow-search: 6px 2px 12px 0 var(--shadow-glow-color);
   --shadow-card: 0 12px 32px 0 rgba(139 124 255 / 33%);
 
   /* Fonts */
@@ -66,4 +96,82 @@
   /* Screens */
   --breakpoint-xs: 480px;
   --breakpoint-4xl: 1920px;
+}
+
+:root {
+  --shadow-glow-color: rgba(255 255 255 / 20%);
+  --brand-gradient-from: #1a1d36;
+  --brand-gradient-via: #29234e;
+  --brand-gradient-to: #0b3535;
+
+  /* Map Nuxt UI semantic tokens to the app palette so its components follow the theme */
+  --ui-primary: var(--color-primary);
+  --ui-secondary: var(--color-secondary);
+  --ui-error: var(--color-error);
+  --ui-success: var(--color-success);
+  --ui-warning: var(--color-warning);
+  --ui-info: var(--color-info);
+  --ui-text-dimmed: var(--color-gray-400);
+  --ui-text-muted: var(--color-gray-300);
+  --ui-text-toned: var(--color-gray-300);
+  --ui-text: var(--color-gray-200);
+  --ui-text-highlighted: var(--color-gray-100);
+  --ui-text-inverted: var(--color-gray-900);
+  --ui-bg: var(--color-surface-elevated);
+  --ui-bg-muted: var(--color-surface-light);
+  --ui-bg-elevated: var(--color-surface-light);
+  --ui-bg-accented: var(--color-gray-500);
+  --ui-bg-inverted: var(--color-gray-100);
+  --ui-border: var(--color-border);
+  --ui-border-muted: var(--color-border);
+  --ui-border-accented: var(--color-border-strong);
+  --ui-border-inverted: var(--color-gray-100);
+}
+
+.light {
+  --color-primary-300: #3730a3;
+  --color-primary-350: #4338ca;
+  --color-primary-400: #4f46e5;
+  --color-primary-600: #a5b4fc;
+  --color-primary-700: #e0e7ff;
+  --color-primary-800: #eef2ff;
+  --color-secondary-300: #134e4a;
+  --color-secondary-400: #115e59;
+  --color-secondary-600: #5eead4;
+  --color-secondary-700: #ccfbf1;
+  --color-secondary-800: #e6faf6;
+  --color-gray-100: #0d0f14;
+  --color-gray-200: #1f2433;
+  --color-gray-300: #3f4558;
+  --color-gray-400: #4c5266;
+  --color-gray-500: #e1e4ec;
+  --color-gray-600: #cfd4de;
+  --color-gray-700: #e6e8ef;
+  --color-gray-800: #f0f2f7;
+  --color-gray-900: #f8f9fb;
+  --color-warning-hover: #fef3c7;
+  --color-pink-hover: #fce7f3;
+  --color-purple-hover: #f3e8ff;
+  --color-surface: #f5f6fa;
+  --color-surface-elevated: #ffffff;
+  --color-surface-light: #eceef4;
+  --color-surface-dark: #eef1f9;
+  --color-border: #d5d9e4;
+  --color-border-strong: #7c839a;
+  --color-error-light: #dc2626;
+
+  --text-color-primary: #4338ca;
+  --text-color-secondary: #115e59;
+  --text-color-error: #b91c1c;
+  --text-color-error-light: #b91c1c;
+  --text-color-success: #065f46;
+  --text-color-warning: #92400e;
+  --text-color-info: #1d4ed8;
+  --text-color-purple: #7e22ce;
+  --text-color-pink: #9d174d;
+
+  --shadow-glow-color: rgba(13 15 20 / 10%);
+  --brand-gradient-from: #e0e7ff;
+  --brand-gradient-via: #ede9fe;
+  --brand-gradient-to: #ccfbf1;
 }

@@ -72,7 +72,7 @@ const features: { icon: string; title: string; description: string }[] = [
         class="flex w-full shrink-0 flex-col items-center justify-center gap-6 lg:max-w-120 lg:items-start"
       >
         <div
-          class="bg-secondary-800 border-secondary-500 text-secondary-500 flex w-fit items-center gap-1 rounded-full border px-4 py-2 text-xs uppercase"
+          class="bg-secondary-800 border-secondary-500 text-secondary flex w-fit items-center gap-1 rounded-full border px-4 py-2 text-xs uppercase"
         >
           <UIcon name="lucide:sparkle" class="h-4 w-4" />
           Votre culture, réunie
@@ -152,18 +152,18 @@ const features: { icon: string; title: string; description: string }[] = [
     </div>
   </section>
 
-  <section class="bg-[linear-gradient(105deg,#2e2252_0%,#29234e_52%,#115e59_100%)]">
+  <section class="bg-[linear-gradient(105deg,#2e2252_0%,#29234e_52%,#115e59_100%)] text-white">
     <div class="app-container flex flex-col items-center justify-center lg:justify-between gap-8 py-16 lg:flex-row">
       <div>
         <p class="mb-3 text-sm font-bold uppercase max-lg:text-center">
           Prêt à explorer tout votre univers multimédia ?
         </p>
-        <h2 class="heading-2 font-bold">Votre univers multimédia à portée de main.</h2>
+        <h2 class="heading-2 font-bold max-lg:text-center text-pretty">Votre univers multimédia à portée de main.</h2>
       </div>
 
       <div class="rounded-lg bg-white p-4 md:max-w-md md:p-6">
-        <p class="mb-6 text-lg font-bold text-gray-900">Rejoignez Fandex</p>
-        <p class="mb-6 text-gray-400">
+        <p class="text-ink mb-6 text-lg font-bold">Rejoignez Fandex</p>
+        <p class="text-ink-muted mb-6">
           Créez votre profil et commencez votre collection en moins d’une minute.
         </p>
 

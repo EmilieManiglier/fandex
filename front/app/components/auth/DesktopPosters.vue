@@ -16,7 +16,7 @@ defineProps<{ hideHeadlines?: boolean; hideGradient?: boolean }>();
 
     <div v-if="!hideHeadlines" class="flex items-center justify-between gap-4">
       <div
-        class="bg-secondary-800 border-secondary-500 text-secondary-500 flex w-fit items-center gap-1 rounded-full border px-4 py-2 text-xs uppercase"
+        class="bg-secondary-800 border-secondary-500 text-secondary flex w-fit items-center gap-1 rounded-full border px-4 py-2 text-xs uppercase"
       >
         <UIcon name="lucide:sparkle" class="h-4 w-4" />
         Votre culture, réunie

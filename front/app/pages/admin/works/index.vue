@@ -86,10 +86,10 @@ const statusLabels: Record<string, string> = {
 };
 
 const statusColors: Record<string, string> = {
-  ongoing: 'bg-blue-500/20 text-blue-400',
-  finished: 'bg-green-500/20 text-green-400',
-  cancelled: 'bg-red-500/20 text-red-400',
-  upcoming: 'bg-yellow-500/20 text-yellow-400'
+  ongoing: 'bg-info/20 text-info',
+  finished: 'bg-success/20 text-success',
+  cancelled: 'bg-error/20 text-error',
+  upcoming: 'bg-warning/20 text-warning'
 };
 
 const columns: TableColumn<Work>[] = [
