@@ -7,6 +7,11 @@ module Api
       before_action :require_admin, only: [:create, :update, :destroy, :add_works, :remove_work, :merge]
       before_action :set_franchise, only: [:show, :update, :destroy, :add_works, :remove_work, :merge]
 
+      # A work that cannot be saved (e.g. an invalid legacy work) cancels the whole works update
+      rescue_from ActiveRecord::RecordInvalid do |error|
+        render json: { errors: error.record.errors.full_messages }, status: :unprocessable_content
+      end
+
       def index
         franchises = Franchise.all
         franchises = franchises.where('name ILIKE ?', "%#{params[:search]}%") if params[:search].present?

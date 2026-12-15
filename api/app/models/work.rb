@@ -64,6 +64,8 @@ class Work < ApplicationRecord
   validates :season_number, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :episode_count, :chapter_count, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :season_number, presence: true, if: :parent_work_id?
+  # A season follows the franchise of its main work, so that franchises only count and list main works
+  validates :franchise_id, absence: true, if: :parent_work_id?
   validate :parent_work_cannot_be_self
 
   scope :by_work_type, ->(type) { where(work_type: type) }

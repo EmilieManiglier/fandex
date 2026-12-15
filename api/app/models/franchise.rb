@@ -23,13 +23,22 @@ class Franchise < ApplicationRecord
   def self.find_or_create_from_tmdb(collection_data)
     return nil if collection_data.blank?
 
-    FranchiseExternalId.tmdb.find_by(external_id: collection_data['id'])&.franchise ||
+    tmdb_collection_franchise(collection_data['id']) ||
       create!(
         name: collection_data['name'],
         poster: ExternalApis::Tmdb::Client.image_url(collection_data['poster_path']),
         banner: ExternalApis::Tmdb::Client.image_url(collection_data['backdrop_path'], size: 'original'),
         external_ids: [FranchiseExternalId.new(source: :tmdb, external_id: collection_data['id'])]
       )
+  rescue ActiveRecord::RecordNotUnique
+    # The franchise was created meanwhile by a concurrent import
+    tmdb_collection_franchise(collection_data['id'])
+  end
+
+  # @param collection_id [Integer] TMDB collection id
+  # @return [Franchise, nil]
+  def self.tmdb_collection_franchise(collection_id)
+    FranchiseExternalId.tmdb.find_by(external_id: collection_id)&.franchise
   end
 
   # Links main works (seasons excluded) to the franchise, whatever their previous franchise

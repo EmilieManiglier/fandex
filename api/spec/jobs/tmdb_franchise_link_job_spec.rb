@@ -37,6 +37,11 @@ RSpec.describe TmdbFranchiseLinkJob do
     expect(client).to have_received(:movie_details).once
   end
 
+  it 'does not build a TMDB client without movie to process' do
+    job.perform(work_ids: [])
+    expect(ExternalApis::Tmdb::Client).not_to have_received(:new)
+  end
+
   it 'continues when TMDB fails for a movie' do
     allow(client).to receive(:movie_details).with(121).and_raise(ExternalApis::Tmdb::TmdbError, 'Resource not found')
     expect(job.perform).to eq(1)

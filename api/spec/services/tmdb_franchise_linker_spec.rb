@@ -47,6 +47,17 @@ RSpec.describe TmdbFranchiseLinker do
     end
   end
 
+  context 'when no client is given and TMDB is not needed' do
+    let(:work) { create(:work, work_type: 'serie', tmdb_id: 120) }
+
+    before { allow(ExternalApis::Tmdb::Client).to receive(:new) }
+
+    it 'does not build a TMDB client' do
+      described_class.call(work: work)
+      expect(ExternalApis::Tmdb::Client).not_to have_received(:new)
+    end
+  end
+
   context 'when the work is not a movie' do
     let(:work) { create(:work, work_type: 'serie', tmdb_id: 120) }
 

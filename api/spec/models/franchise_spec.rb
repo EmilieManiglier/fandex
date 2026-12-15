@@ -49,6 +49,21 @@ RSpec.describe Franchise do
     end
   end
 
+  describe '.find_or_create_from_tmdb with a concurrent import' do
+    let(:concurrent_franchise) { create(:franchise) }
+
+    before do
+      allow(described_class).to receive(:create!) do
+        create(:franchise_external_id, franchise: concurrent_franchise, source: 'tmdb', external_id: 119)
+        raise ActiveRecord::RecordNotUnique
+      end
+    end
+
+    it 'returns the franchise created by the concurrent import' do
+      expect(described_class.find_or_create_from_tmdb({ 'id' => 119, 'name' => 'Saga' })).to eq(concurrent_franchise)
+    end
+  end
+
   describe '.from_tmdb' do
     let!(:tmdb_franchise) { create(:franchise_external_id, source: 'tmdb').franchise }
 

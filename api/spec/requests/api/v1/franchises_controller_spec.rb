@@ -44,14 +44,13 @@ RSpec.describe Api::V1::FranchisesController do
     let!(:work) { create(:work, franchise: franchise) }
 
     before do
-      create(:work, franchise: franchise, parent_work: work, season_number: 1)
       create(:franchise_external_id, franchise: franchise, source: 'tmdb', external_id: 119)
       get "/api/v1/franchises/#{franchise.slug}"
     end
 
     it_behaves_like 'successful status'
 
-    it 'returns the main works of the franchise' do
+    it 'returns the works of the franchise' do
       expect(json_response['works'].pluck('slug')).to eq([work.slug])
     end
 
@@ -157,6 +156,24 @@ RSpec.describe Api::V1::FranchisesController do
 
       it 'returns the works of the franchise' do
         expect(json_response['works'].pluck('slug')).to match_array(works.map(&:slug))
+      end
+    end
+
+    context 'when a work cannot be saved' do
+      include_context 'with authenticated admin'
+
+      let(:invalid_work) { create(:work).tap { |work| work.update_column(:season_number, -1) } } # rubocop:disable Rails/SkipsModelValidations
+
+      before do
+        post "/api/v1/franchises/#{franchise.slug}/works", params: { work_ids: [works.first.id, invalid_work.id] }
+      end
+
+      it 'returns an unprocessable content status' do
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it 'links none of the works' do
+        expect(franchise.works).to be_empty
       end
     end
 

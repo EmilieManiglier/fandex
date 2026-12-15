@@ -96,7 +96,7 @@ module ExternalApis
 
       def api_token
         ENV.fetch('TMDB_API_TOKEN') do
-          raise 'TMDB_API_TOKEN environment variable is not set'
+          raise TmdbError, 'TMDB_API_TOKEN environment variable is not set'
         end
       end
 

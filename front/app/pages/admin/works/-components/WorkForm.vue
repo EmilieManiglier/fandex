@@ -128,6 +128,7 @@ const selectedParentWorkId = computed({
   get: () => form.parent_work_id ?? undefined,
   set: (value: number | undefined) => {
     form.parent_work_id = value ?? null;
+    if (form.parent_work_id != null) form.franchise_id = null;
   }
 });
 
@@ -491,7 +492,13 @@ async function onDeleteWork() {
 
       <p class="subtext border-border border-t pt-4 md:col-span-2">Saisons/Franchise</p>
 
-      <UFormField label="Franchise" name="franchise_id" class="md:col-span-2">
+      <!-- A season follows the franchise of its main work -->
+      <UFormField
+        v-if="form.parent_work_id == null"
+        label="Franchise"
+        name="franchise_id"
+        class="md:col-span-2"
+      >
         <USelectMenu
           v-model="selectedFranchiseId"
           :items="franchiseOptions"
