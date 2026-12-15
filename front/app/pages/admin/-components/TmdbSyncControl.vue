@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { toast } from '@yusufceng1z/ding-vue';
+
 const authStore = useAuthStore();
 const apiFetch = useApiFetchRaw();
-const toast = useToast();
 
 const syncModalOpen = ref(false);
 const isSyncing = ref(false);
@@ -35,9 +36,9 @@ async function startSync() {
       }
     });
     syncModalOpen.value = false;
-    toast.add({ title: 'Demande de synchronisation acceptée.', color: 'success' });
+    toast.success('Demande de synchronisation acceptée.');
   } catch {
-    toast.add({ title: 'Impossible de lancer la synchronisation.', color: 'error' });
+    toast.error('Impossible de lancer la synchronisation.');
   } finally {
     isSyncing.value = false;
   }

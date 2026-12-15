@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from '@yusufceng1z/ding-vue';
 import { object, string } from 'yup';
 import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
@@ -12,8 +13,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   success: [franchise: Franchise];
 }>();
-
-const toast = useToast();
 
 const schema = object({
   name: string().required('Le nom est requis'),
@@ -91,10 +90,7 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
       body: formatPayload(event.data)
     });
 
-    toast.add({
-      title: isEditMode.value ? 'Franchise mise à jour' : 'Nouvelle franchise créée',
-      color: 'success'
-    });
+    toast.success(isEditMode.value ? 'Franchise mise à jour' : 'Nouvelle franchise créée');
     emit('success', franchise);
   } catch (error: unknown) {
     const err = error as { data?: { errors?: string[] } };

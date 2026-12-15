@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from '@yusufceng1z/ding-vue';
 import AddWorkToListModal from '../-components/AddWorkToListModal.vue';
 import ListForm from '../-components/ListForm.vue';
 import { ROUTES } from '~/constants/routeNames';
@@ -10,7 +11,6 @@ definePageMeta({ path: `${ROUTES.profileLists}/:listName`, layout: 'profile-layo
 const route = useRoute();
 const { removeWorkFromList } = useWorkList();
 const apiFetch = useApiFetchRaw();
-const toast = useToast();
 
 const routeListName = String(route.params.listName || '');
 
@@ -74,10 +74,7 @@ async function handleDeleteList() {
     await apiFetch(`/lists/${list.value.slug}`, { method: 'DELETE' });
     await navigateTo(ROUTES.profileLists);
   } catch {
-    toast.add({
-      title: `Impossible de supprimer la liste "${list.value.name}". Veuillez réessayer.`,
-      color: 'error'
-    });
+    toast.error(`Impossible de supprimer la liste "${list.value.name}". Veuillez réessayer.`);
   }
 }
 </script>

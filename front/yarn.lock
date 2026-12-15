@@ -3860,6 +3860,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@yusufceng1z/ding-vue@npm:^0.0.10":
+  version: 0.0.10
+  resolution: "@yusufceng1z/ding-vue@npm:0.0.10"
+  dependencies:
+    "@yusufceng1z/ding": "npm:0.0.10"
+  peerDependencies:
+    vue: ^3.3.0
+  checksum: 10c0/2edcdba05c842583fce3e6eaca960c4ecf955507c7d8881c5d6e5bc1ec1139e43e3a5499f5c2526902921b731e41e98c3edc644cada9d0cbc4d42cc4b71a7054
+  languageName: node
+  linkType: hard
+
+"@yusufceng1z/ding@npm:0.0.10":
+  version: 0.0.10
+  resolution: "@yusufceng1z/ding@npm:0.0.10"
+  checksum: 10c0/b27965b406b224229bf59d53784dad4c2a9cf3680e7342511d60a0d09678f2aa74c6d46cb758f92bc531f01a310b5791c2bd679621283f319a88c99080b9b3ff
+  languageName: node
+  linkType: hard
+
 "abbrev@npm:^3.0.0":
   version: 3.0.1
   resolution: "abbrev@npm:3.0.1"
@@ -5158,6 +5176,7 @@ __metadata:
     "@tiptap/pm": "npm:^3.35.2"
     "@tiptap/starter-kit": "npm:^3.35.1"
     "@types/node": "npm:^26.6.12"
+    "@yusufceng1z/ding-vue": "npm:^0.0.10"
     isomorphic-dompurify: "npm:^4.10.0"
     nuxt: "npm:^4.7.1"
     nuxt-lucide-icons: "npm:2.1.0"

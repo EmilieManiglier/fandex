@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from '@yusufceng1z/ding-vue';
 import type { List } from '~/types/list';
 
 const props = defineProps<{
@@ -9,23 +10,15 @@ const emit = defineEmits<{
   deleted: [];
 }>();
 
-const toast = useToast();
-
 async function handleDeleteList() {
   const response = await useApiFetch(`/lists/${props.list.slug}`, { method: 'DELETE' });
 
   if (response.status.value === 'success') {
     emit('deleted');
 
-    toast.add({
-      title: 'Liste supprimée',
-      color: 'success'
-    });
+    toast.success('Liste supprimée');
   } else {
-    toast.add({
-      title: 'Erreur lors de la suppression de la liste',
-      color: 'error'
-    });
+    toast.error('Erreur lors de la suppression de la liste');
   }
 }
 </script>

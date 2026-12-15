@@ -4,6 +4,7 @@ import CatalogSection from './-components/CatalogSection.vue';
 import ButtonSection from './-components/ButtonSection.vue';
 import TypoSection from './-components/TypoSection.vue';
 import FormSection from './-components/FormSection.vue';
+import ToastSection from './-components/ToastSection.vue';
 </script>
 
 <template>
@@ -20,5 +21,6 @@ import FormSection from './-components/FormSection.vue';
     <ButtonSection />
     <CatalogSection />
     <FormSection />
+    <ToastSection />
   </div>
 </template>
