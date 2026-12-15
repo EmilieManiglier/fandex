@@ -153,9 +153,9 @@ const features: { icon: string; title: string; description: string }[] = [
   </section>
 
   <section class="bg-[linear-gradient(105deg,#2e2252_0%,#29234e_52%,#115e59_100%)]">
-    <div class="app-container flex flex-col items-center justify-between gap-8 py-16 lg:flex-row">
+    <div class="app-container flex flex-col items-center justify-center lg:justify-between gap-8 py-16 lg:flex-row">
       <div>
-        <p class="mb-3 text-sm font-bold uppercase">
+        <p class="mb-3 text-sm font-bold uppercase max-lg:text-center">
           Prêt à explorer tout votre univers multimédia ?
         </p>
         <h2 class="heading-2 font-bold">Votre univers multimédia à portée de main.</h2>

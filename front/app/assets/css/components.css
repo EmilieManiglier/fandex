@@ -83,6 +83,6 @@
 .tst-viewport[data-tst-theme='dark'] {
   --tst-bg: var(--color-gray-600);
   --tst-fg: var(--color-gray-100);
-  --tst-ring: rgb(129 140 248 / 45%);
+  --tst-ring: rgb(129 140 248 / 70%);
   --tst-shadow: 0 0 0 1px var(--tst-ring), 0 8px 24px -6px rgb(0 0 0 / 70%);
 }
