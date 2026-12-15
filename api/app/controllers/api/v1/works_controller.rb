@@ -62,6 +62,7 @@ module Api
 
         if work.save
           assign_genres(work)
+          link_tmdb_franchise_later(work)
           render json: WorkSerializer.render(work, view: :show, current_user: current_user), status: :created
         else
           render json: { errors: work.errors.full_messages }, status: :unprocessable_content
@@ -146,6 +147,13 @@ module Api
 
       def work_update_params
         work_create_params
+      end
+
+      # The TMDB collection requires one more TMDB request: it is fetched in background to keep the creation fast
+      def link_tmdb_franchise_later(work)
+        return unless work.movie? && work.tmdb_id.present? && work.franchise_id.blank?
+
+        TmdbFranchiseLinkJob.perform_later(work_ids: [work.id])
       end
 
       def assign_genres(work)

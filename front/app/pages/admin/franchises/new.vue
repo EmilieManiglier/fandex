@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui';
-import type { Franchise } from '~/types/franchise';
+import type { FranchiseDetails } from '~/types/franchise';
 import FranchiseForm from './-components/FranchiseForm.vue';
 import { ROUTES } from '~/constants/routeNames';
 
@@ -16,7 +16,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
   { label: 'Nouvelle franchise' }
 ]);
 
-async function handleSuccess(franchise: Franchise) {
+async function handleSuccess(franchise: FranchiseDetails) {
   await navigateTo(`${ROUTES.adminFranchises}/${franchise.slug}`);
 }
 </script>

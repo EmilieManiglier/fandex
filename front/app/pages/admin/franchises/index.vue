@@ -96,6 +96,11 @@ const columns: TableColumn<Franchise>[] = [
     }
   },
   {
+    accessorKey: 'works_count',
+    header: 'Œuvres',
+    cell: ({ row }) => row.original.works_count ?? 0
+  },
+  {
     accessorKey: 'description',
     header: 'Description',
     cell: ({ row }) =>

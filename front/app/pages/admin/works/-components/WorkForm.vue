@@ -82,8 +82,12 @@ const genreOptions = computed(() =>
   }))
 );
 
+// Franchises created from the select menu, not yet in the franchises loaded by the page
+const createdFranchises = ref<Franchise[]>([]);
+const isCreatingFranchise = ref(false);
+
 const franchiseOptions = computed(() =>
-  props.franchises.map((franchise) => ({
+  [...props.franchises, ...createdFranchises.value].map((franchise) => ({
     label: franchise.name,
     value: franchise.id
   }))
@@ -101,6 +105,24 @@ const selectedFranchiseId = computed({
     form.franchise_id = value ?? null;
   }
 });
+
+async function createFranchise(name: string) {
+  isCreatingFranchise.value = true;
+  try {
+    const franchise = await useApiFetchRaw()<Franchise>('/franchises', {
+      method: 'POST',
+      body: { name: name.trim() }
+    });
+
+    createdFranchises.value.push(franchise);
+    form.franchise_id = franchise.id;
+    toast.success(`Franchise ${franchise.name} créée`);
+  } catch {
+    toast.error('Erreur lors de la création de la franchise');
+  } finally {
+    isCreatingFranchise.value = false;
+  }
+}
 
 const selectedParentWorkId = computed({
   get: () => form.parent_work_id ?? undefined,
@@ -473,10 +495,15 @@ async function onDeleteWork() {
         <USelectMenu
           v-model="selectedFranchiseId"
           :items="franchiseOptions"
+          :loading="isCreatingFranchise"
           value-key="value"
+          create-item
           placeholder="Aucune franchise"
           class="w-full"
-        />
+          @create="createFranchise"
+        >
+          <template #create-item-label="{ item }">Créer la franchise « {{ item }} »</template>
+        </USelectMenu>
       </UFormField>
 
       <UFormField

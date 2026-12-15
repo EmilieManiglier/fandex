@@ -124,7 +124,7 @@ async function handleFavoriteClick() {
         </div>
 
         <div>
-          <h1 class="heading-1 font-bold text-pretty">{{ work.title }}</h1>
+          <h1 class="heading-1 font-bold text-pretty max-md:mt-6">{{ work.title }}</h1>
           <p
             v-if="work.alternative_titles && work.alternative_titles.length"
             class="my-3 text-sm text-gray-300"

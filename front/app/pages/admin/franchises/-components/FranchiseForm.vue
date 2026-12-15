@@ -3,15 +3,15 @@ import { toast } from '@yusufceng1z/ding-vue';
 import { object, string } from 'yup';
 import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
-import type { Franchise } from '~/types/franchise';
+import type { Franchise, FranchiseDetails } from '~/types/franchise';
 import { ROUTES } from '~/constants/routeNames';
 
 const props = defineProps<{
-  franchise?: Franchise | null;
+  franchise?: Omit<Franchise, 'works'> | null;
 }>();
 
 const emit = defineEmits<{
-  success: [franchise: Franchise];
+  success: [franchise: FranchiseDetails];
 }>();
 
 const schema = object({
@@ -85,7 +85,7 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
   const method = isEditMode.value ? 'PUT' : 'POST';
 
   try {
-    const franchise = await apiFetch<Franchise>(endpoint, {
+    const franchise = await apiFetch<FranchiseDetails>(endpoint, {
       method,
       body: formatPayload(event.data)
     });

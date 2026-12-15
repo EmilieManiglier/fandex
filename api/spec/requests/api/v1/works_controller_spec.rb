@@ -873,6 +873,10 @@ RSpec.describe Api::V1::WorksController do
         it 'includes the TMDB rating in the global rating' do
           expect(json_response['global_rating']).to eq(7.8)
         end
+
+        it 'links the movie to the franchise of its TMDB collection in background' do
+          expect(TmdbFranchiseLinkJob).to have_been_enqueued.with(work_ids: [Work.find_by!(title: 'Dune').id])
+        end
       end
 
       context 'when prefilled from AniList' do

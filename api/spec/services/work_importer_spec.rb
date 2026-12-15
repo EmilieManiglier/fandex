@@ -121,6 +121,7 @@ RSpec.describe WorkImporter do
     before do
       allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
       allow(client).to receive(:discover_movies).and_return({ 'total_pages' => 1, 'results' => [tmdb_movie] })
+      allow(client).to receive(:movie_details).and_return({ 'belongs_to_collection' => nil })
       allow(importer).to receive(:sleep)
     end
 
@@ -140,6 +141,36 @@ RSpec.describe WorkImporter do
       importer.call
 
       expect(Work.search('chihiro une fillette')).to be_empty
+    end
+  end
+
+  describe 'franchise of imported movies' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:importer) { described_class.new(source: :tmdb, media_type: :movies, pages: 1, with_origin_country: 'US') }
+    let(:tmdb_movie) { { 'id' => 120, 'title' => 'La Communauté de l\'anneau', 'release_date' => '2001-12-19' } }
+    let(:collection) { { 'id' => 119, 'name' => 'Le Seigneur des anneaux - Saga' } }
+
+    before do
+      allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:discover_movies).and_return({ 'total_pages' => 1, 'results' => [tmdb_movie] })
+      allow(client).to receive(:movie_details).with(120).and_return({ 'belongs_to_collection' => collection })
+      allow(importer).to receive(:sleep)
+    end
+
+    it 'links a new movie to the franchise of its TMDB collection' do
+      importer.call
+      expect(Work.find_by!(tmdb_id: 120).franchise.name).to eq('Le Seigneur des anneaux - Saga')
+    end
+
+    it 'does not request the details of an existing movie' do
+      create(:work, tmdb_id: 120)
+      importer.call
+      expect(client).not_to have_received(:movie_details)
+    end
+
+    it 'imports the movie when TMDB fails to return its details' do
+      allow(client).to receive(:movie_details).and_raise(ExternalApis::Tmdb::TmdbError, 'Rate limit exceeded')
+      expect(importer.call[:imported]).to eq(1)
     end
   end
 end

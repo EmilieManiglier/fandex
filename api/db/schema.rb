@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -77,6 +77,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["work_id"], name: "index_comments_on_work_id"
   end
 
+  create_table "franchise_external_ids", force: :cascade do |t|
+    t.bigint "franchise_id", null: false
+    t.string "source", null: false
+    t.integer "external_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["franchise_id"], name: "index_franchise_external_ids_on_franchise_id"
+    t.index ["source", "external_id"], name: "index_franchise_external_ids_on_source_and_external_id", unique: true
+  end
+
   create_table "franchises", force: :cascade do |t|
     t.string "banner"
     t.datetime "created_at", null: false
@@ -84,11 +94,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.string "name", null: false
     t.string "poster"
     t.string "slug", null: false
-    t.integer "tmdb_id"
     t.datetime "updated_at", null: false
     t.integer "works_count", default: 0, null: false
     t.index ["slug"], name: "index_franchises_on_slug", unique: true
-    t.index ["tmdb_id"], name: "index_franchises_on_tmdb_id", unique: true
   end
 
   create_table "genres", force: :cascade do |t|
@@ -310,6 +318,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "comments", "users"
   add_foreign_key "comments", "works"
+  add_foreign_key "franchise_external_ids", "franchises"
   add_foreign_key "list_works", "lists"
   add_foreign_key "list_works", "works"
   add_foreign_key "lists", "users"

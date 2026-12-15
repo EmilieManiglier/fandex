@@ -4,7 +4,7 @@
 class Work < ApplicationRecord
   attr_accessor :remove_poster_image, :remove_banner_image, :custom_genres
 
-  belongs_to :franchise, optional: true
+  belongs_to :franchise, optional: true, counter_cache: true
   belongs_to :parent_work, class_name: 'Work', optional: true, inverse_of: :seasons
 
   has_many :seasons, class_name: 'Work', foreign_key: :parent_work_id, dependent: :destroy,
