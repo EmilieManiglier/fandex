@@ -288,7 +288,7 @@ function highlightParts(text: string): HighlightPart[] {
         placeholder="Rechercher un titre ou un contenu..."
         icon="lucide:search"
         class="w-full"
-        :ui="{ base: 'pl-10!' }"
+        :ui="{ base: 'pl-8! pr-10! lg:pr-14!' }"
         :autofocus="autofocus"
         autocomplete="off"
         role="combobox"
@@ -382,8 +382,8 @@ function highlightParts(text: string): HighlightPart[] {
             <NuxtLink
               :to="`${ROUTES.catalogue}/${work.slug}`"
               tabindex="-1"
-              class="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-white/5"
-              :class="{ 'bg-white/5': activeIndex === index }"
+              class="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-gray-100/5"
+              :class="{ 'bg-gray-100/5': activeIndex === index }"
               @click.prevent="goToWork(work)"
               @mouseenter="activeIndex = index"
             >
@@ -435,8 +435,8 @@ function highlightParts(text: string): HighlightPart[] {
             <button
               type="button"
               tabindex="-1"
-              class="text-primary flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold transition-colors hover:bg-white/5"
-              :class="{ 'bg-white/5': activeIndex === seeAllIndex }"
+              class="text-primary flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold transition-colors hover:bg-gray-100/5"
+              :class="{ 'bg-gray-100/5': activeIndex === seeAllIndex }"
               @click="goToAllResults"
               @mouseenter="activeIndex = seeAllIndex"
             >

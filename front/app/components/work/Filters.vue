@@ -130,6 +130,7 @@ watch(currentUser, (user) => {
         :search-input="{
           placeholder: 'Rechercher...'
         }"
+        :ui="{ base: 'pr-10!' }"
         multiple
         clear
       />

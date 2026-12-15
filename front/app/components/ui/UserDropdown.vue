@@ -22,7 +22,7 @@ async function logoutUser() {
         v-if="currentUser.admin"
         class="bg-secondary flex-center-center absolute -right-1 -bottom-1 z-20 h-5 w-5 rounded-full"
       >
-        <UIcon name="lucide:shield-user" />
+        <UIcon name="lucide:shield-user" class="text-ink" />
       </div>
     </div>
 

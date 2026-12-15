@@ -55,7 +55,9 @@ export default defineNuxtConfig({
   colorMode: {
     preference: 'dark', // default mode
     fallback: 'dark',
-    classSuffix: ''
+    classSuffix: '',
+    storage: 'localStorage',
+    storageKey: 'fandex-color-mode'
   },
   runtimeConfig: {
     public: {

@@ -60,10 +60,10 @@
   a {
     text-decoration: underline dotted;
     text-underline-offset: 0.25rem;
-    color: var(--color-primary-light) !important;
+    color: var(--text-color-primary) !important;
 
     > * {
-      color: var(--color-primary) !important;
+      color: var(--text-color-primary) !important;
     }
 
     &:hover {
@@ -80,9 +80,23 @@
 }
 
 /* Ding toaster */
+.tst-viewport {
+  --tst-success: var(--text-color-success);
+  --tst-error: var(--text-color-error);
+  --tst-warning: var(--text-color-warning);
+  --tst-info: var(--text-color-info);
+}
+
 .tst-viewport[data-tst-theme='dark'] {
   --tst-bg: var(--color-gray-600);
   --tst-fg: var(--color-gray-100);
   --tst-ring: rgb(129 140 248 / 70%);
   --tst-shadow: 0 0 0 1px var(--tst-ring), 0 8px 24px -6px rgb(0 0 0 / 70%);
+}
+
+.tst-viewport[data-tst-theme='light'] {
+  --tst-bg: var(--color-surface-elevated);
+  --tst-fg: var(--color-gray-100);
+  --tst-ring: rgb(99 102 241 / 70%);
+  --tst-shadow: 0 0 0 1px var(--tst-ring), 0 8px 24px -6px rgb(13 15 20 / 20%);
 }

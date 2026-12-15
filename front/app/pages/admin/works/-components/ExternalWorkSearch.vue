@@ -134,7 +134,7 @@ function selectResult(result: ExternalWork) {
 
           <div class="min-w-0 grow">
             <p class="flex items-center gap-2">
-              <span class="truncate font-medium text-white">{{ result.title }}</span>
+              <span class="truncate font-medium text-gray-100">{{ result.title }}</span>
               <UBadge
                 v-if="result.source === 'anilist'"
                 :label="workTypeLabels[result.work_type]"

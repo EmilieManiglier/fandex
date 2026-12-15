@@ -5,6 +5,7 @@ import { ROUTES } from './constants/routeNames';
 const toasterLabels = { region: 'Notifications', dismiss: 'Fermer la notification' };
 
 const route = useRoute();
+const colorMode = useColorMode();
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const { fetchFavorites } = useFavorites();
@@ -22,8 +23,15 @@ watch(currentUser, (user) => {
 
 <template>
   <UApp :scroll-body="false">
-    <Toaster position="top-center" theme="dark" :labels="toasterLabels" />
+    <Toaster
+      position="top-center"
+      :theme="colorMode.value === 'light' ? 'light' : 'dark'"
+      :labels="toasterLabels"
+    />
     <NavigationHeader v-if="!isAuthRoute" />
+    <div v-else class="fixed top-4 right-4 z-50">
+      <ThemeToggle />
+    </div>
 
     <main class="min-h-screen">
       <NuxtLayout>

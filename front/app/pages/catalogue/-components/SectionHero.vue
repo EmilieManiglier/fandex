@@ -84,7 +84,7 @@ async function handleFavoriteClick() {
 
     <div
       v-if="!work.banner"
-      class="hero-banner bg-[linear-gradient(105deg,#1a1d36_0%,#29234e_52%,#0b3535_100%)]"
+      class="hero-banner bg-brand-gradient"
     />
     <div
       v-else
@@ -284,9 +284,9 @@ async function handleFavoriteClick() {
     pointer-events: none;
     background: linear-gradient(
       to bottom,
-      rgba(13 15 20 / 33%) 0%,
-      rgba(13 15 20 / 70%) 20%,
-      rgb(13, 15, 20) 100%
+      color-mix(in srgb, var(--color-surface) 33%, transparent) 0%,
+      color-mix(in srgb, var(--color-surface) 88%, transparent) 30%,
+      var(--color-surface) 100%
     );
   }
 

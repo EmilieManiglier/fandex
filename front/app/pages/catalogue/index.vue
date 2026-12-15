@@ -156,6 +156,7 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
           :key="workType"
           :color="selectedType === workType ? 'primary' : 'neutral'"
           size="sm"
+          :ui="{ base: 'text-sm!' }"
           @click="selectedType = workType"
         >
           {{ label }}

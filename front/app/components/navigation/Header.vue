@@ -104,6 +104,8 @@ function isLinkActive(path: string): boolean {
 
         <NavigationSearchBar ref="desktopSearchBar" class="hidden lg:block" show-shortcut-hint />
 
+        <ThemeToggle />
+
         <UserDropdown v-if="currentUser" />
       </div>
     </nav>

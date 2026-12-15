@@ -6,8 +6,8 @@ export default defineAppConfig({
     },
     avatar: {
       slots: {
-        root: 'bg-primary! border-2 border-primary-300 min-w-12 min-h-12 uppercase',
-        fallback: 'bg-primary! text-primary-300! uppercase'
+        root: 'bg-primary-strong! border-2 border-primary-300 min-w-12 min-h-12 uppercase',
+        fallback: 'bg-primary-strong! text-white! uppercase'
       }
     },
     badge: {
@@ -33,12 +33,12 @@ export default defineAppConfig({
         {
           color: 'error',
           variant: 'solid',
-          class: 'text-error-light border-error-light'
+          class: 'text-error-light border-error-light bg-error/10'
         },
         {
           color: 'neutral',
           variant: 'solid',
-          class: 'bg-surface-light text-white border-border'
+          class: 'bg-surface-light text-gray-100 border-border'
         }
       ],
       variants: {
@@ -64,7 +64,7 @@ export default defineAppConfig({
           color: 'primary',
           variant: 'solid',
           class:
-            'p-3 text-white disabled:bg-primary-600 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+            'p-3 text-white bg-primary-strong hover:bg-primary-strong-hover active:bg-primary-strong-hover disabled:bg-primary-600 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         },
         {
           color: 'primary',
@@ -76,13 +76,13 @@ export default defineAppConfig({
           color: 'secondary',
           variant: 'solid',
           class:
-            'p-3 text-white disabled:bg-secondary-600 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+            'p-3 text-ink disabled:bg-secondary-600 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         },
         {
           color: 'error',
           variant: 'solid',
           class:
-            'p-3 text-white focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+            'p-3 text-white bg-error-strong hover:bg-error-strong-hover active:bg-error-strong-hover focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         },
         {
           color: 'error',
@@ -94,13 +94,13 @@ export default defineAppConfig({
           color: 'neutral',
           variant: 'solid',
           class:
-            'p-3 text-white bg-surface-elevated border-border border hover:bg-gray-500 disabled:bg-gray-700 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+            'p-3 text-gray-100 bg-surface-elevated border-border border hover:bg-gray-500 disabled:bg-gray-700 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         },
         {
           color: 'neutral',
           variant: 'ghost',
           class:
-            'p-3 text-white bg-transparent hover:bg-gray-500 disabled:text-gray-300 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
+            'p-3 text-gray-100 bg-transparent hover:bg-gray-500 disabled:text-gray-300 focus-visible:outline-dashed focus-visible:outline-1 focus-visible:outline-gray-200 focus-visible:outline-offset-2'
         }
       ]
     },
@@ -120,12 +120,12 @@ export default defineAppConfig({
     },
     input: {
       slots: {
-        base: 'rounded-lg bg-surface-light! text-gray-300 p-3! ring-border! focus-visible:ring-primary!'
+        base: 'rounded-lg bg-surface-light! text-gray-300 p-3! ring-border-strong! focus-visible:ring-primary!'
       }
     },
     selectMenu: {
       slots: {
-        base: 'rounded-lg! p-3! bg-surface-light! w-full ring-border! focus-visible:ring-primary!',
+        base: 'rounded-lg! p-3! bg-surface-light! w-full ring-border-strong! focus-visible:ring-primary!',
         input: 'focus-visible:ring-0! ring-0! bg-surface-light!',
         viewport: 'bg-surface-light',
         item: 'hover:bg-primary-700/50 hover:font-bold hover:text-primary-300'
@@ -133,7 +133,7 @@ export default defineAppConfig({
     },
     select: {
       slots: {
-        base: 'rounded-lg! p-3! bg-surface-light! w-full ring-border! focus-visible:ring-primary!',
+        base: 'rounded-lg! p-3! bg-surface-light! w-full ring-border-strong! focus-visible:ring-primary!',
         viewport: 'bg-surface-light',
         item: 'hover:bg-primary-700/50 hover:font-bold hover:text-primary-300'
       }

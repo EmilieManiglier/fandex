@@ -54,7 +54,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 <template>
   <template v-if="currentUser">
     <section
-      class="app-container mt-16 flex h-55 flex-col justify-between gap-8 bg-[linear-gradient(105deg,#1a1d36_0%,#29234e_52%,#0b3535_100%)] py-6! lg:mt-20"
+      class="app-container mt-16 flex h-55 flex-col justify-between gap-8 bg-brand-gradient py-6! lg:mt-20"
     >
       <p class="subtext">Votre espace Fandex</p>
 
@@ -103,7 +103,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
                 class="max-lg:border-border flex w-fit items-center gap-2 rounded-full px-3 py-2 text-sm whitespace-nowrap max-lg:border lg:w-full lg:rounded-lg lg:text-sm"
                 :class="
                   item.path === route.path
-                    ? 'bg-primary/60 font-bold text-white'
+                    ? 'bg-primary-strong font-bold text-white'
                     : 'bg-surface-elevated hover:lg:bg-surface-light text-gray-300 lg:bg-transparent'
                 "
               >
