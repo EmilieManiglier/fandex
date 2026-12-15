@@ -29,6 +29,9 @@ const isSearching = ref(false);
 const selectedWorks = ref<WorkOption[]>([]);
 const isAdding = ref(false);
 const removingSlug = ref<string | null>(null);
+// Each response replaces the whole franchise: mutations run one at a time,
+// otherwise an older response arriving last would restore an outdated list and count
+const isMutating = computed(() => isAdding.value || removingSlug.value !== null);
 
 const linkedWorkIds = computed(() => new Set(props.franchise.works.map((work) => work.id)));
 
@@ -81,7 +84,7 @@ const searchWorksDebounced = useDebounceFn(searchWorks, 300);
 watch(searchTerm, (term) => searchWorksDebounced(term));
 
 async function addWorks() {
-  if (!selectedWorks.value.length) return;
+  if (!selectedWorks.value.length || isMutating.value) return;
 
   isAdding.value = true;
   try {
@@ -105,6 +108,8 @@ async function addWorks() {
 }
 
 async function removeWork(work: WorkSuggestion) {
+  if (isMutating.value) return;
+
   removingSlug.value = work.slug;
   try {
     const franchise = await apiFetch<FranchiseDetails>(
@@ -154,7 +159,7 @@ async function removeWork(work: WorkSuggestion) {
       <UButton
         icon="material-symbols:add-rounded"
         :loading="isAdding"
-        :disabled="!selectedWorks.length"
+        :disabled="!selectedWorks.length || (isMutating && !isAdding)"
         class="shrink-0"
         @click="addWorks"
       >
@@ -196,6 +201,7 @@ async function removeWork(work: WorkSuggestion) {
             size="sm"
             :aria-label="`Retirer ${work.title} de la franchise`"
             :loading="removingSlug === work.slug"
+            :disabled="isMutating && removingSlug !== work.slug"
             @click="removeWork(work)"
           />
         </UTooltip>

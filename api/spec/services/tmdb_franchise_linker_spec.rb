@@ -47,6 +47,30 @@ RSpec.describe TmdbFranchiseLinker do
     end
   end
 
+  context 'when an admin assigns a franchise during the TMDB request' do
+    let!(:admin_franchise) { create(:franchise) }
+
+    before do
+      allow(client).to receive(:movie_details).with(120) do
+        Work.find(work.id).update!(franchise: admin_franchise)
+        { 'id' => 120, 'belongs_to_collection' => collection }
+      end
+    end
+
+    it 'keeps the franchise chosen by the admin' do
+      franchise
+      expect(work.reload.franchise).to eq(admin_franchise)
+    end
+
+    it 'returns the franchise chosen by the admin' do
+      expect(franchise).to eq(admin_franchise)
+    end
+
+    it 'does not create the franchise of the collection' do
+      expect { franchise }.not_to change(Franchise, :count)
+    end
+  end
+
   context 'when no client is given and TMDB is not needed' do
     let(:work) { create(:work, work_type: 'serie', tmdb_id: 120) }
 

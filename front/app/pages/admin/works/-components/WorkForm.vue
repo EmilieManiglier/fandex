@@ -221,7 +221,8 @@ watch(
     form.user_rating = work.user_rating ?? null;
     form.poster = work.poster ?? '';
     form.banner = work.banner ?? '';
-    form.franchise_id = work.franchise?.id ?? null;
+    // A season displays the franchise of its main work but cannot have one of its own
+    form.franchise_id = work.franchise && !work.franchise.inherited ? work.franchise.id : null;
     form.parent_work_id = work.parent_work_id ?? null;
     form.season_number = work.season_number ?? null;
     form.episode_count = work.episode_count ?? null;

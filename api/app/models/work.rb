@@ -130,6 +130,11 @@ class Work < ApplicationRecord
     parent_work || self
   end
 
+  # A season has no franchise of its own: it belongs to the franchise of its main work
+  def resolved_franchise
+    franchise || parent_work&.franchise
+  end
+
   def self.ransackable_attributes(_auth_object = nil)
     ['alternative_titles', 'anilist_id', 'banner', 'created_at', 'franchise_id', 'global_rating', 'id', 'id_value',
      'original_language', 'poster', 'release_date', 'slug', 'source', 'status', 'title', 'tmdb_id',

@@ -24,12 +24,15 @@ class Franchise < ApplicationRecord
     return nil if collection_data.blank?
 
     tmdb_collection_franchise(collection_data['id']) ||
-      create!(
-        name: collection_data['name'],
-        poster: ExternalApis::Tmdb::Client.image_url(collection_data['poster_path']),
-        banner: ExternalApis::Tmdb::Client.image_url(collection_data['backdrop_path'], size: 'original'),
-        external_ids: [FranchiseExternalId.new(source: :tmdb, external_id: collection_data['id'])]
-      )
+      # Savepoint: when called inside a transaction, a unique violation must not abort the whole transaction
+      transaction(requires_new: true) do
+        create!(
+          name: collection_data['name'],
+          poster: ExternalApis::Tmdb::Client.image_url(collection_data['poster_path']),
+          banner: ExternalApis::Tmdb::Client.image_url(collection_data['backdrop_path'], size: 'original'),
+          external_ids: [FranchiseExternalId.new(source: :tmdb, external_id: collection_data['id'])]
+        )
+      end
   rescue ActiveRecord::RecordNotUnique
     # The franchise was created meanwhile by a concurrent import
     tmdb_collection_franchise(collection_data['id'])

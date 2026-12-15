@@ -24,6 +24,8 @@ export type Franchise = {
   slug: string;
   works?: FranchiseWork[];
   works_count?: number;
+  // Only in a work response: true when the franchise is the one of the main work of a season
+  inherited?: boolean;
 };
 
 export type FranchiseExternalId = {

@@ -17,23 +17,37 @@ const apiFetch = useApiFetchRaw();
 const searchTerm = ref('');
 const searchResults = ref<Franchise[]>([]);
 const isSearching = ref(false);
-const sourceSlug = ref<string | undefined>(undefined);
+const selectedSource = ref<Franchise | null>(null);
 const confirmModalOpen = ref(false);
 const isMerging = ref(false);
 
+// The selected franchise stays in the candidates, otherwise its label (and the name in the confirmation)
+// disappears when a later search does not return it
+const candidates = computed(() => {
+  const results = searchResults.value.filter(
+    (candidate) =>
+      candidate.slug !== props.franchise.slug && candidate.slug !== selectedSource.value?.slug
+  );
+
+  return selectedSource.value ? [selectedSource.value, ...results] : results;
+});
+
 const sourceOptions = computed(() =>
-  searchResults.value
-    .filter((candidate) => candidate.slug !== props.franchise.slug)
-    .map((candidate) => ({
-      label: candidate.name,
-      value: candidate.slug,
-      description: `${candidate.works_count ?? 0} œuvre${(candidate.works_count ?? 0) > 1 ? 's' : ''}`
-    }))
+  candidates.value.map((candidate) => ({
+    label: candidate.name,
+    value: candidate.slug,
+    description: `${candidate.works_count ?? 0} œuvre${(candidate.works_count ?? 0) > 1 ? 's' : ''}`
+  }))
 );
 
-const sourceName = computed(
-  () => sourceOptions.value.find((option) => option.value === sourceSlug.value)?.label ?? ''
-);
+const sourceSlug = computed({
+  get: () => selectedSource.value?.slug,
+  set: (slug: string | undefined) => {
+    selectedSource.value = candidates.value.find((candidate) => candidate.slug === slug) ?? null;
+  }
+});
+
+const sourceName = computed(() => selectedSource.value?.name ?? '');
 
 async function searchFranchises(term: string) {
   isSearching.value = true;
@@ -67,7 +81,7 @@ async function merge() {
     });
 
     toast.success(`${sourceName.value} a été fusionnée dans ${franchise.name}`);
-    sourceSlug.value = undefined;
+    selectedSource.value = null;
     emit('update', franchise);
     await searchFranchises(searchTerm.value);
   } catch {

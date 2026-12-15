@@ -50,13 +50,15 @@ RSpec.describe Franchise do
   end
 
   describe '.find_or_create_from_tmdb with a concurrent import' do
-    let(:concurrent_franchise) { create(:franchise) }
+    let!(:concurrent_franchise) { create(:franchise_external_id, source: 'tmdb', external_id: 119).franchise }
 
+    # The concurrent import commits between the first lookup and the creation, which hits the unique index
     before do
-      allow(described_class).to receive(:create!) do
-        create(:franchise_external_id, franchise: concurrent_franchise, source: 'tmdb', external_id: 119)
-        raise ActiveRecord::RecordNotUnique
+      lookups = 0
+      allow(described_class).to receive(:tmdb_collection_franchise).and_wrap_original do |original, collection_id|
+        (lookups += 1) == 1 ? nil : original.call(collection_id)
       end
+      allow(described_class).to receive(:create!).and_raise(ActiveRecord::RecordNotUnique)
     end
 
     it 'returns the franchise created by the concurrent import' do

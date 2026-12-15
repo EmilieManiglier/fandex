@@ -14,9 +14,18 @@ class TmdbFranchiseLinker < ApplicationService
   def call
     return @work.franchise unless linkable?
 
-    franchise = Franchise.find_or_create_from_tmdb(client.movie_details(@work.tmdb_id)['belongs_to_collection'])
-    @work.update!(franchise: franchise) if franchise
-    franchise
+    collection = client.movie_details(@work.tmdb_id)['belongs_to_collection']
+    return nil if collection.blank?
+
+    # An admin can assign a franchise while TMDB answers: the work is reloaded under lock and checked again,
+    # so that the stale instance never overwrites the admin's choice
+    @work.with_lock do
+      next @work.franchise unless linkable?
+
+      franchise = Franchise.find_or_create_from_tmdb(collection)
+      @work.update!(franchise: franchise) if franchise
+      franchise
+    end
   end
 
   private
