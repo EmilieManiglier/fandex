@@ -5,6 +5,7 @@ import { ROUTES } from '~/constants/routeNames.ts';
 import { workTypeLabelPlurals, workTypeLabels, type Work } from '~/types/work';
 
 import Rating from './Rating.vue';
+import Progress from './Progress.vue';
 import AddToListModal from './AddToListModal.vue';
 
 const props = defineProps<{ work: Work }>();
@@ -205,6 +206,8 @@ async function handleFavoriteClick() {
             </div>
           </div>
         </div>
+
+        <Progress :work="work" />
 
         <div class="mt-6 flex w-full flex-col gap-2 md:gap-4 lg:flex-row">
           <UTooltip

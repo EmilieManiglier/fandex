@@ -30,7 +30,32 @@ export type Work = {
   title: string;
   work_type: WorkType;
   user_rating?: number | null;
+  user_progress?: WorkProgress | null;
 };
+
+export type ProgressUnit = 'episode' | 'chapter';
+
+// Current user progression in a work
+export type WorkProgress = {
+  current_unit: number;
+  total: number | null;
+  unit: ProgressUnit;
+  percentage: number | null;
+};
+
+// Movies have no progression
+export const progressUnitByWorkType: Record<WorkType, ProgressUnit | null> = {
+  movie: null,
+  serie: 'episode',
+  anime: 'episode',
+  manga: 'chapter',
+  manhwa: 'chapter'
+} as const;
+
+export const progressUnitLabels: Record<ProgressUnit, { singular: string; plural: string }> = {
+  episode: { singular: 'Épisode', plural: 'épisodes' },
+  chapter: { singular: 'Chapitre', plural: 'chapitres' }
+} as const;
 
 export type WorkComment = {
   author: User;

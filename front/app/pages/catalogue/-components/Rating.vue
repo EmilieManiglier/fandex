@@ -35,7 +35,7 @@ async function handleRatingChange(score: number) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-8 sm:flex-row md:mb-6 xl:gap-6">
+  <div class="flex flex-col gap-8 sm:flex-row md:mb-4 xl:gap-6">
     <div class="flex flex-col items-start gap-1 whitespace-nowrap xl:w-44 xl:shrink-0">
       <span class="text-xs font-bold tracking-wider text-gray-300 uppercase"> Note globale </span>
 

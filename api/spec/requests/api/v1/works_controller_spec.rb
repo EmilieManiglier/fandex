@@ -778,6 +778,33 @@ RSpec.describe Api::V1::WorksController do
       end
     end
 
+    context 'when the current user tracks their progression in the work' do
+      include_context 'with authenticated user'
+
+      let!(:work) { create(:work, work_type: 'manga', chapter_count: 120) }
+
+      before do
+        create(:work_progress, user: user, work: work, current_unit: 30)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the user progression' do
+        expect(json_response['user_progress']).to eq(
+          'current_unit' => 30, 'total' => 120, 'unit' => 'chapter', 'percentage' => 25
+        )
+      end
+    end
+
+    context 'when the current user has no progression in the work' do
+      include_context 'with authenticated user'
+
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'returns no user progression' do
+        expect(json_response['user_progress']).to be_nil
+      end
+    end
+
     context 'when the work does not exist' do
       before { get '/api/v1/works/unknown' }
 
