@@ -215,8 +215,10 @@ watch(
     form.status = work.status;
     form.synopsis = work.synopsis ?? '';
     form.release_date = work.release_date ?? '';
-    form.release_year = work.release_year;
-    fixedDate.value = work.release_year == null;
+    // The API renders an unknown year as '' instead of null
+    form.release_year = typeof work.release_year === 'number' ? work.release_year : null;
+    // Same rule as the prefill from an external work: a fixed date unless only the year is known
+    fixedDate.value = !!work.release_date || form.release_year == null;
     form.original_language = work.original_language ?? '';
     form.user_rating = work.user_rating ?? null;
     form.poster = work.poster ?? '';
