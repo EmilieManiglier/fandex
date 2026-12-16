@@ -5,7 +5,6 @@ module Api
     module Test
       # Controller to allow Cypress tests to create factories
       class FactoriesController < Api::V1::ApiController
-        skip_before_action :authenticate_user!, only: :create
         skip_before_action :verify_authenticity_token, only: :create
 
         before_action lambda {
