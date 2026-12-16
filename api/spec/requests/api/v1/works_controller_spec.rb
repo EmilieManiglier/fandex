@@ -119,6 +119,10 @@ RSpec.describe Api::V1::WorksController do
       expect(json_response['works'].first['release_date']).to be >= json_response['works'].last['release_date']
     end
 
+    it 'renders empty fields as null instead of an empty string' do
+      expect(json_response['works'].first['parent_work_id']).to be_nil
+    end
+
     it 'orders dated works before undated works regardless of source' do
       newest_tmdb = create(:work, source: :tmdb, release_date: '2026-01-01')
       manual = create(:work, source: :manual, release_date: '2025-01-01')
@@ -723,6 +727,24 @@ RSpec.describe Api::V1::WorksController do
 
   describe '#GET /api/v1/works/:id' do
     let!(:work) { create(:work) }
+
+    context 'when the work has empty fields' do
+      let!(:work) do
+        create(:work, work_type: 'manga', release_year: nil, chapter_count: nil, episode_count: nil,
+                      original_language: nil, status: nil, poster: nil, banner: nil, synopsis: nil)
+      end
+
+      let(:nullable_fields) do
+        ['chapter_count', 'episode_count', 'global_rating', 'original_language', 'parent_work_id', 'release_year',
+         'season_number', 'status', 'synopsis', 'poster', 'banner', 'user_rating', 'parent_work', 'franchise']
+      end
+
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'renders them as null instead of an empty string' do
+        expect(json_response.values_at(*nullable_fields)).to all(be_nil)
+      end
+    end
 
     context 'when the work exists' do
       before { get "/api/v1/works/#{work.slug}" }
