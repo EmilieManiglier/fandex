@@ -17,7 +17,7 @@ const { contactEmail, host, lastUpdate } = LEGAL_INFO;
 </script>
 
 <template>
-  <div class="app-container max-w-4xl py-12 lg:py-32">
+  <div class="app-container max-w-4xl py-32">
     <h1 class="heading-1 font-title mb-2 font-bold">Mentions légales</h1>
     <p class="mb-12 text-sm text-gray-300">Dernière mise à jour : {{ lastUpdate }}</p>
 
