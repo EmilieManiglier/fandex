@@ -8,7 +8,7 @@ class WorkProgressSerializer < ApplicationSerializer
   field :percentage, default: nil
 
   field :total, default: nil do |progress|
-    progress.work.progress_total
+    WorkProgress.known_total_of(progress.work)
   end
 
   field :unit do |progress|

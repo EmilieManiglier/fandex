@@ -30,9 +30,18 @@ const savedUnit = ref(props.work.user_progress?.current_unit ?? 0);
 const currentUnit = ref(savedUnit.value);
 const isSaving = ref(false);
 
+// Set when the value changes while a request is in flight: saves are sent one at a time,
+// so responses cannot arrive out of order and the last value entered is always the one saved
+let hasPendingSave = false;
+
+// The work can be refreshed while the user is editing (e.g. after a rating change) and return a progression
+// older than the local one: the prop is only synchronized when there is no save in flight nor unsaved edit
 watch(
   () => props.work.user_progress?.current_unit,
   (value) => {
+    const hasUnsavedEdit = currentUnit.value !== savedUnit.value;
+    if (isSaving.value || hasPendingSave || hasUnsavedEdit) return;
+
     savedUnit.value = value ?? 0;
     currentUnit.value = savedUnit.value;
   }
@@ -42,10 +51,6 @@ const percentage = computed(() =>
   total.value ? Math.min(100, Math.round((currentUnit.value / total.value) * 100)) : null
 );
 const isCompleted = computed(() => !!total.value && currentUnit.value >= total.value);
-
-// Set when the value changes while a request is in flight: saves are sent one at a time,
-// so responses cannot arrive out of order and the last value entered is always the one saved
-let hasPendingSave = false;
 
 async function saveProgress() {
   if (isSaving.value) {

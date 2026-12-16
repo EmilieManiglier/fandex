@@ -189,7 +189,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   }
 
   @media (width > 1024px) {
-    margin-top: 5.5rem;
+    margin-top: 5rem;
     height: 600px;
   }
 }
