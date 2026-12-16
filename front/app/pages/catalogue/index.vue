@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { workTypeLabelPlurals, workTypes, type PaginatedWorks, type WorkType } from '~/types/work';
+import type { WorkFacets } from '~/types/catalogue';
+import { workTypeLabelPlurals, type PaginatedWorks, type WorkType } from '~/types/work';
+import ActiveFilterChips from './-components/ActiveFilterChips.vue';
+import CatalogueToolbar from './-components/CatalogueToolbar.vue';
 
 const props = defineProps<{ workType?: WorkType; onSearchPage?: boolean }>();
 
@@ -17,119 +20,52 @@ const router = useRouter();
 const { $viewport } = useNuxtApp();
 const isMobile = computed(() => $viewport.isLessThan('tablet'));
 
-const workTypeOptions = computed(() => ({
-  all: 'Toutes les œuvres',
-  ...workTypeLabelPlurals
-}));
-const filterGenres = computed(() => route.query.genres ?? []);
-const filterCountries = computed(() => route.query.countries ?? []);
-const filterStatus = computed(() => (route.query.status as string) || undefined);
-const filterRating = computed(() => (route.query.rating as string) || undefined);
-const filterUserRating = computed(() => (route.query.user_rating as string) || undefined);
-
-const validWorkTypes = Object.values(workTypes);
-const initialWorkType = route.query.work_type as string | undefined;
-const selectedType = ref<WorkType | 'all'>(
-  initialWorkType && validWorkTypes.includes(initialWorkType as WorkType)
-    ? (initialWorkType as WorkType)
-    : 'all'
-);
-const filterWorkType = computed(() =>
-  selectedType.value === 'all' ? undefined : selectedType.value
-);
-const searchTerm = ref((route.query.search as string) || '');
-const debouncedSearch = ref(searchTerm.value);
-let searchTimeout: ReturnType<typeof setTimeout> | null = null;
-
-watch(selectedType, (value) => {
-  currentPage.value = 1;
-  router.push({
-    query: {
-      ...route.query,
-      work_type: value === 'all' ? undefined : value,
-      page: undefined
-    }
-  });
-});
-
-// Sync selectedType when route.query.work_type changes externally (e.g., from breadcrumb navigation)
-watch(
-  () => route.query.work_type,
-  (newWorkType) => {
-    const value = newWorkType as string | undefined;
-    const nextType =
-      value && validWorkTypes.includes(value as WorkType) ? (value as WorkType) : 'all';
-    if (nextType !== selectedType.value) {
-      selectedType.value = nextType;
-    }
-  }
-);
-
-// Sync searchTerm when route.query.search changes externally (e.g., from Header search)
-watch(
-  () => route.query.search,
-  (newSearch) => {
-    const value = (newSearch as string) || '';
-    if (value !== searchTerm.value) {
-      searchTerm.value = value;
-      debouncedSearch.value = value;
-    }
-  }
-);
-
-watch(searchTerm, (value) => {
-  if (searchTimeout) clearTimeout(searchTimeout);
-  searchTimeout = setTimeout(() => {
-    debouncedSearch.value = value;
-    currentPage.value = 1;
-  }, 300);
-});
+const { search, workType, availableFilters, filters, setFilter, setWorkType, removeSearch, apiQuery } =
+  useCatalogueFilters();
+const { optionLabel } = useCatalogueFilterOptions();
 
 const currentPage = computed({
   get: () => Number(route.query.page) || 1,
   set: (value) => {
-    router.push({
-      query: {
-        ...route.query,
-        page: value > 1 ? value : undefined,
-        search: debouncedSearch.value || undefined
-      }
-    });
+    router.push({ query: { ...route.query, page: value > 1 ? value : undefined } });
   }
 });
 
-watch(debouncedSearch, (value) => {
-  router.push({
-    query: {
-      ...route.query,
-      search: value || undefined,
-      page: undefined
-    }
-  });
-});
+const worksQuery = computed(() => ({ ...apiQuery(), page: currentPage.value }));
+const facetsQuery = computed(() => apiQuery());
 
-const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
-  query: {
-    work_type: filterWorkType,
-    latest: true,
-    page: currentPage,
-    search: debouncedSearch,
-    genres: filterGenres,
-    countries: filterCountries,
-    status: filterStatus,
-    rating: filterRating,
-    user_rating: filterUserRating
-  },
-  watch: [
-    selectedType,
-    currentPage,
-    debouncedSearch,
-    filterGenres,
-    filterCountries,
-    filterStatus,
-    filterRating,
-    filterUserRating
-  ]
+const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', { query: worksQuery });
+const { data: facets } = await useApiFetch<WorkFacets>('/works/facets', { query: facetsQuery });
+
+// When nothing matches, the API tells which filter brings back the most works once removed
+const blockingFilter = computed(() => {
+  const blocking = facets.value?.blocking_filter;
+  if (!blocking) return null;
+
+  const count = `${blocking.count} œuvre${blocking.count > 1 ? 's' : ''}`;
+
+  if (blocking.filter === 'search') {
+    return { label: `Retirer la recherche « ${search.value} »`, count, remove: removeSearch };
+  }
+  if (blocking.filter === 'work_type' && workType.value) {
+    return {
+      label: `Voir tous les types, pas seulement les ${workTypeLabelPlurals[workType.value].toLowerCase()}`,
+      count,
+      remove: () => setWorkType(null)
+    };
+  }
+
+  const filter = availableFilters.value.find((item) => item.key === blocking.filter);
+  if (!filter) return null;
+
+  const summary = summarizeFilterValue(filter, filters.value[filter.key]!, (value) =>
+    optionLabel(filter, value)
+  );
+  return {
+    label: `Retirer le filtre ${filter.label}${summary ? ` (${summary})` : ''}`,
+    count,
+    remove: () => setFilter(filter.key, emptyFilterValue(filter))
+  };
 });
 </script>
 
@@ -147,52 +83,22 @@ const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
       </p>
     </div>
 
-    <UForm
-      class="bg-surface-elevated border-border mt-8 grid grid-cols-12 gap-6 rounded-lg border p-4"
-    >
-      <div class="col-span-12 flex flex-wrap gap-2">
-        <UButton
-          v-for="(label, workType) in workTypeOptions"
-          :key="workType"
-          :color="selectedType === workType ? 'primary' : 'neutral'"
-          size="sm"
-          :ui="{ base: 'text-sm!' }"
-          @click="selectedType = workType"
-        >
-          {{ label }}
-        </UButton>
-      </div>
+    <CatalogueToolbar :facets="facets" class="mt-8" />
+    <div class="mt-3 lg:hidden">
+      <ActiveFilterChips />
+    </div>
 
-      <UFormField label="Rechercher" class="col-span-12 w-full">
-        <UInput
-          v-model="searchTerm"
-          :placeholder="'Rechercher un titre ou un contenu...'"
-          icon="lucide:search"
-          class="w-full"
-          :ui="{ base: 'pl-10!' }"
-        >
-          <template v-if="searchTerm?.length" #trailing>
-            <UButton
-              color="neutral"
-              variant="link"
-              size="sm"
-              icon="i-lucide-circle-x"
-              aria-label="Effacer la recherche"
-              @click="searchTerm = ''"
-            />
-          </template>
-        </UInput>
-      </UFormField>
-
-      <WorkFilters class="col-span-12" />
-    </UForm>
-
-    <p
+    <div
       v-if="worksData && worksData.works.length === 0"
-      class="text-pretty-center mt-12 text-gray-300"
+      class="mt-12 flex flex-col items-center gap-4 text-center"
+      role="status"
     >
-      Aucun résultat trouvé, essayez d'ajuster vos filtres ou votre recherche.
-    </p>
+      <p class="text-gray-300">Aucune œuvre ne correspond à ces filtres.</p>
+      <UButton v-if="blockingFilter" color="primary" variant="outline" @click="blockingFilter.remove">
+        {{ blockingFilter.label }}
+        <span class="font-normal text-gray-300">· {{ blockingFilter.count }}</span>
+      </UButton>
+    </div>
 
     <div
       v-else-if="worksData"

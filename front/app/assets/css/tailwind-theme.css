@@ -88,8 +88,8 @@
   --shadow-menu: 0 4px 6px 4px var(--shadow-glow-color);
   --shadow-search: 6px 2px 12px 0 var(--shadow-glow-color);
   --shadow-card: 0 12px 32px 0 rgba(139 124 255 / 33%);
-  /* Floating action button (mobile tab bar search): drop shadow + glow of the primary color */
-  --shadow-fab: 0 6px 12px -2px var(--shadow-fab-drop-color), 0 0 18px 0 var(--shadow-fab-glow-color);
+  --shadow-fab:
+    0 6px 12px -2px var(--shadow-fab-drop-color), 0 0 18px 0 var(--shadow-fab-glow-color);
 
   /* Fonts */
   --font-content: 'Space Grotesk', sans-serif;

@@ -61,11 +61,8 @@ class Work < ApplicationRecord
     with_synopsis: :with_synopsis
   }.freeze
 
-  FILTERABLE_ATTRIBUTES = {
-    genres: :by_genres,
-    countries: :by_countries,
-    status: :by_status
-  }.freeze
+  # The release year is not always filled in: fall back to the year of the release date
+  RELEASE_YEAR_SQL = 'COALESCE(works.release_year, EXTRACT(YEAR FROM works.release_date)::integer)'
 
   validates :title, :slug, :work_type, presence: true
   validates :slug, uniqueness: true
@@ -92,6 +89,12 @@ class Work < ApplicationRecord
   scope :by_status, ->(status) { where(status: status) }
   scope :by_genres, ->(slugs) { joins(:genres).where(genres: { slug: slugs }) }
   scope :by_countries, ->(codes) { where(original_language: codes) }
+  scope :min_global_rating, ->(rating) { where(global_rating: rating.to_f..) }
+  scope :released_from, ->(year) { where("#{RELEASE_YEAR_SQL} >= ?", year.to_i) }
+  scope :released_until, ->(year) { where("#{RELEASE_YEAR_SQL} <= ?", year.to_i) }
+  scope :not_in_lists_of, lambda { |user|
+    where.not(id: ListWork.joins(:list).where(lists: { user_id: user.id }).select(:work_id))
+  }
   # Matches the term (String or SearchQuery), case and accent insensitive:
   # - 3+ characters: in the title, alternative titles, slug or synopsis, through `search_document`
   #   indexed with pg_trgm (GIN) for LIKE '%term%';

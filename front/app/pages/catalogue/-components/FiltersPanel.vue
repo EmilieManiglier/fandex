@@ -1,0 +1,194 @@
+<script setup lang="ts">
+import type { CatalogueFilter, FilterState, WorkFacets } from '~/types/catalogue';
+import FilterControl from './FilterControl.vue';
+
+const {
+  filters,
+  initialSection = null,
+  bottomSheet = false
+} = defineProps<{
+  filters: CatalogueFilter[];
+  // Section expanded when the panel opens (mobile shortcuts), the active ones are expanded too
+  initialSection?: string | null;
+  // Mobile: the panel slides from the bottom, otherwise from the right
+  bottomSheet?: boolean;
+}>();
+const open = defineModel<boolean>('open', { default: false });
+
+const { filters: appliedFilters, applyFilters, apiQuery } = useCatalogueFilters();
+const { optionsOf, optionCounts } = useCatalogueFilterOptions();
+const apiFetch = useApiFetchRaw();
+const panelComponent = computed(() =>
+  bottomSheet ? resolveComponent('UDrawer') : resolveComponent('USlideover')
+);
+
+// The changes are only applied when the user confirms, the counts follow the draft meanwhile
+const draft = ref<FilterState>({});
+const draftFacets = ref<WorkFacets | null>(null);
+const expandedSections = ref<string[]>([]);
+let facetsTimeout: ReturnType<typeof setTimeout> | null = null;
+let facetsController: AbortController | null = null;
+
+const draftCount = computed(() => draftFacets.value?.total ?? null);
+const hasDraftFilters = computed(() =>
+  filters.some((filter) => isFilterActive(filter, draft.value[filter.key] ?? emptyFilterValue(filter)))
+);
+const confirmLabel = computed(() => {
+  if (draftCount.value === null) return 'Afficher les œuvres';
+  if (draftCount.value === 0) return 'Aucune œuvre';
+  return `Afficher ${draftCount.value} œuvre${draftCount.value > 1 ? 's' : ''}`;
+});
+
+watch(open, (isOpen) => {
+  if (!isOpen) return;
+
+  draft.value = structuredClone(toRaw(appliedFilters.value));
+  expandedSections.value = filters
+    .filter(
+      (filter) =>
+        filter.key === initialSection || isFilterActive(filter, draft.value[filter.key] ?? null)
+    )
+    .map((filter) => filter.key);
+  // Without any active filter, the first section is expanded to show the content of the panel
+  if (!expandedSections.value.length && filters[0]) expandedSections.value = [filters[0].key];
+});
+
+watch(
+  draft,
+  (state) => {
+    if (!open.value) return;
+    if (facetsTimeout) clearTimeout(facetsTimeout);
+
+    facetsTimeout = setTimeout(async () => {
+      facetsController?.abort();
+      facetsController = new AbortController();
+      try {
+        draftFacets.value = await apiFetch<WorkFacets>('/works/facets', {
+          query: apiQuery(state),
+          signal: facetsController.signal
+        });
+      } catch {
+        // An aborted or failed request keeps the previous counts
+      }
+    }, 250);
+  },
+  { deep: true }
+);
+
+onBeforeUnmount(() => {
+  if (facetsTimeout) clearTimeout(facetsTimeout);
+  facetsController?.abort();
+});
+
+function toggleSection(key: string) {
+  expandedSections.value = expandedSections.value.includes(key)
+    ? expandedSections.value.filter((item) => item !== key)
+    : [...expandedSections.value, key];
+}
+
+function clearDraft() {
+  draft.value = {
+    ...draft.value,
+    ...Object.fromEntries(filters.map((filter) => [filter.key, emptyFilterValue(filter)]))
+  };
+}
+
+function confirm() {
+  applyFilters(draft.value);
+  open.value = false;
+}
+
+const panelUi = computed(() =>
+  bottomSheet
+    ? {
+        content: 'bg-surface-elevated max-h-[85dvh]',
+        body: 'overflow-y-auto px-4',
+        footer: 'border-border border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]'
+      }
+    : {
+        content: 'bg-surface-elevated max-w-md',
+        body: 'overflow-y-auto',
+        footer: 'border-border border-t'
+      }
+);
+</script>
+
+<template>
+  <component
+    :is="panelComponent"
+    v-model:open="open"
+    title="Tous les filtres"
+    description="Affiner les œuvres du catalogue"
+    :ui="panelUi"
+  >
+    <template #body>
+      <div class="divide-border flex flex-col divide-y">
+        <section v-for="filter in filters" :key="filter.key">
+          <h3>
+            <button
+              type="button"
+              class="flex min-h-12 w-full items-center justify-between gap-2 py-3 text-left font-semibold"
+              :aria-expanded="expandedSections.includes(filter.key)"
+              :aria-controls="`filter-section-${filter.key}`"
+              @click="toggleSection(filter.key)"
+            >
+              <span class="flex items-center gap-2">
+                {{ filter.label }}
+                <span
+                  v-if="isFilterActive(filter, draft[filter.key] ?? emptyFilterValue(filter))"
+                  class="bg-primary size-2 rounded-full"
+                  aria-label="Filtre actif"
+                />
+              </span>
+              <UIcon
+                name="lucide:chevron-down"
+                class="size-5 shrink-0 text-gray-400 transition-transform"
+                :class="{ 'rotate-180': expandedSections.includes(filter.key) }"
+              />
+            </button>
+          </h3>
+
+          <div
+            v-show="expandedSections.includes(filter.key)"
+            :id="`filter-section-${filter.key}`"
+            class="pb-4"
+          >
+            <p v-if="filter.description && filter.selection !== 'toggle'" class="mb-2 text-xs text-gray-300">
+              {{ filter.description }}
+            </p>
+            <FilterControl
+              v-model="draft[filter.key]!"
+              :filter="filter"
+              :options="optionsOf(filter)"
+              :counts="optionCounts(filter, draftFacets)"
+              :class="{ 'max-h-80 overflow-y-auto': filter.searchable }"
+            />
+          </div>
+        </section>
+      </div>
+    </template>
+
+    <template #footer>
+      <div class="flex w-full items-center gap-3">
+        <UButton
+          color="neutral"
+          variant="ghost"
+          class="min-h-11"
+          :disabled="!hasDraftFilters"
+          @click="clearDraft"
+        >
+          Effacer
+        </UButton>
+        <UButton
+          color="primary"
+          class="min-h-11 grow"
+          block
+          :disabled="draftCount === 0"
+          @click="confirm"
+        >
+          {{ confirmLabel }}
+        </UButton>
+      </div>
+    </template>
+  </component>
+</template>
