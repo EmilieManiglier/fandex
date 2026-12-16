@@ -1,13 +1,26 @@
 <script lang="ts" setup>
 import { ROUTES } from '~/constants/routeNames';
-import { workTypeLabels, type WorkSuggestion, type WorkSuggestions } from '~/types/work';
+import {
+  workTypeLabels,
+  type WorkSuggestion,
+  type WorkSuggestions,
+  type WorkType
+} from '~/types/work';
 import type { HighlightPart } from '~/utils/searchNormalizer';
 
-const { autofocus = false, showShortcutHint = false } = defineProps<{
+const {
+  autofocus = false,
+  showShortcutHint = false,
+  inline = false
+} = defineProps<{
   autofocus?: boolean;
   showShortcutHint?: boolean;
+  // The panel is displayed below the input instead of floating over the page (full screen search)
+  inline?: boolean;
 }>();
 const emit = defineEmits<{ navigate: [] }>();
+const searchTerm = defineModel<string>('term', { default: '' });
+const workType = defineModel<WorkType | null>('workType', { default: null });
 
 const MIN_SEARCH_LENGTH = 2;
 const SUGGESTIONS_LIMIT = 10;
@@ -20,8 +33,14 @@ const route = useRoute();
 const router = useRouter();
 const apiFetch = useApiFetchRaw();
 const listboxId = useId();
+const {
+  recentSearches,
+  loadRecentSearches,
+  addRecentSearch,
+  removeRecentSearch,
+  clearRecentSearches
+} = useRecentSearches();
 
-const searchTerm = ref('');
 const results = ref<WorkSuggestion[]>([]);
 const totalCount = ref(0);
 const isLoading = ref(false);
@@ -39,7 +58,9 @@ const suggestionsCache = new Map<string, { data: WorkSuggestions; expiresAt: num
 
 const trimmedTerm = computed(() => searchTerm.value.trim());
 const canSearch = computed(() => trimmedTerm.value.length >= MIN_SEARCH_LENGTH);
-const showDropdown = computed(() => isOpen.value && canSearch.value);
+// The panel holds the filters and either the recent searches or the results
+const showPanel = computed(() => inline || isOpen.value);
+const showDropdown = computed(() => showPanel.value && canSearch.value);
 const hasMoreResults = computed(() => totalCount.value > results.value.length);
 // Last option of the listbox: "see all results"
 const seeAllIndex = computed(() => results.value.length);
@@ -54,7 +75,7 @@ const activeDescendant = computed(() =>
 );
 
 function cacheKey(term: string): string {
-  return term.toLowerCase();
+  return `${workType.value ?? 'all'}:${term.toLowerCase()}`;
 }
 
 function getCachedSuggestions(term: string): WorkSuggestions | null {
@@ -103,7 +124,7 @@ async function fetchSuggestions(term: string) {
 
   try {
     const data = await apiFetch<WorkSuggestions>('/works/suggestions', {
-      query: { search: term, limit: SUGGESTIONS_LIMIT },
+      query: { search: term, limit: SUGGESTIONS_LIMIT, work_type: workType.value ?? undefined },
       signal: abortController.signal
     });
 
@@ -123,7 +144,7 @@ async function fetchSuggestions(term: string) {
   }
 }
 
-watch(trimmedTerm, (term) => {
+watch([trimmedTerm, workType], ([term]) => {
   if (debounceTimeout) clearTimeout(debounceTimeout);
   // The previous term's request must not land during the debounce delay of the new term
   cancelPendingRequest();
@@ -170,16 +191,22 @@ function goToAllResults() {
 
   if (!search) return;
 
+  addRecentSearch(search);
+
+  // The work type filter of the search bar is only applied when one is selected
+  const typeQuery = workType.value ? { work_type: workType.value } : {};
+
   if (route.path === ROUTES.catalogue) {
-    router.push({ query: { ...route.query, search, page: undefined }, replace: true });
+    router.push({ query: { ...route.query, search, ...typeQuery, page: undefined }, replace: true });
   } else {
-    router.push({ path: ROUTES.catalogue, query: { search } });
+    router.push({ path: ROUTES.catalogue, query: { search, ...typeQuery } });
   }
 
   reset();
 }
 
 function goToWork(work: WorkSuggestion) {
+  addRecentSearch(trimmedTerm.value);
   router.push(`${ROUTES.catalogue}/${work.slug}`);
   reset();
 }
@@ -222,12 +249,42 @@ async function scrollActiveOptionIntoView() {
     ?.scrollIntoView({ block: 'nearest' });
 }
 
+function open() {
+  isOpen.value = true;
+  loadRecentSearches();
+}
+
 function focus() {
   const input = inputComponent.value?.inputRef;
 
   input?.focus();
   input?.select();
-  isOpen.value = true;
+  open();
+}
+
+function focusInput() {
+  inputComponent.value?.inputRef?.focus();
+}
+
+function applyRecentSearch(term: string) {
+  searchTerm.value = term;
+  focusInput();
+}
+
+// Focus goes back to the input before the row is removed, so that the panel stays open
+function deleteRecentSearch(term: string) {
+  focusInput();
+  removeRecentSearch(term);
+}
+
+function goToAdvancedSearch() {
+  if (trimmedTerm.value) {
+    goToAllResults();
+    return;
+  }
+
+  router.push({ path: ROUTES.catalogue, query: workType.value ? { work_type: workType.value } : {} });
+  reset();
 }
 
 defineExpose({ focus });
@@ -239,8 +296,13 @@ function clearSearch() {
 }
 
 function handleEscape() {
-  if (showDropdown.value) close();
-  else searchTerm.value = '';
+  if (inline) {
+    searchTerm.value = '';
+    return;
+  }
+
+  close();
+  inputComponent.value?.inputRef?.blur();
 }
 
 function handleFocusOut(event: FocusEvent) {
@@ -270,7 +332,8 @@ function matchHint(work: WorkSuggestion): string | null {
 }
 
 function releaseYear(work: WorkSuggestion): number | string | null {
-  return work.release_year ?? work.release_date?.slice(0, 4) ?? null;
+  // The API returns an empty string when the year is unknown: fall back to the release date
+  return work.release_year || work.release_date?.slice(0, 4) || null;
 }
 
 // Splits the title to highlight the searched term without using v-html
@@ -280,58 +343,127 @@ function highlightParts(text: string): HighlightPart[] {
 </script>
 
 <template>
-  <div class="relative w-full" @focusout="handleFocusOut">
-    <UForm @submit.prevent="activeIndex >= 0 ? selectActiveOption() : goToAllResults()">
-      <UInput
-        ref="inputComponent"
-        v-model="searchTerm"
-        placeholder="Rechercher un titre ou un contenu..."
-        icon="lucide:search"
-        class="w-full"
-        :ui="{ base: 'pl-8! pr-10! lg:pr-14!' }"
-        :autofocus="autofocus"
-        autocomplete="off"
-        role="combobox"
-        aria-label="Rechercher une œuvre"
-        aria-autocomplete="list"
-        :aria-expanded="showDropdown"
-        :aria-controls="listboxId"
-        :aria-activedescendant="activeDescendant"
-        :aria-keyshortcuts="showShortcutHint ? 'Meta+K Control+K' : undefined"
-        @focus="isOpen = true"
-        @keydown.down.prevent="moveActive(1)"
-        @keydown.up.prevent="moveActive(-1)"
-        @keydown.esc.prevent="handleEscape"
+  <div
+    class="relative w-full"
+    :class="{ 'flex h-full flex-col': inline }"
+    @focusout="handleFocusOut"
+  >
+    <div :class="{ 'border-border flex items-center gap-2 border-b p-4': inline }">
+      <UForm
+        class="min-w-0 grow"
+        @submit.prevent="activeIndex >= 0 ? selectActiveOption() : goToAllResults()"
       >
-        <template v-if="!searchTerm.length && showShortcutHint" #trailing>
-          <div class="pointer-events-none flex items-center gap-0.5" aria-hidden="true">
-            <UKbd value="meta" />
-            <UKbd value="k" />
-          </div>
-        </template>
-        <template v-else-if="searchTerm.length" #trailing>
-          <UIcon
-            v-if="isLoading && canSearch"
-            name="lucide:loader-circle"
-            class="size-4 animate-spin text-gray-400"
-          />
-          <UButton
-            color="neutral"
-            variant="link"
-            size="sm"
-            icon="i-lucide-circle-x"
-            aria-label="Effacer la recherche"
-            @click="clearSearch"
-          />
-        </template>
-      </UInput>
-    </UForm>
+        <UInput
+          ref="inputComponent"
+          v-model="searchTerm"
+          placeholder="Rechercher un titre ou un contenu..."
+          icon="lucide:search"
+          class="w-full"
+          :ui="{ base: 'pl-8! pr-10! lg:pr-14!' }"
+          :autofocus="autofocus"
+          autocomplete="off"
+          role="combobox"
+          aria-label="Rechercher une œuvre"
+          aria-autocomplete="list"
+          :aria-expanded="showDropdown"
+          :aria-controls="listboxId"
+          :aria-activedescendant="activeDescendant"
+          :aria-keyshortcuts="showShortcutHint ? 'Meta+K Control+K' : undefined"
+          @focus="open"
+          @keydown.down.prevent="moveActive(1)"
+          @keydown.up.prevent="moveActive(-1)"
+          @keydown.esc.prevent="handleEscape"
+        >
+          <template v-if="!searchTerm.length && showShortcutHint" #trailing>
+            <div class="pointer-events-none flex items-center gap-0.5" aria-hidden="true">
+              <UKbd value="meta" />
+              <UKbd value="k" />
+            </div>
+          </template>
+          <template v-else-if="searchTerm.length" #trailing>
+            <UIcon
+              v-if="isLoading && canSearch"
+              name="lucide:loader-circle"
+              class="size-4 animate-spin text-gray-400"
+            />
+            <UButton
+              color="neutral"
+              variant="link"
+              size="sm"
+              icon="i-lucide-circle-x"
+              aria-label="Effacer la recherche"
+              @click="clearSearch"
+            />
+          </template>
+        </UInput>
+      </UForm>
+
+      <!-- Inline mode only: actions displayed next to the input (e.g. a cancel button) -->
+      <slot name="actions" />
+    </div>
 
     <div
-      v-show="showDropdown"
-      class="bg-surface-elevated border-border shadow-search absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-lg border"
+      v-show="showPanel"
+      :class="
+        inline
+          ? 'grow overflow-y-auto pb-[env(safe-area-inset-bottom)]'
+          : 'bg-surface-elevated border-border shadow-search absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-lg border'
+      "
     >
-      <div v-if="isLoading" class="py-1">
+      <NavigationSearchFilters
+        v-model="workType"
+        class="px-4 py-3"
+        :class="{ 'border-border border-b': !inline }"
+        @update:model-value="focusInput"
+      />
+
+      <template v-if="!canSearch">
+        <section v-if="recentSearches.length" class="px-4 py-2" aria-labelledby="recent-searches">
+          <div class="mb-1 flex items-center justify-between">
+            <h2
+              id="recent-searches"
+              class="text-xs font-bold tracking-wider text-gray-300 uppercase"
+            >
+              Recherches récentes
+            </h2>
+            <UButton color="neutral" variant="link" size="xs" @click="clearRecentSearches">
+              Effacer
+            </UButton>
+          </div>
+
+          <ul>
+            <li
+              v-for="term in recentSearches"
+              :key="term"
+              class="flex items-center rounded-lg hover:bg-gray-100/5"
+            >
+              <button
+                type="button"
+                class="flex min-w-0 grow items-center gap-3 px-2 py-2.5 text-left text-sm"
+                @click="applyRecentSearch(term)"
+              >
+                <UIcon name="lucide:history" class="size-4 shrink-0 text-gray-400" />
+                <span class="truncate">{{ term }}</span>
+              </button>
+              <UButton
+                color="neutral"
+                variant="link"
+                size="sm"
+                icon="lucide:x"
+                class="shrink-0 text-gray-400 hover:text-gray-100"
+                :aria-label="`Supprimer « ${term} » de l'historique`"
+                @click="deleteRecentSearch(term)"
+              />
+            </li>
+          </ul>
+        </section>
+
+        <p v-else class="px-4 py-6 text-center text-sm text-gray-300">
+          Recherchez un film, une série, un animé, un manga ou un manhwa.
+        </p>
+      </template>
+
+      <div v-else-if="isLoading" class="py-1">
         <p class="sr-only" role="status">Recherche en cours…</p>
         <div
           v-for="index in SKELETON_ROWS"
@@ -368,10 +500,10 @@ function highlightParts(text: string): HighlightPart[] {
         ref="listbox"
         role="listbox"
         aria-label="Suggestions de recherche"
-        class="max-h-[min(70vh,36rem)] overflow-y-auto"
-        :class="{ 'py-1': !isLoading && results.length }"
+        class="overflow-y-auto"
+        :class="{ 'py-1': canSearch && !isLoading && results.length, 'max-h-[min(60vh,32rem)]': !inline }"
       >
-        <template v-if="!isLoading">
+        <template v-if="canSearch && !isLoading">
           <li
             v-for="(work, index) in results"
             :id="`${listboxId}-option-${index}`"
@@ -446,6 +578,24 @@ function highlightParts(text: string): HighlightPart[] {
           </li>
         </template>
       </ul>
+
+      <div
+        v-if="!inline"
+        class="border-border flex items-center justify-between border-t px-4 py-2 text-xs text-gray-400"
+      >
+        <span class="flex items-center gap-1">
+          <UKbd>Échap</UKbd>
+          pour fermer
+        </span>
+        <button
+          type="button"
+          class="text-primary flex items-center gap-1 font-semibold hover:underline"
+          @click="goToAdvancedSearch"
+        >
+          Recherche avancée
+          <UIcon name="lucide:arrow-right" class="size-3.5" />
+        </button>
+      </div>
     </div>
   </div>
 </template>

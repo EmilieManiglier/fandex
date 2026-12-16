@@ -68,6 +68,19 @@ RSpec.describe Api::V1::WorksController do
       expect(response.body).to be_empty
     end
 
+    it 'filters by work type' do
+      create(:work, title: 'Batman: The Animated Series', work_type: 'anime')
+      get path, params: { search: 'batman', work_type: 'anime' }
+
+      expect(json_response['works'].pluck('title')).to eq(['Batman: The Animated Series'])
+    end
+
+    it 'ignores an unknown work type' do
+      get path, params: { search: 'batman', work_type: 'unknown' }
+
+      expect(json_response['meta']['count']).to eq(3)
+    end
+
     it 'excludes seasons' do
       parent = Work.find_by(title: 'Batman')
       create(:work, title: 'Batman Season 2', parent_work: parent, season_number: 2)

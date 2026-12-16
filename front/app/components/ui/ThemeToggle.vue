@@ -15,7 +15,7 @@ function toggleTheme() {
   <ClientOnly>
     <UButton
       color="neutral"
-      variant="outline"
+      variant="ghost"
       :icon="isDark ? 'lucide:sun' : 'lucide:moon'"
       :aria-label="label"
       :title="label"

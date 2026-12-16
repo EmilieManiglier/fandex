@@ -36,6 +36,7 @@ module Api
         end
 
         works = Work.where(parent_work_id: nil).search(query)
+        works = works.by_work_type(params[:work_type]) if Work.work_types.key?(params[:work_type])
         ranked_works = works.with_attached_poster_image
                             .order_by_search_relevance(query)
                             .order(default_order)

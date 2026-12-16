@@ -88,6 +88,8 @@
   --shadow-menu: 0 4px 6px 4px var(--shadow-glow-color);
   --shadow-search: 6px 2px 12px 0 var(--shadow-glow-color);
   --shadow-card: 0 12px 32px 0 rgba(139 124 255 / 33%);
+  /* Floating action button (mobile tab bar search): drop shadow + glow of the primary color */
+  --shadow-fab: 0 6px 12px -2px var(--shadow-fab-drop-color), 0 0 18px 0 var(--shadow-fab-glow-color);
 
   /* Fonts */
   --font-content: 'Space Grotesk', sans-serif;
@@ -100,6 +102,8 @@
 
 :root {
   --shadow-glow-color: rgba(255 255 255 / 20%);
+  --shadow-fab-drop-color: rgba(0 0 0 / 50%);
+  --shadow-fab-glow-color: rgba(99 102 241 / 45%);
   --brand-gradient-from: #1a1d36;
   --brand-gradient-via: #29234e;
   --brand-gradient-to: #0b3535;
@@ -171,6 +175,8 @@
   --text-color-pink: #9d174d;
 
   --shadow-glow-color: rgba(13 15 20 / 10%);
+  --shadow-fab-drop-color: rgba(13 15 20 / 18%);
+  --shadow-fab-glow-color: rgba(79 70 229 / 30%);
   --brand-gradient-from: #e0e7ff;
   --brand-gradient-via: #ede9fe;
   --brand-gradient-to: #ccfbf1;

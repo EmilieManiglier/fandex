@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { ROUTES } from '~/constants/routeNames';
 import type { User } from '~/types/user';
 
 export const useAuthStore = defineStore('auth', () => {
@@ -91,9 +92,19 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function logout() {
+    const { error } = await useApiFetch('/users/sign_out', { method: 'DELETE' });
+
+    if (!error.value) {
+      currentUser.value = null;
+      window.location.assign(ROUTES.login);
+    }
+  }
+
   return {
     currentUser,
     setCurrentUser,
+    logout,
     getCurrentUser,
     updateProfile,
     updatePassword,
