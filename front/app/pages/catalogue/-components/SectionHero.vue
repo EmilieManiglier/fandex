@@ -1,27 +1,16 @@
 <script setup lang="ts">
-import { toast } from '@yusufceng1z/ding-vue';
 import type { BreadcrumbItem } from '@nuxt/ui';
 import { ROUTES } from '~/constants/routeNames.ts';
 import { workTypeLabelPlurals, workTypeLabels, type Work } from '~/types/work';
 
 import Rating from './Rating.vue';
-import AddToListModal from './AddToListModal.vue';
+import WorkTrackingPanel from './WorkTrackingPanel.vue';
 
 const props = defineProps<{ work: Work }>();
 
 const emit = defineEmits<{
   (e: 'rating-changed'): void;
 }>();
-
-const authStore = useAuthStore();
-const { currentUser } = storeToRefs(authStore);
-const isAdmin = computed(() => currentUser.value?.admin ?? false);
-
-const { isInFavorites, toggleFavorite } = useFavorites();
-
-const isFavoriteLoading = ref(false);
-const isFavorite = computed(() => isInFavorites(props.work.slug));
-const showListModal = ref(false);
 
 const workStatus = computed(() => {
   if (!props.work?.status) return '';
@@ -51,27 +40,6 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     { label: props.work.title }
   ];
 });
-
-function openListModal() {
-  if (!currentUser.value) return;
-
-  showListModal.value = true;
-}
-
-async function handleFavoriteClick() {
-  if (!currentUser.value || !props.work) return;
-
-  isFavoriteLoading.value = true;
-
-  const success = await toggleFavorite(props.work.slug);
-  if (success) {
-    toast.success('Favoris mis à jour', {
-      description: `${props.work.title} a été ${isFavorite.value ? 'ajouté à' : 'retiré de'} vos favoris.`,
-      image: props.work.poster ?? undefined
-    });
-  }
-  isFavoriteLoading.value = false;
-}
 </script>
 
 <template>
@@ -93,10 +61,10 @@ async function handleFavoriteClick() {
     />
 
     <div
-      class="app-container relative z-1 flex flex-col items-start gap-8 pt-72 md:min-h-155 md:flex-row"
+      class="app-container relative z-1 grid grid-cols-1 items-start gap-x-8 gap-y-6 pt-72 md:min-h-155 md:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_20rem]"
     >
       <div
-        class="border-border h-50 w-35 shrink-0 overflow-hidden rounded-2xl border md:h-64 md:w-48 lg:h-80 lg:w-52"
+        class="border-border h-50 w-35 shrink-0 overflow-hidden rounded-2xl border md:row-span-3 md:h-64 md:w-48 lg:h-80 lg:w-52 xl:row-span-2"
       >
         <NuxtImg
           v-if="work.poster"
@@ -113,7 +81,7 @@ async function handleFavoriteClick() {
         </div>
       </div>
 
-      <div class="flex min-w-0 flex-1 flex-col items-start gap-4">
+      <div class="flex min-w-0 flex-col items-start gap-4">
         <div class="flex items-center gap-2">
           <UBadge v-if="work.work_type" :color="workTypeColor(work.work_type)">
             {{ workTypeLabels[work.work_type] }}
@@ -132,131 +100,61 @@ async function handleFavoriteClick() {
             Titres alternatifs : {{ work.alternative_titles.join(' · ') }}
           </p>
         </div>
+      </div>
 
-        <div class="flex flex-col gap-6 md:flex-row">
-          <Rating :work="work" @rating-changed="emit('rating-changed')" />
-        </div>
+      <WorkTrackingPanel :work="work" class="md:col-start-2 xl:col-start-3 xl:row-span-2 xl:row-start-1" />
 
-        <div class="flex flex-col gap-6 md:flex-row md:flex-wrap md:gap-y-4">
-          <div
-            v-if="work.episode_count"
-            class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
-          >
-            <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
-              Nombre d'épisodes
-            </span>
-            <span class="text-sm">{{ work.episode_count ?? 'N/A' }}</span>
-          </div>
+      <div class="flex min-w-0 flex-col items-start gap-6 md:col-start-2 md:gap-8">
+        <Rating :work="work" @rating-changed="emit('rating-changed')" />
 
-          <div
-            v-if="work.chapter_count"
-            class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
-          >
-            <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
-              Nombre de chapitres
-            </span>
-            <span class="text-sm">{{ work.chapter_count ?? 'N/A' }}</span>
-          </div>
+        <div class="work-facts-wrapper w-full">
+          <div class="work-facts">
+            <div v-if="work.episode_count" class="work-fact whitespace-nowrap">
+              <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
+                Nombre d'épisodes
+              </span>
+              <span class="text-sm">{{ work.episode_count }}</span>
+            </div>
 
-          <div
-            v-if="work.release_date || work.release_year"
-            class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
-            :class="{
-              'md:border-l md:border-gray-300 md:pl-4': work.episode_count || work.chapter_count
-            }"
-          >
-            <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Sortie</span>
-            <NuxtTime
-              v-if="work.release_date"
-              :datetime="work.release_date"
-              locale="fr-FR"
-              year="numeric"
-              month="short"
-              day="numeric"
-              class="block text-sm"
-            />
-            <span v-else class="text-sm">{{ work.release_year ?? 'N/A' }}</span>
-          </div>
+            <div v-if="work.chapter_count" class="work-fact whitespace-nowrap">
+              <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
+                Nombre de chapitres
+              </span>
+              <span class="text-sm">{{ work.chapter_count }}</span>
+            </div>
 
-          <div
-            class="flex flex-col gap-1 whitespace-nowrap xl:w-44 xl:shrink-0"
-            :class="{
-              'md:border-l md:border-gray-300 md:pl-4':
-                work.episode_count || work.chapter_count || work.release_date || work.release_year
-            }"
-          >
-            <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
-              Langue d'origine
-            </span>
-            <span class="text-sm capitalize">
-              {{ getLanguageName(work.original_language ?? '') }}
-            </span>
-          </div>
+            <div v-if="work.release_date || work.release_year" class="work-fact whitespace-nowrap">
+              <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Sortie</span>
+              <NuxtTime
+                v-if="work.release_date"
+                :datetime="work.release_date"
+                locale="fr-FR"
+                year="numeric"
+                month="short"
+                day="numeric"
+                class="block text-sm"
+              />
+              <span v-else class="text-sm">{{ work.release_year }}</span>
+            </div>
 
-          <div
-            v-if="work.genres && work.genres.length"
-            class="md:border-gray-300 flex flex-col gap-1 whitespace-nowrap md:border-l md:pl-4 xl:min-w-44"
-          >
-            <span class="text-xs font-bold text-gray-300 uppercase">Genres</span>
-            <div class="flex flex-wrap gap-2">
-              <UBadge v-for="genre in work.genres" :key="genre.slug" color="neutral">
-                {{ genre.name }}
-              </UBadge>
+            <div class="work-fact">
+              <span class="text-xs font-bold tracking-wider whitespace-nowrap text-gray-300 uppercase">
+                Langue d'origine
+              </span>
+              <span class="text-sm capitalize">
+                {{ getLanguageName(work.original_language ?? '') }}
+              </span>
+            </div>
+
+            <div v-if="work.genres && work.genres.length" class="work-fact work-fact-grow">
+              <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Genres</span>
+              <div class="flex flex-wrap gap-2">
+                <UBadge v-for="genre in work.genres" :key="genre.slug" color="neutral">
+                  {{ genre.name }}
+                </UBadge>
+              </div>
             </div>
           </div>
-        </div>
-
-        <div class="mt-6 flex w-full flex-col gap-2 md:gap-4 lg:flex-row">
-          <UTooltip
-            text="Connectez-vous pour ajouter ce contenu dans vos favoris"
-            :delay-duration="0"
-            :content="{
-              align: 'center',
-              side: 'top',
-              sideOffset: 8
-            }"
-            :disabled="!!currentUser"
-          >
-            <UButton
-              class="max-lg:w-full"
-              :icon="isFavorite ? 'ic:round-favorite' : 'lucide:heart'"
-              @click="handleFavoriteClick"
-            >
-              {{ isFavorite ? 'Dans vos favoris' : 'Ajouter aux favoris' }}
-            </UButton>
-          </UTooltip>
-
-          <UTooltip
-            text="Connectez-vous pour ajouter ce contenu dans une de vos listes"
-            :delay-duration="0"
-            :content="{
-              align: 'center',
-              side: 'top',
-              sideOffset: 8
-            }"
-            :disabled="!!currentUser"
-          >
-            <UButton
-              color="neutral"
-              class="max-lg:w-full"
-              icon="lucide:bookmark-plus"
-              @click="openListModal"
-            >
-              Ajouter à une liste
-            </UButton>
-          </UTooltip>
-
-          <AddToListModal v-if="currentUser" v-model:open="showListModal" :work="work" />
-
-          <UButton
-            v-if="isAdmin"
-            :to="`${ROUTES.adminWorks}/${work.slug}`"
-            color="neutral"
-            icon="lucide:clipboard-pen-line"
-            class="max-lg:w-full"
-          >
-            Administrer
-          </UButton>
         </div>
       </div>
     </div>
@@ -291,7 +189,7 @@ async function handleFavoriteClick() {
   }
 
   @media (width > 1024px) {
-    margin-top: 5.5rem;
+    margin-top: 5rem;
     height: 600px;
   }
 }

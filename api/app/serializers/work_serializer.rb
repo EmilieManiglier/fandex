@@ -42,6 +42,10 @@ class WorkSerializer < ApplicationSerializer
       options[:current_user]&.work_ratings&.find_by(work: work)&.score
     end
 
+    field :user_progress, default: nil do |work, options|
+      WorkProgress.summary_for(user: options[:current_user], work: work)
+    end
+
     field :seasons do |work|
       WorkSerializer.render_as_json(work.season_group.seasons.with_serialized_associations.order(:season_number))
     end

@@ -14,6 +14,7 @@ class Work < ApplicationRecord
   has_many :list_works, dependent: :destroy
   has_many :lists, through: :list_works
   has_many :work_ratings, dependent: :destroy
+  has_many :work_progresses, dependent: :destroy
   has_many :comments, dependent: :destroy
   has_many :duplicate_reports, class_name: 'WorkDuplicate', dependent: :destroy
   has_many :reported_as_duplicate, class_name: 'WorkDuplicate', foreign_key: :duplicate_work_id,
@@ -44,6 +45,14 @@ class Work < ApplicationRecord
     tmdb: 'tmdb',
     anilist: 'anilist'
   }
+
+  # Unit in which a user progression is counted, by work type. Movies have no progression.
+  PROGRESS_UNITS = {
+    'serie' => 'episode',
+    'anime' => 'episode',
+    'manga' => 'chapter',
+    'manhwa' => 'chapter'
+  }.freeze
 
   FILTERABLE_SCOPES = {
     with_poster: :with_poster,
@@ -133,6 +142,27 @@ class Work < ApplicationRecord
   # A season has no franchise of its own: it belongs to the franchise of its main work
   def resolved_franchise
     franchise || parent_work&.franchise
+  end
+
+  def progress_unit
+    PROGRESS_UNITS[work_type]
+  end
+
+  def trackable_progress?
+    progress_unit.present?
+  end
+
+  # A main work with seasons is tracked season by season: its own number of episodes is often unknown
+  def tracked_by_seasons?
+    parent_work_id.nil? && seasons.exists?
+  end
+
+  # Number of episodes or chapters, nil when unknown or when the work has no progression
+  def progress_total
+    case progress_unit
+    when 'episode' then episode_count
+    when 'chapter' then chapter_count
+    end
   end
 
   def self.ransackable_attributes(_auth_object = nil)

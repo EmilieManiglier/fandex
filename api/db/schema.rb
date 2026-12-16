@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -264,6 +264,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.index ["work_id"], name: "index_work_genres_on_work_id"
   end
 
+  create_table "work_progresses", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "work_id", null: false
+    t.integer "current_unit", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "work_id"], name: "index_work_progresses_on_user_id_and_work_id", unique: true
+    t.index ["user_id"], name: "index_work_progresses_on_user_id"
+    t.index ["work_id"], name: "index_work_progresses_on_work_id"
+  end
+
   create_table "work_ratings", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.float "score", null: false
@@ -334,6 +345,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
   add_foreign_key "work_duplicates", "works", column: "duplicate_work_id"
   add_foreign_key "work_genres", "genres"
   add_foreign_key "work_genres", "works"
+  add_foreign_key "work_progresses", "users"
+  add_foreign_key "work_progresses", "works"
   add_foreign_key "work_ratings", "users"
   add_foreign_key "work_ratings", "works"
   add_foreign_key "works", "franchises"
