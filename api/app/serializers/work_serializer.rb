@@ -4,28 +4,26 @@
 class WorkSerializer < ApplicationSerializer
   identifier :slug
 
-    fields :alternative_titles,
-          :id,
-          :chapter_count,
-          :global_rating,
-          :episode_count,
-          :original_language,
-          :parent_work_id,
-          :release_date,
-          :release_year,
-          :season_number,
-          :slug,
-          :title,
-          :status,
-          :work_type
+  fields :alternative_titles, :id, :slug, :title, :work_type
 
-  field :synopsis do |work|
+  # Nullable fields render null instead of the global '' default, to match the front types
+  field :chapter_count, default: nil
+  field :episode_count, default: nil
+  field :global_rating, default: nil
+  field :original_language, default: nil
+  field :parent_work_id, default: nil
+  field :release_date, default: nil
+  field :release_year, default: nil
+  field :season_number, default: nil
+  field :status, default: nil
+
+  field :synopsis, default: nil do |work|
     work.synopsis&.body&.to_trix_html
   end
 
-  field :poster, &:poster_url
+  field :poster, default: nil, &:poster_url
 
-  field :banner, &:banner_url
+  field :banner, default: nil, &:banner_url
 
   field :genres do |work|
     work.genres.map do |genre|
@@ -38,7 +36,7 @@ class WorkSerializer < ApplicationSerializer
   end
 
   view :show do
-    field :user_rating do |work, options|
+    field :user_rating, default: nil do |work, options|
       options[:current_user]&.work_ratings&.find_by(work: work)&.score
     end
 
@@ -50,7 +48,7 @@ class WorkSerializer < ApplicationSerializer
       WorkSerializer.render_as_json(work.season_group.seasons.with_serialized_associations.order(:season_number))
     end
 
-    field :parent_work do |work|
+    field :parent_work, default: nil do |work|
       next nil unless work.parent_work
 
       WorkSerializer.render_as_json(work.parent_work)
@@ -58,7 +56,7 @@ class WorkSerializer < ApplicationSerializer
 
     # Seasons display the franchise of their main work. `inherited` keeps its id out of the season edit form,
     # since a season cannot have a franchise of its own.
-    field :franchise do |work|
+    field :franchise, default: nil do |work|
       franchise = work.resolved_franchise
       next nil unless franchise
 

@@ -18,11 +18,11 @@ const apiFetch = useApiFetchRaw();
 
 const unit = computed(() => progressUnitByWorkType[props.work.work_type]);
 const unitLabels = computed(() => (unit.value ? progressUnitLabels[unit.value] : null));
-// The API renders an unknown count as '' instead of null: only a positive number is a usable total
+// A count of 0 (e.g. an upcoming series) is unknown, like a missing one
 const total = computed(() => {
   const count = unit.value === 'episode' ? props.work.episode_count : props.work.chapter_count;
 
-  return typeof count === 'number' && count > 0 ? count : null;
+  return count && count > 0 ? count : null;
 });
 
 // Last value confirmed by the API, used to roll back the optimistic update on error

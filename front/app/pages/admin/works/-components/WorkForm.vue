@@ -215,8 +215,7 @@ watch(
     form.status = work.status;
     form.synopsis = work.synopsis ?? '';
     form.release_date = work.release_date ?? '';
-    // The API renders an unknown year as '' instead of null
-    form.release_year = typeof work.release_year === 'number' ? work.release_year : null;
+    form.release_year = work.release_year;
     // Same rule as the prefill from an external work: a fixed date unless only the year is known
     fixedDate.value = !!work.release_date || form.release_year == null;
     form.original_language = work.original_language ?? '';
