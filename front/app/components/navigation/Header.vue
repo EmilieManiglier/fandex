@@ -14,6 +14,9 @@ const desktopSearchBar = useTemplateRef('desktopSearchBar');
 
 const isMobile = computed(() => $viewport.isLessThan('desktop'));
 const { listsCount } = useListsCount();
+const { isHeaderHidden, trackScroll } = useHeaderVisibility();
+
+trackScroll();
 
 // The logo leads home: only the main sections are listed next to it
 const navLinks = computed(() => [
@@ -42,7 +45,10 @@ function isLinkActive(path: string): boolean {
 </script>
 
 <template>
-  <header class="bg-surface-elevated fixed top-0 right-0 left-0 z-50">
+  <header
+    class="bg-surface-elevated fixed top-0 right-0 left-0 z-50 transition-transform duration-300"
+    :class="{ 'max-lg:-translate-y-full': isHeaderHidden }"
+  >
     <nav
       class="border-border app-container flex max-w-screen items-center justify-between border-b py-2 md:gap-4 xl:gap-8"
     >

@@ -31,7 +31,9 @@ let facetsController: AbortController | null = null;
 
 const draftCount = computed(() => draftFacets.value?.total ?? null);
 const hasDraftFilters = computed(() =>
-  filters.some((filter) => isFilterActive(filter, draft.value[filter.key] ?? emptyFilterValue(filter)))
+  filters.some((filter) =>
+    isFilterActive(filter, draft.value[filter.key] ?? emptyFilterValue(filter))
+  )
 );
 const confirmLabel = computed(() => {
   if (draftCount.value === null) return 'Afficher les œuvres';
@@ -42,6 +44,8 @@ const confirmLabel = computed(() => {
 watch(open, (isOpen) => {
   if (!isOpen) return;
 
+  // The counts of a previous opening no longer match: the button stays neutral until the new ones
+  draftFacets.value = null;
   draft.value = structuredClone(toRaw(appliedFilters.value));
   expandedSections.value = filters
     .filter(
@@ -153,7 +157,10 @@ const panelUi = computed(() =>
             :id="`filter-section-${filter.key}`"
             class="pb-4"
           >
-            <p v-if="filter.description && filter.selection !== 'toggle'" class="mb-2 text-xs text-gray-300">
+            <p
+              v-if="filter.description && filter.selection !== 'toggle'"
+              class="mb-2 text-xs text-gray-300"
+            >
               {{ filter.description }}
             </p>
             <FilterControl

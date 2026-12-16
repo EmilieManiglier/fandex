@@ -116,15 +116,14 @@ const themeOptions = [
       <ClientOnly>
         <div
           class="border-border bg-surface-light grid grid-cols-3 gap-1 rounded-xl border p-1"
-          role="radiogroup"
+          role="group"
           aria-labelledby="account-sheet-theme"
         >
           <button
             v-for="option in themeOptions"
             :key="option.value"
             type="button"
-            role="radio"
-            :aria-checked="colorMode.preference === option.value"
+            :aria-pressed="colorMode.preference === option.value"
             class="flex items-center justify-center gap-2 rounded-lg py-2 text-sm transition-colors"
             :class="
               colorMode.preference === option.value

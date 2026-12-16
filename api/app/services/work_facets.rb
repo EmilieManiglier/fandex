@@ -38,10 +38,13 @@ class WorkFacets
     works.group(column).distinct.count(:id).except(nil)
   end
 
+  # Counts every threshold in a single query. Interpolating is safe: the thresholds are integer constants
   def min_rating_counts
-    works = query.relation(except: [:min_rating])
+    selects = MIN_RATING_THRESHOLDS.map do |threshold|
+      Arel.sql("COUNT(DISTINCT works.id) FILTER (WHERE works.global_rating >= #{Integer(threshold)})")
+    end
 
-    MIN_RATING_THRESHOLDS.index_with { |threshold| count(works.min_global_rating(threshold)) }
+    MIN_RATING_THRESHOLDS.zip(query.relation(except: [:min_rating]).pick(*selects)).to_h
   end
 
   # The active filter whose removal brings back the most works, suggested when nothing matches

@@ -19,6 +19,8 @@ const {
   setFilter
 } = useCatalogueFilters();
 const { optionsOf, optionCounts, optionLabel } = useCatalogueFilterOptions();
+// On mobile, the header hides while scrolling down: the bar then sticks to the top of the screen
+const { isHeaderHidden } = useHeaderVisibility();
 const { $viewport } = useNuxtApp();
 
 const isMobile = computed(() => $viewport.isLessThan('desktop'));
@@ -67,7 +69,8 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
 
 <template>
   <div
-    class="bg-surface border-border xs:-mx-12 xs:px-12 sticky top-16.25 z-40 -mx-6 flex flex-col gap-3 border-b px-6 py-3"
+    class="bg-surface border-border xs:-mx-12 xs:px-12 sticky top-16.25 z-40 -mx-6 flex flex-col gap-3 border-b px-6 py-3 transition-[top] duration-300"
+    :class="{ 'max-lg:top-0': isHeaderHidden }"
   >
     <div class="flex items-center gap-3">
       <div

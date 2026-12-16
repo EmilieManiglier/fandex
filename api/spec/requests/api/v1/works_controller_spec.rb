@@ -794,6 +794,13 @@ RSpec.describe Api::V1::WorksController do
         it 'does not return works rated below the minimum rating' do
           expect(json_response['works'].pluck('slug')).not_to include(average_work.slug)
         end
+
+        it 'ignores a minimum rating that is not a number' do
+          unrated_work = create(:work, global_rating: nil)
+          get '/api/v1/works', params: { min_rating: 'abc', limit: 100 }
+
+          expect(json_response['works'].pluck('slug')).to include(unrated_work.slug)
+        end
       end
 
       describe 'release year' do

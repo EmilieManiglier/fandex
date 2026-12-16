@@ -47,14 +47,14 @@ function isLinkActive(path: string): boolean {
   return route.path === path || route.path.startsWith(`${path}/`);
 }
 
-watch(
-  currentUser,
-  (user) => {
-    if (user) fetchListsCount();
-    else setListsCount(null);
-  },
-  { immediate: true }
-);
+function syncListsCount() {
+  if (currentUser.value) fetchListsCount();
+  else setListsCount(null);
+}
+
+// Client side only: during SSR the request would not carry the session cookies
+onMounted(syncListsCount);
+watch(currentUser, syncListsCount);
 </script>
 
 <template>

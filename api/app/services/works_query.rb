@@ -52,6 +52,7 @@ class WorksQuery
   def active?(key)
     return hide_listed? if key == :hide_listed
     return search_query.present? if key == :search
+    return min_rating.present? if key == :min_rating
 
     FILTER_PARAMS[key].any? { |param| params[param].present? }
   end
@@ -87,7 +88,7 @@ class WorksQuery
   end
 
   def filter_min_rating(works)
-    active?(:min_rating) ? works.min_global_rating(params[:min_rating]) : works
+    active?(:min_rating) ? works.min_global_rating(min_rating) : works
   end
 
   def filter_release_year(works)
@@ -98,6 +99,11 @@ class WorksQuery
 
   def filter_hide_listed(works)
     hide_listed? ? works.not_in_lists_of(user) : works
+  end
+
+  # A value that is not a number is ignored rather than read as 0, which would hide the unrated works
+  def min_rating
+    Float(params[:min_rating], exception: false)
   end
 
   # Only meaningful for a signed in user

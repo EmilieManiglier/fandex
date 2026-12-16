@@ -20,8 +20,16 @@ const router = useRouter();
 const { $viewport } = useNuxtApp();
 const isMobile = computed(() => $viewport.isLessThan('tablet'));
 
-const { search, workType, availableFilters, filters, setFilter, setWorkType, removeSearch, apiQuery } =
-  useCatalogueFilters();
+const {
+  search,
+  workType,
+  availableFilters,
+  filters,
+  setFilter,
+  setWorkType,
+  removeSearch,
+  apiQuery
+} = useCatalogueFilters();
 const { optionLabel } = useCatalogueFilterOptions();
 
 const currentPage = computed({
@@ -34,8 +42,10 @@ const currentPage = computed({
 const worksQuery = computed(() => ({ ...apiQuery(), page: currentPage.value }));
 const facetsQuery = computed(() => apiQuery());
 
-const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', { query: worksQuery });
-const { data: facets } = await useApiFetch<WorkFacets>('/works/facets', { query: facetsQuery });
+const [{ data: worksData }, { data: facets }] = await Promise.all([
+  useApiFetch<PaginatedWorks>('/works', { query: worksQuery }),
+  useApiFetch<WorkFacets>('/works/facets', { query: facetsQuery })
+]);
 
 // When nothing matches, the API tells which filter brings back the most works once removed
 const blockingFilter = computed(() => {
@@ -94,7 +104,12 @@ const blockingFilter = computed(() => {
       role="status"
     >
       <p class="text-gray-300">Aucune œuvre ne correspond à ces filtres.</p>
-      <UButton v-if="blockingFilter" color="primary" variant="outline" @click="blockingFilter.remove">
+      <UButton
+        v-if="blockingFilter"
+        color="primary"
+        variant="outline"
+        @click="blockingFilter.remove"
+      >
         {{ blockingFilter.label }}
         <span class="font-normal text-gray-300">· {{ blockingFilter.count }}</span>
       </UButton>

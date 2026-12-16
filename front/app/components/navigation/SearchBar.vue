@@ -33,6 +33,8 @@ const route = useRoute();
 const router = useRouter();
 const apiFetch = useApiFetchRaw();
 const listboxId = useId();
+// The search bar is mounted twice (header and mobile full screen search): ids must be unique
+const recentSearchesId = useId();
 const {
   recentSearches,
   loadRecentSearches,
@@ -197,7 +199,10 @@ function goToAllResults() {
   const typeQuery = workType.value ? { work_type: workType.value } : {};
 
   if (route.path === ROUTES.catalogue) {
-    router.push({ query: { ...route.query, search, ...typeQuery, page: undefined }, replace: true });
+    router.push({
+      query: { ...route.query, search, ...typeQuery, page: undefined },
+      replace: true
+    });
   } else {
     router.push({ path: ROUTES.catalogue, query: { search, ...typeQuery } });
   }
@@ -283,7 +288,10 @@ function goToAdvancedSearch() {
     return;
   }
 
-  router.push({ path: ROUTES.catalogue, query: workType.value ? { work_type: workType.value } : {} });
+  router.push({
+    path: ROUTES.catalogue,
+    query: workType.value ? { work_type: workType.value } : {}
+  });
   reset();
 }
 
@@ -365,7 +373,7 @@ function highlightParts(text: string): HighlightPart[] {
           role="combobox"
           aria-label="Rechercher une œuvre"
           aria-autocomplete="list"
-          :aria-expanded="showDropdown"
+          :aria-expanded="showPanel"
           :aria-controls="listboxId"
           :aria-activedescendant="activeDescendant"
           :aria-keyshortcuts="showShortcutHint ? 'Meta+K Control+K' : undefined"
@@ -418,10 +426,10 @@ function highlightParts(text: string): HighlightPart[] {
       />
 
       <template v-if="!canSearch">
-        <section v-if="recentSearches.length" class="px-4 py-2" aria-labelledby="recent-searches">
+        <section v-if="recentSearches.length" class="px-4 py-2" :aria-labelledby="recentSearchesId">
           <div class="mb-1 flex items-center justify-between">
             <h2
-              id="recent-searches"
+              :id="recentSearchesId"
               class="text-xs font-bold tracking-wider text-gray-300 uppercase"
             >
               Recherches récentes
@@ -479,19 +487,11 @@ function highlightParts(text: string): HighlightPart[] {
         </div>
       </div>
 
-      <p
-        v-else-if="hasError"
-        class="px-4 py-3 text-sm text-gray-300"
-        role="status"
-      >
+      <p v-else-if="hasError" class="px-4 py-3 text-sm text-gray-300" role="status">
         Une erreur est survenue pendant la recherche.
       </p>
 
-      <p
-        v-else-if="!results.length"
-        class="px-4 py-3 text-sm text-gray-300"
-        role="status"
-      >
+      <p v-else-if="!results.length" class="px-4 py-3 text-sm text-gray-300" role="status">
         Aucun résultat pour « {{ trimmedTerm }} »
       </p>
 
@@ -501,7 +501,10 @@ function highlightParts(text: string): HighlightPart[] {
         role="listbox"
         aria-label="Suggestions de recherche"
         class="overflow-y-auto"
-        :class="{ 'py-1': canSearch && !isLoading && results.length, 'max-h-[min(60vh,32rem)]': !inline }"
+        :class="{
+          'py-1': canSearch && !isLoading && results.length,
+          'max-h-[min(60vh,32rem)]': !inline
+        }"
       >
         <template v-if="canSearch && !isLoading">
           <li
@@ -538,8 +541,13 @@ function highlightParts(text: string): HighlightPart[] {
 
               <div class="min-w-0 grow">
                 <p class="truncate text-sm font-semibold">
-                  <template v-for="(part, partIndex) in highlightParts(work.title)" :key="partIndex">
-                    <mark v-if="part.match" class="text-primary bg-transparent">{{ part.text }}</mark>
+                  <template
+                    v-for="(part, partIndex) in highlightParts(work.title)"
+                    :key="partIndex"
+                  >
+                    <mark v-if="part.match" class="text-primary bg-transparent">{{
+                      part.text
+                    }}</mark>
                     <template v-else>{{ part.text }}</template>
                   </template>
                 </p>
