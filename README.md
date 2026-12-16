@@ -61,6 +61,41 @@ Run the command:
 ./scripts/test
 ```
 
+## Error Monitoring (Sentry)
+
+Errors and performance traces of both apps are sent to Sentry. Use one Sentry
+project per app (Rails and Nuxt), each with its own DSN. Leave the DSNs empty
+locally: errors are then only shown in Spotlight
+([http://localhost:8969](http://localhost:8969)).
+
+### API (Rails)
+
+Configure these variables on the server running the API:
+
+| Variable | Value |
+| --- | --- |
+| `SENTRY_DSN` | DSN of the Rails Sentry project |
+| `SENTRY_ENV` | `Recette` or `Production` |
+| `SENTRY_TRACES_SAMPLE_RATE` | Share of traced requests, e.g. `0.2` |
+| `SENTRY_RELEASE` | Optional, deployed commit SHA or version |
+
+### Front (Nuxt on Cloudflare Pages)
+
+Configure these variables in the Cloudflare Pages project, for both the build
+and the runtime (Settings > Variables and Secrets):
+
+| Variable | Value |
+| --- | --- |
+| `NUXT_PUBLIC_SENTRY_DSN` | DSN of the Nuxt Sentry project |
+| `NUXT_PUBLIC_SENTRY_ENV` | `Recette` or `Production` |
+| `NUXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | Share of traced navigations, e.g. `0.2` |
+| `SENTRY_AUTH_TOKEN` | Secret, organization auth token used to upload source maps |
+| `SENTRY_ORG` | Sentry organization slug |
+| `SENTRY_PROJECT` | Nuxt Sentry project slug |
+
+The `nodejs_compat` compatibility flag must be enabled on the Pages project
+(Settings > Runtime) for server-side (SSR) error reporting.
+
 ## TMDB Imports
 
 The `TMDB Sync` GitHub Actions workflow imports on the first day of every month

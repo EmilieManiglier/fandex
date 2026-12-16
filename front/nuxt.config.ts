@@ -45,7 +45,7 @@ export default defineNuxtConfig({
       removeDesignSystemPages(pages);
     }
   },
-  modules: ['@nuxt/ui', '@nuxt/image', '@pinia/nuxt', 'nuxt-viewport'],
+  modules: ['@nuxt/ui', '@nuxt/image', '@pinia/nuxt', 'nuxt-viewport', '@sentry/nuxt/module'],
   css: ['@/assets/css/main.css'],
   colorMode: {
     preference: 'dark', // default mode
@@ -56,8 +56,18 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      apiBaseUrl: '' // NUXT_PUBLIC_API_BASE_URL
+      apiBaseUrl: '', // NUXT_PUBLIC_API_BASE_URL
+      sentry: {
+        dsn: '', // NUXT_PUBLIC_SENTRY_DSN
+        env: '', // NUXT_PUBLIC_SENTRY_ENV
+        tracesSampleRate: 0 // NUXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE
+      }
     }
+  },
+  // Source maps are uploaded at build time only when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are set
+  sentry: {
+    release: { name: process.env.SENTRY_RELEASE || process.env.CF_PAGES_COMMIT_SHA },
+    telemetry: false
   },
   image: {
     domains: ['image.tmdb.org']

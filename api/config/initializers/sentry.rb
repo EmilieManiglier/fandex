@@ -32,7 +32,7 @@ Sentry.init do |config|
   # config.traces_sample_rate = 0.5
   # or
   config.traces_sampler = lambda do |context|
-    return false if ENV.fetch('SENTRY_DSN').blank?
+    return false if ENV.fetch('SENTRY_DSN', '').blank?
 
     # We don't want to measure performances of:
     # - container helchecks
