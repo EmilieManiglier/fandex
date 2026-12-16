@@ -14,9 +14,10 @@ const desktopSearchBar = useTemplateRef('desktopSearchBar');
 
 const isMobile = computed(() => $viewport.isLessThan('desktop'));
 const { listsCount } = useListsCount();
-const { isHeaderHidden, trackScroll } = useHeaderVisibility();
+const { isHeaderHidden, trackScroll, revealHeader } = useHeaderVisibility();
+const header = useTemplateRef('header');
 
-trackScroll();
+trackScroll(header);
 
 // The logo leads home: only the main sections are listed next to it
 const navLinks = computed(() => [
@@ -46,8 +47,10 @@ function isLinkActive(path: string): boolean {
 
 <template>
   <header
+    ref="header"
     class="bg-surface-elevated fixed top-0 right-0 left-0 z-50 transition-transform duration-300"
     :class="{ 'max-lg:-translate-y-full': isHeaderHidden }"
+    @focusin="revealHeader"
   >
     <nav
       class="border-border app-container flex max-w-screen items-center justify-between border-b py-2 md:gap-4 xl:gap-8"
@@ -96,7 +99,6 @@ function isLinkActive(path: string): boolean {
 
         <ThemeToggle />
 
-        <!-- On mobile, the account and the login are reachable from the tab bar -->
         <div class="hidden lg:block">
           <UserDropdown v-if="currentUser" />
           <UButton v-else :to="ROUTES.login" color="primary" class="whitespace-nowrap">

@@ -11,7 +11,6 @@ function toggleTheme() {
 </script>
 
 <template>
-  <!-- The stored theme is only known client side: render on the client to avoid a hydration mismatch -->
   <ClientOnly>
     <UButton
       color="neutral"

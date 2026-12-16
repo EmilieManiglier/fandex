@@ -29,9 +29,6 @@ watch(currentUser, (user) => {
       :labels="toasterLabels"
     />
     <NavigationHeader v-if="!isAuthRoute" />
-    <div v-else class="fixed top-4 right-4 z-50">
-      <ThemeToggle />
-    </div>
 
     <main class="min-h-screen">
       <NuxtLayout>

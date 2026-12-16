@@ -13,6 +13,7 @@ const defaultListIcons: Record<string, string> = {
 const open = defineModel<boolean>('open', { default: false });
 
 const { removeWorkFromList, addWorkToList } = useWorkList();
+const { setListsCount } = useListsCount();
 
 const { data: listsData, refresh: refreshLists } = await useApiFetch<{ lists: List[] }>('/lists', {
   query: { view: 'with_work_slugs' }
@@ -107,6 +108,8 @@ async function saveLists() {
 async function onCreateList() {
   showListForm.value = false;
   await refreshLists();
+  // Keeps the "Mes listes" counters of the navigation in sync with the new list
+  if (listsData.value) setListsCount(listsData.value.lists.length);
 }
 </script>
 

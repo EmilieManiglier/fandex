@@ -65,14 +65,17 @@ watch(
 
     facetsTimeout = setTimeout(async () => {
       facetsController?.abort();
-      facetsController = new AbortController();
+      const controller = new AbortController();
+      facetsController = controller;
       try {
         draftFacets.value = await apiFetch<WorkFacets>('/works/facets', {
           query: apiQuery(state),
-          signal: facetsController.signal
+          signal: controller.signal
         });
       } catch {
-        // An aborted or failed request keeps the previous counts
+        // An aborted request was replaced by a newer one, which sets the counts. A failed one leaves them
+        // unknown: the counts of the previous draft (e.g. zero) must not prevent applying this one
+        if (!controller.signal.aborted) draftFacets.value = null;
       }
     }, 250);
   },

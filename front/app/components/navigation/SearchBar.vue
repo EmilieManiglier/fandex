@@ -195,8 +195,8 @@ function goToAllResults() {
 
   addRecentSearch(search);
 
-  // The work type filter of the search bar is only applied when one is selected
-  const typeQuery = workType.value ? { work_type: workType.value } : {};
+  // The results match the scope of the suggestions: « Tout » explicitly removes a work type already in the URL
+  const typeQuery = { work_type: workType.value ?? undefined };
 
   if (route.path === ROUTES.catalogue) {
     router.push({
@@ -406,7 +406,6 @@ function highlightParts(text: string): HighlightPart[] {
         </UInput>
       </UForm>
 
-      <!-- Inline mode only: actions displayed next to the input (e.g. a cancel button) -->
       <slot name="actions" />
     </div>
 
