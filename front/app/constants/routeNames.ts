@@ -1,6 +1,7 @@
 export const ROUTES = {
   home: '/',
   catalogue: '/catalogue',
+  legalNotice: '/mentions-legales',
 
   // Auth
   login: '/connexion',
