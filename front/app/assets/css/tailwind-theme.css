@@ -18,6 +18,8 @@
  * Brand colors (`primary`, `secondary`) and their 500 shade are identical in both themes.
  *
  */
+@custom-variant light (&:where(.light, .light *));
+
 @theme {
   /* Brand colors, shared by both themes */
   --color-primary: #6366f1;

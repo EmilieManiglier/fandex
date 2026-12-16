@@ -55,9 +55,7 @@ function isLinkActive(path: string): boolean {
     <nav
       class="border-border app-container flex max-w-screen items-center justify-between border-b py-2 md:gap-4 xl:gap-8"
     >
-      <NuxtLink :to="ROUTES.home" class="font-title text-lg font-bold uppercase lg:text-xl">
-        Fandex
-      </NuxtLink>
+      <NavigationLogo class="h-6 lg:h-7" />
 
       <ul class="hidden items-center gap-2 lg:flex">
         <li v-for="link in navLinks" :key="link.to">
