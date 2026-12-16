@@ -1,0 +1,135 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump (semver)'
+        required: true
+        default: 'minor'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      skip_ci_check:
+        description: 'Release even if CI is not green on staging (emergency only)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Merge staging into main and publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUMP: ${{ inputs.bump }}
+      SKIP_CI_CHECK: ${{ inputs.skip_ci_check }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: staging
+
+      - name: Check that staging has new commits
+        id: range
+        run: |
+          set -euo pipefail
+          git fetch origin main staging --tags
+
+          count="$(git rev-list --count origin/main..origin/staging)"
+          if [[ "$count" -eq 0 ]]; then
+            echo "::error::Nothing to release: main is already up to date with staging."
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor origin/main origin/staging; then
+            echo "::error::main contains commits that are not on staging. Merge main back into staging first."
+            exit 1
+          fi
+
+          echo "staging_sha=$(git rev-parse origin/staging)" >> "$GITHUB_OUTPUT"
+          echo "Releasing $count commit(s)."
+
+      - name: Check CI status on staging
+        if: inputs.skip_ci_check == false
+        env:
+          STAGING_SHA: ${{ steps.range.outputs.staging_sha }}
+        run: |
+          set -euo pipefail
+          conclusion="$(gh run list --workflow ci.yml --branch staging --commit "$STAGING_SHA" \
+            --event push --limit 1 --json conclusion --jq '.[0].conclusion // "missing"')"
+
+          if [[ "$conclusion" != 'success' ]]; then
+            echo "::error::CI on staging ($STAGING_SHA) is '$conclusion'. Wait for a green CI or use skip_ci_check."
+            exit 1
+          fi
+
+      - name: Compute next version
+        id: version
+        run: |
+          set -euo pipefail
+          previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' origin/main 2>/dev/null || true)"
+
+          if [[ -z "$previous" ]]; then
+            next='v1.0.0'
+          else
+            IFS=. read -r major minor patch <<< "${previous#v}"
+            case "$BUMP" in
+              major) next="v$((major + 1)).0.0" ;;
+              minor) next="v${major}.$((minor + 1)).0" ;;
+              patch) next="v${major}.${minor}.$((patch + 1))" ;;
+            esac
+          fi
+
+          if git rev-parse -q --verify "refs/tags/$next" > /dev/null; then
+            echo "::error::Tag $next already exists."
+            exit 1
+          fi
+
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+          echo "Next version: $next (previous: ${previous:-none})"
+
+      - name: Generate release notes
+        env:
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+          NEXT: ${{ steps.version.outputs.next }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          base="${PREVIOUS:-$(git rev-parse --short origin/main)}"
+          .github/scripts/release-notes.sh origin/main origin/staging \
+            "$REPO_URL/compare/$base...$NEXT" > "$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/release-notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fast-forward main and push tag
+        env:
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          git checkout -B main origin/main
+          git merge --ff-only origin/staging
+          git tag -a "$NEXT" -m "Release $NEXT"
+          git push --atomic origin main "refs/tags/$NEXT"
+
+      - name: Publish GitHub release
+        env:
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          gh release create "$NEXT" --verify-tag --latest \
+            --title "$NEXT" --notes-file "$RUNNER_TEMP/release-notes.md"
