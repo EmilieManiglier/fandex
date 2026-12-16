@@ -1,33 +1,32 @@
-import DOMPurify from 'isomorphic-dompurify';
+import { FilterXSS } from 'xss';
 
-const defaultSanitizeOptions = {
-  ALLOWED_TAGS: [
-    'p',
-    'br',
-    'strong',
-    'em',
-    'ul',
-    'ol',
-    'li',
-    'a',
-    'span',
-    'table',
-    'thead',
-    'tbody',
-    'tr',
-    'th',
-    'td',
-    'hr',
-    'h1',
-    'h2',
-    'h3',
-    'h4',
-    'h5',
-    'h6',
-    'blockquote'
-  ],
-  ALLOWED_ATTR: ['href', 'target', 'rel', 'style']
-};
+const ALLOWED_TAGS = [
+  'p',
+  'br',
+  'strong',
+  'em',
+  'ul',
+  'ol',
+  'li',
+  'a',
+  'span',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'hr',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'blockquote'
+];
+
+const ALLOWED_ATTRIBUTES = ['href', 'target', 'rel', 'style'];
 
 const ALLOWED_CSS_PROPERTIES = [
   'color',
@@ -49,41 +48,19 @@ const ALLOWED_CSS_PROPERTIES = [
   'list-style-type'
 ];
 
-function sanitizeStyle(style: string): string {
-  return style
-    .split(';')
-    .map((declaration) => declaration.trim())
-    .filter((declaration) => {
-      if (!declaration) return false;
-      const [property] = declaration.split(':');
-      if (!property) return false;
-      const cleanProperty = property.trim().toLowerCase();
-      return ALLOWED_CSS_PROPERTIES.includes(cleanProperty);
-    })
-    .join('; ');
-}
+const sanitizer = new FilterXSS({
+  allowList: Object.fromEntries(ALLOWED_TAGS.map((tag) => [tag, ALLOWED_ATTRIBUTES])),
+  css: {
+    whiteList: Object.fromEntries(ALLOWED_CSS_PROPERTIES.map((property) => [property, true]))
+  },
+  // Drop disallowed tags but keep their text, except for tags whose content is code
+  stripIgnoreTag: true,
+  stripIgnoreTagBody: ['script', 'style']
+});
 
-type SanitizeHtmlOptions = Parameters<typeof DOMPurify.sanitize>[1];
-
-let styleHookInstalled = false;
-
-function ensureStyleHook() {
-  if (styleHookInstalled) return;
-  DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
-    if (data.attrName === 'style') {
-      data.attrValue = sanitizeStyle(data.attrValue);
-    }
-  });
-  styleHookInstalled = true;
-}
-
-export function sanitizeHtml(html: string, options?: SanitizeHtmlOptions): string {
+export function sanitizeHtml(html: string): string {
   if (!html) return '';
-  ensureStyleHook();
-  return DOMPurify.sanitize(html, {
-    ...defaultSanitizeOptions,
-    ...options
-  });
+  return sanitizer.process(html);
 }
 
 export function sanitizeTextContent(html?: string | null): string {

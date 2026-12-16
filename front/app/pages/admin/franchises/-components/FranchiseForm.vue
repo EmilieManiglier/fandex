@@ -144,7 +144,7 @@ async function onDeleteFranchise() {
       </UFormField>
 
       <UFormField label="Description" name="description" class="md:col-span-2">
-        <FormTextEditor v-model="form.description" />
+        <LazyFormTextEditor v-model="form.description" />
       </UFormField>
 
       <div class="flex min-w-0 flex-col gap-6">

@@ -106,7 +106,7 @@ async function handleDeleteComment(comment: WorkComment) {
     </p>
 
     <form v-else @submit.prevent="handleCommentSubmit">
-      <FormTextEditor v-model="comment" />
+      <LazyFormTextEditor v-model="comment" />
 
       <UButton
         type="submit"
@@ -181,7 +181,7 @@ async function handleDeleteComment(comment: WorkComment) {
         </div>
 
         <form v-if="editingCommentId === comment.id" @submit.prevent="handleEditSubmit(comment)">
-          <FormTextEditor v-model="editedContent" />
+          <LazyFormTextEditor v-model="editedContent" />
 
           <div class="mt-4 flex items-center gap-2">
             <UButton type="submit" :loading="isCommentSaving">Enregistrer</UButton>

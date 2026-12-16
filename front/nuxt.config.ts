@@ -47,8 +47,6 @@ export default defineNuxtConfig({
     '@nuxt/ui',
     '@nuxt/image',
     '@pinia/nuxt',
-    'nuxt-tiptap-editor',
-    'nuxt-lucide-icons',
     'nuxt-viewport'
   ],
   css: ['@/assets/css/main.css'],

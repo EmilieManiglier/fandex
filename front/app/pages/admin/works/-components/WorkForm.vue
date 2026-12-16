@@ -489,7 +489,7 @@ async function onDeleteWork() {
       </UFormField>
 
       <UFormField label="Synopsis" name="synopsis" class="md:col-span-2">
-        <FormTextEditor v-model="form.synopsis" />
+        <LazyFormTextEditor v-model="form.synopsis" />
       </UFormField>
 
       <p class="subtext border-border border-t pt-4 md:col-span-2">Saisons/Franchise</p>
