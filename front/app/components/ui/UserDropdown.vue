@@ -1,39 +1,34 @@
 <script setup lang="ts">
-import { ROUTES } from '~/constants/routeNames';
-
 const authStore = useAuthStore();
-const { currentUser, userFullname } = storeToRefs(authStore);
+const { currentUser } = storeToRefs(authStore);
+const route = useRoute();
 
-async function logoutUser() {
-  const { error } = await useApiFetch('/users/sign_out', { method: 'DELETE' });
+const open = ref(false);
 
-  if (!error.value) {
-    authStore.setCurrentUser(null);
-    window.location.assign(ROUTES.login);
-  }
-}
+// Close the menu once the user navigated from one of its links
+watch(
+  () => route.fullPath,
+  () => (open.value = false)
+);
 </script>
 
 <template>
-  <div v-if="currentUser" class="flex shrink-0 items-center justify-start gap-2">
-    <div class="relative">
-      <UAvatar :alt="currentUser.username" :src="currentUser?.avatar ?? undefined" size="lg" />
-      <div
-        v-if="currentUser.admin"
-        class="bg-secondary flex-center-center absolute -right-1 -bottom-1 z-20 h-5 w-5 rounded-full"
-      >
-        <UIcon name="lucide:shield-user" class="text-ink" />
-      </div>
-    </div>
+  <UPopover
+    v-if="currentUser"
+    v-model:open="open"
+    :content="{ align: 'end', sideOffset: 12 }"
+    :ui="{ content: 'bg-surface-elevated border-border w-88 rounded-xl border p-4 shadow-search' }"
+  >
+    <button
+      type="button"
+      class="focus-visible:outline-primary rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+      aria-label="Ouvrir le menu compte"
+    >
+      <UserAvatar :user="currentUser" />
+    </button>
 
-    <div class="flex flex-col items-start">
-      <span class="max-w-14 truncate text-xs font-bold text-gray-200 md:max-w-full md:text-sm">
-        {{ currentUser.username }}
-      </span>
-
-      <UButton color="error" variant="ghost" size="xs" @click="logoutUser" :ui="{ base: 'px-0' }">
-        Se déconnecter
-      </UButton>
-    </div>
-  </div>
+    <template #content>
+      <NavigationAccountMenu />
+    </template>
+  </UPopover>
 </template>

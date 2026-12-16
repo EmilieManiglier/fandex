@@ -1,4 +1,6 @@
+import { toast } from '@yusufceng1z/ding-vue';
 import { defineStore } from 'pinia';
+import { ROUTES } from '~/constants/routeNames';
 import type { User } from '~/types/user';
 
 export const useAuthStore = defineStore('auth', () => {
@@ -91,9 +93,21 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // Called from a click: $fetch, as useFetch must only be used during setup
+  async function logout() {
+    try {
+      await useApiFetchRaw()('/users/sign_out', { method: 'DELETE' });
+      currentUser.value = null;
+      window.location.assign(ROUTES.login);
+    } catch {
+      toast.error('La déconnexion a échoué. Veuillez réessayer.');
+    }
+  }
+
   return {
     currentUser,
     setCurrentUser,
+    logout,
     getCurrentUser,
     updateProfile,
     updatePassword,

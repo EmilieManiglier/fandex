@@ -10,11 +10,14 @@ const { data, refresh } = await useApiFetch<{ lists: List[] }>('/lists');
 const listModalOpen = ref(false);
 const localLists = ref<List[]>([]);
 const listToEdit = ref<List | null>(null);
+const { setListsCount } = useListsCount();
 
 watch(
   () => data.value?.lists,
   (nextLists) => {
     localLists.value = nextLists ?? [];
+    // Keeps the counter of the mobile tab bar up to date after a list creation or deletion
+    setListsCount(localLists.value.length);
   },
   { immediate: true }
 );

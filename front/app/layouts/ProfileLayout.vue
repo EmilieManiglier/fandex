@@ -54,7 +54,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 <template>
   <template v-if="currentUser">
     <section
-      class="app-container mt-16 flex h-55 flex-col justify-between gap-8 bg-brand-gradient py-6! lg:mt-20"
+      class="app-container bg-brand-gradient mt-16 flex h-55 flex-col justify-between gap-8 py-6!"
     >
       <p class="subtext">Votre espace Fandex</p>
 

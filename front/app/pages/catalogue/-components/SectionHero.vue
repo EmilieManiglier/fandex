@@ -50,10 +50,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
       separator-icon="stash:chevron-right-duotone"
     />
 
-    <div
-      v-if="!work.banner"
-      class="hero-banner bg-brand-gradient"
-    />
+    <div v-if="!work.banner" class="hero-banner bg-brand-gradient" />
     <div
       v-else
       class="hero-banner"
@@ -102,7 +99,10 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
         </div>
       </div>
 
-      <WorkTrackingPanel :work="work" class="md:col-start-2 xl:col-start-3 xl:row-span-2 xl:row-start-1" />
+      <WorkTrackingPanel
+        :work="work"
+        class="md:col-start-2 xl:col-start-3 xl:row-span-2 xl:row-start-1"
+      />
 
       <div class="flex min-w-0 flex-col items-start gap-6 md:col-start-2 md:gap-8">
         <Rating :work="work" @rating-changed="emit('rating-changed')" />
@@ -138,7 +138,9 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
             </div>
 
             <div class="work-fact">
-              <span class="text-xs font-bold tracking-wider whitespace-nowrap text-gray-300 uppercase">
+              <span
+                class="text-xs font-bold tracking-wider whitespace-nowrap text-gray-300 uppercase"
+              >
                 Langue d'origine
               </span>
               <span class="text-sm capitalize">
@@ -189,7 +191,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   }
 
   @media (width > 1024px) {
-    margin-top: 5rem;
+    margin-top: 4rem;
     height: 600px;
   }
 }

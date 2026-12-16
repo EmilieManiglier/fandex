@@ -68,12 +68,116 @@ RSpec.describe Api::V1::WorksController do
       expect(response.body).to be_empty
     end
 
+    it 'filters by work type' do
+      create(:work, title: 'Batman: The Animated Series', work_type: 'anime')
+      get path, params: { search: 'batman', work_type: 'anime' }
+
+      expect(json_response['works'].pluck('title')).to eq(['Batman: The Animated Series'])
+    end
+
+    it 'ignores an unknown work type' do
+      get path, params: { search: 'batman', work_type: 'unknown' }
+
+      expect(json_response['meta']['count']).to eq(3)
+    end
+
     it 'excludes seasons' do
       parent = Work.find_by(title: 'Batman')
       create(:work, title: 'Batman Season 2', parent_work: parent, season_number: 2)
       get path, params: { search: 'batman season' }
 
       expect(json_response['works']).to be_empty
+    end
+  end
+
+  describe '#GET /api/v1/works/facets' do
+    let(:path) { '/api/v1/works/facets' }
+    let(:drama) { Genre.create!(name: 'Drama', slug: 'drama') }
+    let(:comedy) { Genre.create!(name: 'Comedy', slug: 'comedy') }
+
+    before do
+      create(:work, work_type: 'movie', status: 'finished', genres: [drama], global_rating: 8.5)
+      create(:work, work_type: 'movie', status: 'ongoing', genres: [comedy], global_rating: 6.5)
+      create(:work, work_type: 'serie', status: 'finished', genres: [drama, comedy], global_rating: 7.2)
+    end
+
+    context 'without filters' do
+      before { get path }
+
+      it_behaves_like 'successful status'
+
+      it 'returns the total count of works' do
+        expect(json_response['total']).to eq(3)
+      end
+
+      it 'counts works by type' do
+        expect(json_response['work_types']).to eq({ 'movie' => 2, 'serie' => 1 })
+      end
+
+      it 'counts works by genre' do
+        expect(json_response['genres']).to eq({ 'drama' => 2, 'comedy' => 2 })
+      end
+
+      it 'counts works above each rating threshold' do
+        expect(json_response['min_rating']).to eq({ '6' => 3, '7' => 2, '8' => 1, '9' => 0 })
+      end
+
+      it 'does not suggest a blocking filter' do
+        expect(json_response['blocking_filter']).to be_nil
+      end
+    end
+
+    context 'with filters' do
+      before { get path, params: { work_type: 'movie', genres: ['drama'] } }
+
+      it 'counts the works matching every filter' do
+        expect(json_response['total']).to eq(1)
+      end
+
+      it 'counts the types while ignoring the type filter' do
+        expect(json_response['work_types']).to eq({ 'movie' => 1, 'serie' => 1 })
+      end
+
+      it 'counts the genres while ignoring the genres filter' do
+        expect(json_response['genres']).to eq({ 'drama' => 1, 'comedy' => 1 })
+      end
+
+      it 'counts the statuses with every filter' do
+        expect(json_response['status']).to eq({ 'finished' => 1 })
+      end
+    end
+
+    context 'when no work matches' do
+      before { get path, params: { genres: ['comedy'], min_rating: 8 } }
+
+      it 'suggests removing the filter that brings back the most works' do
+        expect(json_response['blocking_filter']).to eq({ 'filter' => 'min_rating', 'count' => 2 })
+      end
+    end
+
+    context 'when no filter can bring works back' do
+      before { get path, params: { search: 'nothing matches', work_type: 'manhwa' } }
+
+      it 'does not suggest a blocking filter' do
+        expect(json_response['blocking_filter']).to be_nil
+      end
+    end
+  end
+
+  describe '#GET /api/v1/works/languages' do
+    before do
+      create(:work, original_language: 'ja')
+      parent = create(:work, original_language: 'en')
+      create(:work, original_language: 'ja')
+      create(:work, original_language: nil)
+      create(:work, original_language: 'de', parent_work: parent, season_number: 1)
+      get '/api/v1/works/languages'
+    end
+
+    it_behaves_like 'successful status'
+
+    it 'returns each original language of the main works once, sorted' do
+      expect(json_response).to eq(['en', 'ja'])
     end
   end
 
@@ -676,6 +780,79 @@ RSpec.describe Api::V1::WorksController do
           expect(json_response['works'].pluck('slug')).to include(french_work.slug, japanese_work.slug)
         end
       end
+
+      describe 'min_rating' do
+        let!(:great_work) { create(:work, global_rating: 8.5) }
+        let!(:average_work) { create(:work, global_rating: 6.0) }
+
+        before { get '/api/v1/works', params: { min_rating: 8 } }
+
+        it 'returns works rated at least the minimum rating' do
+          expect(json_response['works'].pluck('slug')).to include(great_work.slug)
+        end
+
+        it 'does not return works rated below the minimum rating' do
+          expect(json_response['works'].pluck('slug')).not_to include(average_work.slug)
+        end
+
+        it 'ignores a minimum rating that is not a number' do
+          unrated_work = create(:work, global_rating: nil)
+          get '/api/v1/works', params: { min_rating: 'abc', limit: 100 }
+
+          expect(json_response['works'].pluck('slug')).to include(unrated_work.slug)
+        end
+      end
+
+      describe 'release year' do
+        let!(:old_work) { create(:work, release_date: '1999-05-01', release_year: nil) }
+        let!(:recent_work) { create(:work, release_date: '2021-05-01', release_year: nil) }
+        let!(:year_only_work) { create(:work, release_date: nil, release_year: 2022) }
+
+        before { get '/api/v1/works', params: { year_from: 2020, year_to: 2022 } }
+
+        it 'returns works released within the years, from their release date' do
+          expect(json_response['works'].pluck('slug')).to include(recent_work.slug)
+        end
+
+        it 'returns works released within the years, from their release year' do
+          expect(json_response['works'].pluck('slug')).to include(year_only_work.slug)
+        end
+
+        it 'does not return works released outside the years' do
+          expect(json_response['works'].pluck('slug')).not_to include(old_work.slug)
+        end
+      end
+
+      describe 'hide_listed' do
+        let(:user) { create(:user) }
+        let!(:listed_work) { create(:work) }
+        let!(:unlisted_work) { create(:work) }
+
+        before { create(:list_work, list: create(:list, user: user), work: listed_work) }
+
+        context 'when authenticated' do
+          before do
+            sign_in(user)
+            get '/api/v1/works', params: { hide_listed: true, limit: 100 }
+          end
+
+          it 'does not return works in the lists of the current user' do
+            expect(json_response['works'].pluck('slug')).not_to include(listed_work.slug)
+          end
+
+          it 'returns works out of the lists of the current user' do
+            expect(json_response['works'].pluck('slug')).to include(unlisted_work.slug)
+          end
+        end
+
+        context 'when anonymous' do
+          before { get '/api/v1/works', params: { hide_listed: true, limit: 100 } }
+
+          it 'ignores the filter' do
+            expect(json_response['works'].pluck('slug')).to include(listed_work.slug)
+          end
+        end
+      end
     end
 
     describe 'sorting' do
@@ -693,6 +870,12 @@ RSpec.describe Api::V1::WorksController do
         get '/api/v1/works', params: { sort_by: 'title', sort_order: 'desc' }
 
         expect(json_response['works'].pluck('title')).to eq(json_response['works'].pluck('title').sort.reverse)
+      end
+
+      it 'keeps works without a value last when sorting descending' do
+        get '/api/v1/works', params: { sort_by: 'global_rating', sort_order: 'desc' }
+
+        expect(json_response['works'].pluck('slug').last).to eq(unrated.slug)
       end
 
       it 'falls back to release date descending for a forbidden column' do

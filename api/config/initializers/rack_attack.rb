@@ -3,6 +3,8 @@
 # Search suggestions are requested while typing: generous limit, but protects the database from abuse.
 # Configurable so that specs can use a small value.
 Rails.application.config.x.works_suggestions_throttle_limit = 120
+# The catalogue filters request the facets on each change: each request runs several counting queries.
+Rails.application.config.x.works_facets_throttle_limit = 120
 
 module Rack
   # Throttle password reset attempts to 5 per hour per IP address
@@ -20,10 +22,18 @@ module Rack
       req.ip if (req.get? || req.head?) && req.path.match?(works_suggestions_path)
     end
 
+    # Same request forms as the suggestions: GET and HEAD, with or without a format suffix
+    works_facets_path = %r{\A/api/v1/works/facets(?:\.[^/]+)?\z}
+    throttle('works_facets/ip', limit: ->(_req) { Rails.application.config.x.works_facets_throttle_limit },
+                                period: 1.minute) do |req|
+      req.ip if (req.get? || req.head?) && req.path.match?(works_facets_path)
+    end
+
     self.throttled_responder = lambda do |request|
       message = case request.env['rack.attack.matched']
                 when 'password_reset/ip' then 'Too many password reset attempts. Please try again later.'
                 when 'works_suggestions/ip' then 'Too many search requests. Please try again later.'
+                when 'works_facets/ip' then 'Too many filter requests. Please try again later.'
                 else 'Too many requests. Please try again later.'
                 end
 

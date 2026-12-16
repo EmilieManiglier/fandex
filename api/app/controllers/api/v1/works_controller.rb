@@ -12,7 +12,7 @@ module Api
       before_action :set_work, only: [:show, :update, :destroy]
 
       def index
-        works = filtered_works
+        works = works_query.results
 
         pagy, works = pagy(works, limit: params[:limit] || 20, page: params[:page] || 1)
 
@@ -36,15 +36,32 @@ module Api
         end
 
         works = Work.where(parent_work_id: nil).search(query)
+        works = works.by_work_type(params[:work_type]) if Work.work_types.key?(params[:work_type])
         ranked_works = works.with_attached_poster_image
                             .order_by_search_relevance(query)
-                            .order(default_order)
+                            .order(WorksQuery.default_order)
                             .limit(suggestions_limit)
 
         render json: {
           works: WorkSuggestionSerializer.render_as_json(ranked_works),
           meta: { count: works.count }
         }, status: :ok
+      end
+
+      # Counts used by the catalogue filters: per option, total, and the filter to remove when nothing matches
+      def facets
+        render json: WorkFacets.new(works_query).call, status: :ok
+      end
+
+      # Original languages of the catalogue works, offered by the languages filter
+      def languages
+        codes = Work.where(parent_work_id: nil)
+                    .where.not(original_language: [nil, ''])
+                    .distinct
+                    .order(:original_language)
+                    .pluck(:original_language)
+
+        render json: codes, status: :ok
       end
 
       def stats
@@ -92,9 +109,8 @@ module Api
 
       private
 
-      # Normalized once and shared by the search and relevance scopes
-      def search_query
-        @search_query ||= SearchQuery.new(work_params[:search])
+      def works_query
+        WorksQuery.new(work_params, user: current_user)
       end
 
       def suggestions_limit
@@ -195,6 +211,10 @@ module Api
           :user_rating,
           :sort_by,
           :sort_order,
+          :min_rating,
+          :year_from,
+          :year_to,
+          :hide_listed,
           genres: [],
           countries: []
         )
@@ -204,75 +224,6 @@ module Api
         [:genres, :countries].each do |key|
           params[key] = Array.wrap(params[key]) if params[key].present?
         end
-      end
-
-      def apply_filters(works)
-        works = works.by_work_type(work_params[:work_type]) if work_params[:work_type].present?
-        works = works.search(search_query) if search_query.present?
-
-        Work::FILTERABLE_ATTRIBUTES.each do |param_key, scope_name|
-          works = works.public_send(scope_name, work_params[param_key]) if work_params[param_key].present?
-        end
-
-        Work::FILTERABLE_SCOPES.each do |param_key, scope_name|
-          works = works.public_send(scope_name) if work_params[param_key].present?
-        end
-
-        works
-      end
-
-      def filtered_works
-        order = default_order
-        if work_params[:sort_by].present?
-          order = build_sort_order
-        elsif work_params[:user_rating].present? && current_user
-          direction = work_params[:user_rating] == 'asc' ? :asc : :desc
-          order = { work_ratings: { score: direction } }
-        elsif work_params[:rating].present?
-          direction = work_params[:rating] == 'asc' ? :asc : :desc
-          order = { global_rating: direction }
-        elsif work_params[:with_top_rating].present?
-          order = { global_rating: :desc }
-        end
-
-        works = Work.where(parent_work_id: nil).includes(
-          :genres,
-          :work_genres,
-          :poster_image_attachment,
-          :banner_image_attachment,
-          :rich_text_synopsis
-        )
-        if work_params[:user_rating].present? && current_user
-          works = works.select('works.*, work_ratings.score')
-          works = works.joins(:work_ratings).where(work_ratings: { user_id: current_user.id })
-        end
-        works = works.where.not(global_rating: nil) if work_params[:rating].present?
-
-        apply_sorting(apply_filters(works), order).distinct
-      end
-
-      def apply_sorting(works, order)
-        works = works.order_by_search_relevance(search_query) if sort_by_search_relevance?
-        works.order(order)
-      end
-
-      # Relevance takes precedence only when the client did not ask for an explicit sort
-      def sort_by_search_relevance?
-        search_query.present? &&
-          [:sort_by, :user_rating, :rating, :with_top_rating].none? { |key| work_params[key].present? }
-      end
-
-      def default_order
-        Work.arel_table[:release_date].desc.nulls_last
-      end
-
-      def build_sort_order
-        allowed_sort_columns = ['title', 'work_type', 'status', 'global_rating', 'release_date']
-        column = work_params[:sort_by]
-        return default_order unless allowed_sort_columns.include?(column)
-
-        direction = work_params[:sort_order] == 'desc' ? :desc : :asc
-        { column => direction }
       end
     end
   end
