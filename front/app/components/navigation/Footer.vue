@@ -5,7 +5,7 @@ import { ROUTES } from '~/constants/routeNames';
 <template>
   <footer class="app-container flex flex-col justify-between gap-6 max-lg:pb-6 lg:flex-row">
     <div>
-      <NuxtLink to="/" class="font-title text-lg font-bold lg:text-2xl">Fandex</NuxtLink>
+      <NavigationLogo class="h-7 lg:h-8" />
       <p class="mt-2 text-sm text-gray-300">
         Votre catalogue multimédia à portée de main à tout moment.
       </p>
