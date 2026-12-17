@@ -6,6 +6,9 @@ export const ROUTES = {
   // Auth
   login: '/connexion',
   register: '/inscription',
+  forgotPassword: '/mot-de-passe-oublie',
+  // Must match the link sent by the API in the reset password email
+  resetPassword: '/nouveau-mot-de-passe',
 
   // Profile
   profileIndex: '/profil',

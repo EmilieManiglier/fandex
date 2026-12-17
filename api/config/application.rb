@@ -50,9 +50,14 @@ module Fandex
     # This is needed to customize the session options such as the name.
     config.middleware.use ActionDispatch::ContentSecurityPolicy::Middleware
     config.middleware.use ActionDispatch::Cookies
+    # Domain of the session and CSRF cookies, shared with the front so that SSR can forward them to the API.
+    # Set it explicitly in production (e.g. ".fandex.fr"): `:all` fails on public suffixes such as onrender.com
+    config.x.cookie_domain = ENV['COOKIE_DOMAIN'].presence || :all
+
     config.middleware.use ActionDispatch::Session::CookieStore,
                           key: "_#{ENV.fetch('APP_SESSION_KEY', '')}_session",
-                          expire_after: 1.day
+                          expire_after: 1.day,
+                          domain: config.x.cookie_domain
 
     config.middleware.use ActionDispatch::Flash
     config.middleware.use Rack::MethodOverride

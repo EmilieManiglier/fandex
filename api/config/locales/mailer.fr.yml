@@ -1,26 +1,50 @@
 fr:
   mailer:
+    layout:
+      automatic_email: Cet email a été envoyé automatiquement, merci de ne pas y répondre.
+      fallback_link: "Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :"
     reset_password_instructions:
+      preheader: Choisissez un nouveau mot de passe pour votre compte Fandex.
+      eyebrow: Mot de passe oublié
+      title: Réinitialisez votre mot de passe
       hello: Bonjour %{username},
-      text1: >
-        Tu as demandé la réinitialisation de ton mot de passe.
-        Tu peux cliquer sur le bouton ci-dessous ou copier/coller le lien.
-      text2: >
-        Si tu n'as pas fait cette demande, tu peux ignorer cet email.
-        Ton mot de passe ne sera modifié que si tu cliques sur le lien et rentres un nouveau mot de passe.
-      btn: Changer mon mot de passe
+      text1: >-
+        Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Fandex.
+        Cliquez sur le bouton ci-dessous pour en choisir un nouveau.
+      btn: Choisir un nouveau mot de passe
+      expiry:
+        one: Pour votre sécurité, ce lien n'est valable que pendant %{count} heure.
+        other: Pour votre sécurité, ce lien n'est valable que pendant %{count} heures.
+      text2: >-
+        Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email :
+        votre mot de passe restera inchangé.
+    admin_user_reset_password_instructions:
+      eyebrow: Back-office
+      hello: Bonjour,
+      text1: >-
+        Nous avons reçu une demande de réinitialisation du mot de passe de votre compte administrateur Fandex.
+        Cliquez sur le bouton ci-dessous pour en choisir un nouveau.
     confirmation_instructions:
+      preheader: Plus qu'une étape pour profiter de Fandex.
+      eyebrow: Bienvenue sur Fandex
+      title: Confirmez votre adresse email
       hello: Bonjour %{username},
-      text1: "Tu peux confirmer ton email en cliquant sur le bouton ci-dessous ou copier/coller le lien."
+      text1: >-
+        Merci pour votre inscription ! Confirmez votre adresse email pour finaliser la création
+        de votre compte et commencer à suivre vos œuvres préférées.
       btn: Confirmer mon email
+      text2: Si vous n'avez pas créé de compte sur Fandex, vous pouvez ignorer cet email.
     invitation_instructions:
-      subject: Vous avez reçu une invitation
-      hello: Bonjour %{email}
-      someone_invited_you: >
-        Tu as été invité à rejoindre %{url}, Pour accepter cette invitation, tu dois cliquer sur le bouton
-        ci-dessous ou copier/coller le lien.
+      preheader: Rejoignez Fandex pour suivre vos films, séries, animes, mangas et manhwas.
+      eyebrow: Invitation
+      title: Vous êtes invité(e) à rejoindre Fandex
+      hello: Bonjour,
+      someone_invited_you: >-
+        Vous avez été invité(e) à rejoindre Fandex, le catalogue qui vous permet de suivre vos films,
+        séries, animes, mangas et manhwas. Acceptez l'invitation pour choisir votre mot de passe
+        et activer votre compte.
       accept: Accepter l'invitation
-      accept_until: Cette invitation sera valable jusqu'au %{due_date}.
-      ignore: >
-        Si tu ne souhaites pas accepter cette invitation, tu peux ignorer cet e-mail.<br />Ton compte ne sera
-        pas créé tant que tu n'accédera pas au lien ci-dessus et que tu aies défini ton mot de passe.
+      accept_until: Cette invitation est valable jusqu'au %{due_date}.
+      ignore: >-
+        Si vous ne souhaitez pas rejoindre Fandex, vous pouvez ignorer cet email :
+        aucun compte ne sera créé sans votre action.

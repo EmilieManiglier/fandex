@@ -1,14 +1,16 @@
-<p><%= t('mailer.invitation_instructions.hello', email: @resource.email) %></p>
+<% content_for :preheader, t('mailer.invitation_instructions.preheader') %>
+<% content_for :eyebrow, t('mailer.invitation_instructions.eyebrow') %>
+<% content_for :title, t('mailer.invitation_instructions.title') %>
 
-<p><%= t('mailer.invitation_instructions.someone_invited_you', url: front_url) %></p>
+<p style="margin: 0 0 16px; color: #f0f0f3; font-weight: 500;"><%= t('mailer.invitation_instructions.hello') %></p>
+<p style="margin: 0 0 16px;"><%= t('mailer.invitation_instructions.someone_invited_you') %></p>
 
-<p>
-  <%= link_to t('mailer.invitation_instructions.accept'), front_url("invitations?invitation_token=#{@token}"), class: 'btn' %>
-  <%= link_to front_url("invitations?invitation_token=#{@token}"), front_url("invitations?invitation_token=#{@token}") %>
-</p>
+<%= render 'mailer/call_to_action',
+           url: front_url("invitations?invitation_token=#{@token}"),
+           label: t('mailer.invitation_instructions.accept'),
+           note: (if @resource.invitation_due_at
+                    t('mailer.invitation_instructions.accept_until',
+                      due_date: l(@resource.invitation_due_at, format: :'devise.mailer.invitation_instructions.accept_until_format'))
+                  end) %>
 
-<% if @resource.invitation_due_at %>
-  <p><%= t('mailer.invitation_instructions.accept_until', due_date: l(@resource.invitation_due_at, format: :'devise.mailer.invitation_instructions.accept_until_format')) %></p>
-<% end %>
-
-<p><%= raw t('mailer.invitation_instructions.ignore') %></p>
+<p style="margin: 0;"><%= t('mailer.invitation_instructions.ignore') %></p>

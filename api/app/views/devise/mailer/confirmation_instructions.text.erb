@@ -1,0 +1,7 @@
+<%= t('mailer.confirmation_instructions.hello', username: @resource.username) %>
+
+<%= t('mailer.confirmation_instructions.text1') %>
+
+<%= t('mailer.confirmation_instructions.btn') %> : <%= front_url("confirmation?token=#{@token}") %>
+
+<%= t('mailer.confirmation_instructions.text2') %>

@@ -15,7 +15,7 @@ useSeoMeta({
     'Rejoignez Fandex pour suivre vos oeuvres préférées, noter et partager vos avis avec la communauté.'
 });
 
-definePageMeta({ path: ROUTES.register });
+definePageMeta({ path: ROUTES.register, layout: 'auth', showMobilePosters: true });
 
 const usernameError = ref<string | null>(null);
 const checkingUsername = ref(false);
@@ -104,103 +104,82 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
 </script>
 
 <template>
-  <section class="flex min-h-screen flex-col lg:flex-row">
-    <div
-      class="lg:bg-surface-elevated order-0 w-full p-4 max-lg:mb-12 lg:order-1 lg:overflow-hidden lg:p-8 2xl:p-16"
+  <div>
+    <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
+      Rejoignez la communauté
+    </span>
+    <h1 class="heading-1 mb-3 font-bold text-pretty">Créez votre espace</h1>
+    <h2 class="mb-8 text-gray-300">
+      Centralisez vos listes, favoris et ne manquez aucune de vos prochaines découvertes
+    </h2>
+
+    <UForm
+      :schema="schema"
+      :state="registerForm"
+      class="flex w-full flex-col gap-8"
+      @submit="handleSubmit"
     >
-      <NuxtLink to="/" class="font-title mb-8 block text-xl font-bold lg:hidden">Fandex</NuxtLink>
+      <UFormField
+        label="Nom d'utilisateur"
+        name="username"
+        class="w-full"
+        help="Doit être unique et ne peut pas dépasser 30 caractères."
+        :error="usernameError || undefined"
+        required
+      >
+        <UInput
+          v-model="registerForm.username"
+          type="text"
+          placeholder="votre_pseudo"
+          class="w-full"
+          autocomplete="username"
+          :loading="checkingUsername"
+          trailing
+          :trailing-icon="
+            registerForm.username.length && !usernameError && !checkingUsername
+              ? 'material-symbols:check-rounded'
+              : undefined
+          "
+        />
+      </UFormField>
 
-      <AuthMobilePosters />
-      <AuthDesktopPosters />
-    </div>
+      <UFormField label="Email" name="email" class="w-full" required>
+        <UInput
+          v-model="registerForm.email"
+          type="email"
+          placeholder="email@exemple.fr"
+          class="w-full"
+          autocomplete="email"
+        />
+      </UFormField>
 
-    <div
-      class="flex max-w-120 shrink-0 flex-col justify-center p-4 max-lg:mx-auto lg:p-16 xl:max-w-160"
-    >
-      <NuxtLink to="/" class="font-title hidden w-fit text-xl font-bold lg:block">Fandex</NuxtLink>
-
-      <div class="flex h-full max-w-130 flex-col justify-center">
-        <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
-          Rejoignez la communauté
-        </span>
-        <h1 class="heading-1 mb-3 font-bold text-pretty">Créez votre espace</h1>
-        <h2 class="mb-8 text-gray-300">
-          Centralisez vos listes, favoris et ne manquez aucune de vos prochaines découvertes
-        </h2>
-
-        <UForm
-          :schema="schema"
-          :state="registerForm"
-          class="flex w-full flex-col gap-8"
-          @submit="handleSubmit"
-        >
-          <UFormField
-            label="Nom d'utilisateur"
-            name="username"
-            class="w-full"
-            help="Doit être unique et ne peut pas dépasser 30 caractères."
-            :error="usernameError || undefined"
-            required
-          >
-            <UInput
-              v-model="registerForm.username"
-              type="text"
-              placeholder="votre_pseudo"
-              class="w-full"
-              autocomplete="username"
-              :loading="checkingUsername"
-              trailing
-              :trailing-icon="
-                registerForm.username.length && !usernameError && !checkingUsername
-                  ? 'material-symbols:check-rounded'
-                  : undefined
-              "
-            />
-          </UFormField>
-
-          <UFormField label="Email" name="email" class="w-full" required>
-            <UInput
-              v-model="registerForm.email"
-              type="email"
-              placeholder="email@exemple.fr"
-              class="w-full"
-              autocomplete="email"
-            />
-          </UFormField>
-
-          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <FormPasswordInput
-              v-model="registerForm.password"
-              name="password"
-              label="Mot de passe"
-              required
-              auto-complete="new-password"
-            />
-            <FormPasswordInput
-              v-model="registerForm.passwordConfirmation"
-              name="passwordConfirmation"
-              label="Confirmation du mot de passe"
-              required
-              auto-complete="new-password"
-            />
-          </div>
-
-          <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">
-            Créer mon compte
-          </UButton>
-        </UForm>
-
-        <NuxtLink
-          :to="ROUTES.login"
-          class="link-hover-dotted mx-auto mt-12 mb-4 block w-fit text-sm text-gray-300"
-        >
-          Déjà un compte ? Se connecter
-        </NuxtLink>
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <FormPasswordInput
+          v-model="registerForm.password"
+          name="password"
+          label="Mot de passe"
+          required
+          auto-complete="new-password"
+        />
+        <FormPasswordInput
+          v-model="registerForm.passwordConfirmation"
+          name="passwordConfirmation"
+          label="Confirmation du mot de passe"
+          required
+          auto-complete="new-password"
+        />
       </div>
 
-      <span class="mt-2 inline-flex text-xs text-gray-300">
-        &#169; {{ new Date().getFullYear() }} Fandex
-      </span>
-    </div>
-  </section>
+      <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">
+        Créer mon compte
+      </UButton>
+    </UForm>
+
+    <NuxtLink
+      :to="ROUTES.login"
+      class="link-hover-dotted mx-auto mt-12 mb-4 block w-fit text-sm text-gray-300"
+    >
+      Déjà un compte ? Se connecter
+    </NuxtLink>
+  </div>
 </template>

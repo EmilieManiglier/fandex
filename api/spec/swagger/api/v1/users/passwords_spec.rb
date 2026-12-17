@@ -9,6 +9,7 @@ describe 'api/v1/users/passwords', type: :request do
 
     post 'send reset password token' do
       tags 'Users'
+      description 'Always returns 201, whether the email is registered or not, not to disclose registered emails'
       consumes 'application/json'
       parameter name: :user, in: :body, schema: {
         type: :object,

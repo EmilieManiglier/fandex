@@ -16,4 +16,9 @@ class UserPreview < ActionMailer::Preview
     user = User.first
     DeviseMailer.invitation_instructions(user, 'fake_token')
   end
+
+  def admin_user_reset_password_instructions_email
+    admin_user = AdminUser.first
+    DeviseMailer.reset_password_instructions(admin_user, 'fake_token')
+  end
 end

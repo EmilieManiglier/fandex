@@ -15,7 +15,7 @@ useSeoMeta({
     'Connectez-vous à Fandex pour retrouver vos listes, suivre vos oeuvres préférées et partager vos avis.'
 });
 
-definePageMeta({ path: ROUTES.login });
+definePageMeta({ path: ROUTES.login, layout: 'auth' });
 
 const authStore = useAuthStore();
 
@@ -53,74 +53,62 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
 </script>
 
 <template>
-  <section class="flex min-h-screen flex-col lg:flex-row">
-    <div
-      class="lg:bg-surface-elevated order-0 w-full p-4 max-lg:mb-12 lg:order-1 lg:overflow-hidden lg:p-8 2xl:p-16"
+  <div>
+    <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
+      Bon retour sur Fandex
+    </span>
+    <h1 class="heading-1 mb-3 font-bold text-pretty">Connectez-vous à votre catalogue</h1>
+    <h2 class="mb-8 text-gray-300">
+      Retrouvez vos listes, vos favoris et toutes vos prochaines découvertes
+    </h2>
+
+    <UForm
+      :schema="schema"
+      :state="loginForm"
+      class="flex w-full flex-col gap-8"
+      @submit="handleSubmit"
     >
-      <NuxtLink to="/" class="font-title block text-xl font-bold lg:hidden">Fandex</NuxtLink>
+      <span v-if="loginError" class="text-error text-pretty-center text-sm">
+        {{ loginError }}
+      </span>
 
-      <AuthDesktopPosters />
-    </div>
+      <UFormField label="Adresse email" name="email" class="w-full">
+        <UInput
+          v-model="loginForm.email"
+          type="email"
+          icon="lucide:mail"
+          placeholder="email@exemple.fr"
+          class="w-full"
+          autocomplete="email"
+          :ui="{ base: 'pl-10!' }"
+        />
+      </UFormField>
 
-    <div
-      class="flex max-w-120 shrink-0 flex-col justify-center p-4 max-lg:mx-auto lg:p-16 xl:max-w-160"
-    >
-      <NuxtLink to="/" class="font-title hidden w-fit text-xl font-bold lg:block">Fandex</NuxtLink>
-
-      <div class="flex h-full max-w-130 flex-col justify-center">
-        <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
-          Bon retour sur Fandex
-        </span>
-        <h1 class="heading-1 mb-3 font-bold text-pretty">Connectez-vous à votre catalogue</h1>
-        <h2 class="mb-8 text-gray-300">
-          Retrouvez vos listes, vos favoris et toutes vos prochaines découvertes
-        </h2>
-
-        <UForm
-          :schema="schema"
-          :state="loginForm"
-          class="flex w-full flex-col gap-8"
-          @submit="handleSubmit"
-        >
-          <span v-if="loginError" class="text-error text-pretty-center text-sm">
-            {{ loginError }}
-          </span>
-
-          <UFormField label="Adresse email" name="email" class="w-full">
-            <UInput
-              v-model="loginForm.email"
-              type="email"
-              icon="lucide:mail"
-              placeholder="email@exemple.fr"
-              class="w-full"
-              autocomplete="email"
-              :ui="{ base: 'pl-10!' }"
-            />
-          </UFormField>
-
-          <FormPasswordInput
-            v-model="loginForm.password"
-            label="Mot de passe"
-            name="password"
-            auto-complete="current-password"
-          />
-
-          <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">
-            Se connecter
-          </UButton>
-        </UForm>
-
+      <div class="flex flex-col gap-2">
+        <FormPasswordInput
+          v-model="loginForm.password"
+          label="Mot de passe"
+          name="password"
+          auto-complete="current-password"
+        />
         <NuxtLink
-          :to="ROUTES.register"
-          class="link-hover-dotted mx-auto mt-12 mb-4 block w-fit text-sm text-gray-300"
+          :to="ROUTES.forgotPassword"
+          class="link-hover-dotted ml-auto w-fit text-sm text-gray-300"
         >
-          Pas encore de compte ? S'inscrire
+          Mot de passe oublié ?
         </NuxtLink>
       </div>
 
-      <span class="mt-2 inline-flex text-xs text-gray-300">
-        &#169; {{ new Date().getFullYear() }} Fandex
-      </span>
-    </div>
-  </section>
+      <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">
+        Se connecter
+      </UButton>
+    </UForm>
+
+    <NuxtLink
+      :to="ROUTES.register"
+      class="link-hover-dotted mx-auto mt-12 mb-4 block w-fit text-sm text-gray-300"
+    >
+      Pas encore de compte ? S'inscrire
+    </NuxtLink>
+  </div>
 </template>

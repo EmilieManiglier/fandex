@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Toaster } from '@yusufceng1z/ding-vue';
-import { ROUTES } from './constants/routeNames';
 
 const toasterLabels = { region: 'Notifications', dismiss: 'Fermer la notification' };
 
@@ -10,7 +9,8 @@ const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const { fetchFavorites } = useFavorites();
 
-const isAuthRoute = computed(() => [ROUTES.login, ROUTES.register].includes(route.path));
+// Auth pages have their own layout, without the header and the footer
+const isAuthRoute = computed(() => route.meta.layout === 'auth');
 
 onMounted(() => {
   if (currentUser.value) fetchFavorites();

@@ -19,8 +19,11 @@ module JsonErrors
       render_errors(errors, 401)
     end
 
-    def render_invalid_authenticity_token(errors = 'invalid_authenticity_token')
-      render_errors(errors, 401)
+    # The CSRF token expires whenever the session changes (sign in on ActiveAdmin, browser restart...):
+    # a fresh token is sent so that the client can retry its request
+    def render_invalid_authenticity_token(_exception = nil)
+      set_csrf_cookie if respond_to?(:set_csrf_cookie)
+      render_errors('invalid_authenticity_token', 401)
     end
 
     def render403(errors = 'forbidden')

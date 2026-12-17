@@ -22,7 +22,7 @@ module ApiConcern
       cookies['_fandex_csrf_token'] = {
         value: form_authenticity_token,
         expires: 1.day,
-        domain: :all,
+        domain: Rails.configuration.x.cookie_domain,
         same_site: :strict,
         secure: Rails.env.production? || request.ssl?
       }

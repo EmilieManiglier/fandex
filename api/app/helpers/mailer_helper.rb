@@ -4,7 +4,7 @@
 module MailerHelper
   def default_from(mail)
     from = "#{ENV.fetch('NO_REPLY_EMAIL_NAME',
-                        'Fandex API')} <#{ENV.fetch('NO_REPLY_EMAIL', 'do_not_reply@fandex.fr')}>"
+                        'Fandex')} <#{ENV.fetch('NO_REPLY_EMAIL', 'do_not_reply@fandex.fr')}>"
 
     mail.from = from
   end
