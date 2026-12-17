@@ -18,11 +18,16 @@
     background: var(--invited-color);
   }
 
-  &[data-status='active'] {
+  &[data-status='active'],
+  &[data-status='yes'] {
     background: var(--active-color);
   }
 
   &[data-status='disabled'] {
+    background: var(--disabled-color);
+  }
+
+  &[data-status='no'] {
     background: var(--disabled-color);
   }
 }
