@@ -13,10 +13,18 @@ useSeoMeta({
   robots: 'noindex'
 });
 
-definePageMeta({ path: ROUTES.resetPassword });
+definePageMeta({ path: ROUTES.resetPassword, layout: 'auth' });
 
 const route = useRoute();
-const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''));
+const router = useRouter();
+const apiFetch = useApiFetchRaw();
+
+const token = ref(typeof route.query.token === 'string' ? route.query.token : '');
+
+// Remove the token from the address bar and the browser history once it is read
+onMounted(() => {
+  if (route.query.token) router.replace({ query: {} });
+});
 
 const schema = object({
   password: string()
@@ -29,31 +37,35 @@ const schema = object({
 
 const resetPasswordForm = reactive({ password: '', passwordConfirmation: '' });
 const submitError = ref('');
+const tokenExpired = ref(false);
 const loading = ref(false);
 
+// Called from a submit: $fetch, as useFetch must only be used during setup
 async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
   submitError.value = '';
+  tokenExpired.value = false;
   loading.value = true;
 
-  const { error } = await useApiFetch('/users/password', {
-    method: 'PUT',
-    body: {
-      user: {
-        reset_password_token: token.value,
-        password: event.data.password,
-        password_confirmation: event.data.passwordConfirmation
+  try {
+    await apiFetch('/users/password', {
+      method: 'PUT',
+      body: {
+        user: {
+          reset_password_token: token.value,
+          password: event.data.password,
+          password_confirmation: event.data.passwordConfirmation
+        }
       }
-    }
-  });
-
-  loading.value = false;
-
-  if (error.value) {
-    const errors = (error.value.data as { errors?: Record<string, string[]> } | undefined)?.errors;
-    submitError.value = errors?.reset_password_token
+    });
+  } catch (error) {
+    const { data } = error as { data?: { errors?: Record<string, string[]> } };
+    tokenExpired.value = Boolean(data?.errors?.reset_password_token);
+    submitError.value = tokenExpired.value
       ? 'Ce lien est invalide ou a expiré. Veuillez refaire une demande.'
       : 'Une erreur est survenue. Veuillez réessayer.';
     return;
+  } finally {
+    loading.value = false;
   }
 
   toast.success('Succès', { description: 'Votre mot de passe a été modifié.' });
@@ -63,89 +75,60 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
 </script>
 
 <template>
-  <section class="flex min-h-screen flex-col lg:flex-row">
-    <div
-      class="lg:bg-surface-elevated order-0 w-full p-4 max-lg:mb-12 lg:order-1 lg:overflow-hidden lg:p-8 2xl:p-16"
+  <div>
+    <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
+      Nouveau mot de passe
+    </span>
+    <h1 class="heading-1 mb-3 font-bold text-pretty">Choisissez un nouveau mot de passe</h1>
+
+    <template v-if="!token">
+      <p class="mb-8 text-gray-300" role="alert">
+        Ce lien est invalide. Veuillez refaire une demande de réinitialisation.
+      </p>
+      <UButton :to="ROUTES.forgotPassword" class="w-fit" trailing-icon="lucide:arrow-right">
+        Mot de passe oublié
+      </UButton>
+    </template>
+
+    <UForm
+      v-else
+      :schema="schema"
+      :state="resetPasswordForm"
+      class="mt-5 flex w-full flex-col gap-8"
+      @submit="handleSubmit"
     >
-      <NuxtLink to="/" class="font-title block text-xl font-bold lg:hidden">Fandex</NuxtLink>
-
-      <AuthDesktopPosters />
-    </div>
-
-    <div
-      class="flex max-w-120 shrink-0 flex-col justify-center p-4 max-lg:mx-auto lg:p-16 xl:max-w-160"
-    >
-      <NuxtLink to="/" class="font-title hidden w-fit text-xl font-bold lg:block">Fandex</NuxtLink>
-
-      <div class="flex h-full max-w-130 flex-col justify-center">
-        <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
-          Nouveau mot de passe
-        </span>
-        <h1 class="heading-1 mb-3 font-bold text-pretty">Choisissez un nouveau mot de passe</h1>
-
-        <template v-if="!token">
-          <p class="mb-8 text-gray-300" role="alert">
-            Ce lien est invalide. Veuillez refaire une demande de réinitialisation.
-          </p>
-          <UButton :to="ROUTES.forgotPassword" class="w-fit" trailing-icon="lucide:arrow-right">
-            Mot de passe oublié
-          </UButton>
-        </template>
-
-        <UForm
-          v-else
-          :schema="schema"
-          :state="resetPasswordForm"
-          class="mt-5 flex w-full flex-col gap-8"
-          @submit="handleSubmit"
-        >
-          <span v-if="submitError" class="text-error text-pretty-center text-sm" role="alert">
-            {{ submitError }}
-            <NuxtLink
-              v-if="submitError.includes('expiré')"
-              :to="ROUTES.forgotPassword"
-              class="underline"
-            >
-              Refaire une demande
-            </NuxtLink>
-          </span>
-
-          <FormPasswordInput
-            v-model="resetPasswordForm.password"
-            name="password"
-            label="Nouveau mot de passe"
-            required
-            auto-complete="new-password"
-          />
-          <FormPasswordInput
-            v-model="resetPasswordForm.passwordConfirmation"
-            name="passwordConfirmation"
-            label="Confirmation du mot de passe"
-            required
-            auto-complete="new-password"
-          />
-
-          <UButton
-            type="submit"
-            class="w-full"
-            trailing-icon="lucide:arrow-right"
-            :loading="loading"
-          >
-            Modifier mon mot de passe
-          </UButton>
-        </UForm>
-
-        <NuxtLink
-          :to="ROUTES.login"
-          class="link-hover-dotted mx-auto mt-12 mb-4 block w-fit text-sm text-gray-300"
-        >
-          Retour à la connexion
+      <span v-if="submitError" class="text-error text-pretty-center text-sm" role="alert">
+        {{ submitError }}
+        <NuxtLink v-if="tokenExpired" :to="ROUTES.forgotPassword" class="underline">
+          Refaire une demande
         </NuxtLink>
-      </div>
-
-      <span class="mt-2 inline-flex text-xs text-gray-300">
-        &#169; {{ new Date().getFullYear() }} Fandex
       </span>
-    </div>
-  </section>
+
+      <FormPasswordInput
+        v-model="resetPasswordForm.password"
+        name="password"
+        label="Nouveau mot de passe"
+        required
+        auto-complete="new-password"
+      />
+      <FormPasswordInput
+        v-model="resetPasswordForm.passwordConfirmation"
+        name="passwordConfirmation"
+        label="Confirmation du mot de passe"
+        required
+        auto-complete="new-password"
+      />
+
+      <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right" :loading="loading">
+        Modifier mon mot de passe
+      </UButton>
+    </UForm>
+
+    <NuxtLink
+      :to="ROUTES.login"
+      class="link-hover-dotted mx-auto mt-12 mb-4 block w-fit text-sm text-gray-300"
+    >
+      Retour à la connexion
+    </NuxtLink>
+  </div>
 </template>

@@ -25,6 +25,20 @@ RSpec.describe Api::V1::Users::PasswordsController do
     end
   end
 
+  describe '#POST /api/v1/users/password with an unknown email' do
+    before do
+      ActionMailer::Base.deliveries.clear
+      post '/api/v1/users/password', params: { user: { email: 'unknown@mail.com' } }
+    end
+
+    # Same response as a known email, so that registered emails are not disclosed
+    it_behaves_like 'created status'
+
+    it 'does not send any email' do
+      expect(Devise::Mailer.deliveries.count).to eq(0)
+    end
+  end
+
   describe '#PUT /api/v1/users/password' do
     let(:user) { create(:user) }
     let(:token) { user.send_reset_password_instructions }

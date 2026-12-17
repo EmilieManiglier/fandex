@@ -6,15 +6,18 @@ defineProps<{ hideHeadlines?: boolean; hideGradient?: boolean }>();
   <div class="hidden lg:relative lg:flex lg:h-full lg:flex-col lg:justify-between lg:gap-6">
     <div
       v-if="!hideGradient"
-      class="bg-primary-400/20 absolute -top-84 -right-54 h-162 w-162 rounded-full blur-[5rem]"
+      class="bg-primary-400/20 pointer-events-none absolute -top-84 -right-54 h-162 w-162 rounded-full blur-[5rem]"
     />
 
     <div
       v-if="!hideGradient"
-      class="bg-secondary-400/10 absolute -bottom-50 -left-54 h-162 w-162 rounded-full blur-[5rem]"
+      class="bg-secondary-400/10 pointer-events-none absolute -bottom-50 -left-54 h-162 w-162 rounded-full blur-[5rem]"
     />
 
-    <div v-if="!hideHeadlines" class="flex items-center justify-between gap-4">
+    <div
+      v-if="!hideHeadlines"
+      class="relative z-10 flex flex-wrap items-center justify-between gap-4"
+    >
       <div
         class="bg-secondary-800 border-secondary-500 text-secondary flex w-fit items-center gap-1 rounded-full border px-4 py-2 text-xs uppercase"
       >
@@ -22,14 +25,18 @@ defineProps<{ hideHeadlines?: boolean; hideGradient?: boolean }>();
         Votre culture, réunie
       </div>
 
-      <div class="flex items-center gap-1 text-sm font-bold text-gray-400 uppercase">
-        Films
-        <UIcon name="lucide:dot" class="h-4 w-4" />
-        Séries
-        <UIcon name="lucide:dot" class="h-4 w-4" />
-        Animés
-        <UIcon name="lucide:dot" class="h-4 w-4" />
-        Mangas
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-1 text-sm font-bold text-gray-400 uppercase">
+          Films
+          <UIcon name="lucide:dot" class="h-4 w-4" />
+          Séries
+          <UIcon name="lucide:dot" class="h-4 w-4" />
+          Animés
+          <UIcon name="lucide:dot" class="h-4 w-4" />
+          Mangas
+        </div>
+
+        <slot name="actions" />
       </div>
     </div>
 

@@ -17,6 +17,11 @@ function readCsrfTokenCookie() {
   return match?.[1] ? decodeURIComponent(match[1]) : '';
 }
 
+// On the client, the cookie is the source of truth: the useCookie ref is synced asynchronously after a response
+function currentCsrfToken(cookieToken: string | null | undefined) {
+  return (import.meta.client && readCsrfTokenCookie()) || cookieToken || '';
+}
+
 function isStaleCsrfTokenError(error: unknown) {
   const { statusCode, data } = (error ?? {}) as {
     statusCode?: number;
@@ -83,7 +88,7 @@ export const useApiFetchRaw = () => {
       credentials: 'include',
       headers: {
         ...(fetchOptions.headers as Record<string, string>),
-        'X-CSRF-Token': csrfToken.value || ''
+        'X-CSRF-Token': currentCsrfToken(csrfToken.value)
       },
       onResponse() {
         refreshCookie(CSRF_COOKIE_NAME);

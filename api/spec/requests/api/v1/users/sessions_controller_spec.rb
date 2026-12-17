@@ -17,6 +17,20 @@ RSpec.describe Api::V1::Users::SessionsController do
     it_behaves_like 'created status'
   end
 
+  describe '#DELETE /api/v1/users/sign_out' do
+    before do
+      sign_in(create(:admin_user))
+      sign_in(create(:user))
+      delete '/api/v1/users/sign_out'
+      get '/admin', as: :html
+    end
+
+    # ActiveAdmin and the API share the same session
+    it 'keeps the admin user signed in on ActiveAdmin' do
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   describe '#GET /api/v1/users/me' do
     context 'when user is authenticated' do
       let(:user) { create(:user) }

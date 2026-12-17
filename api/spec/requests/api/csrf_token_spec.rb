@@ -29,7 +29,7 @@ RSpec.describe 'CSRF token' do
     end
 
     it 'passes the CSRF verification' do
-      expect(response).to have_http_status(:unprocessable_content)
+      expect(response).to have_http_status(:created)
     end
   end
 end
