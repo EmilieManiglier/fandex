@@ -22,7 +22,8 @@ on:
         default: '1'
         type: string
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: anilist-sync-production
@@ -30,46 +31,46 @@ concurrency:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     environment: production
+    defaults:
+      run:
+        working-directory: api
+    env:
+      RAILS_ENV: production
+      SENTRY_ENV: Production
+      BUNDLE_WITHOUT: development:test
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      # The import never reads nor writes files: R2 only needs placeholder values to boot the app
+      R2_ACCESS_KEY_ID: unused
+      R2_SECRET_ACCESS_KEY: unused
+      R2_BUCKET: unused
+      R2_ENDPOINT: https://unused.r2.cloudflarestorage.com
     steps:
-      - name: Run AniList import over SSH
-        shell: bash
-        env:
-          SSH_HOST: ${{ secrets.TMDB_SYNC_SSH_HOST }}
-          SSH_USER: ${{ secrets.TMDB_SYNC_SSH_USER }}
-          SSH_KEY: ${{ secrets.TMDB_SYNC_SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.TMDB_SYNC_SSH_KNOWN_HOSTS }}
-          SSH_PORT: ${{ vars.TMDB_SYNC_SSH_PORT || '22' }}
-          API_PATH: ${{ vars.TMDB_SYNC_API_PATH }}
-          WORK_TYPES: ${{ inputs.work_types || 'manga,manhwa' }}
-          PAGES: ${{ inputs.pages || '20' }}
-          PAGE_START: ${{ inputs.page_start || '1' }}
+      # Scheduled runs start from the default branch (staging): always run the production code
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: api
+          bundler-cache: true
+
+      - name: Check configuration
         run: |
-          set -euo pipefail
-          : "${SSH_HOST:?Missing TMDB_SYNC_SSH_HOST}"
-          : "${SSH_USER:?Missing TMDB_SYNC_SSH_USER}"
-          : "${SSH_KEY:?Missing TMDB_SYNC_SSH_PRIVATE_KEY}"
-          : "${SSH_KNOWN_HOSTS:?Missing TMDB_SYNC_SSH_KNOWN_HOSTS}"
-          : "${API_PATH:?Missing TMDB_SYNC_API_PATH}"
-          [[ "$SSH_HOST" != -* && "$SSH_PORT" =~ ^[0-9]+$ ]]
+          : "${DATABASE_URL:?Missing DATABASE_URL secret in the production environment}"
 
-          ssh_dir="$(mktemp -d)"
-          trap 'rm -rf "$ssh_dir"' EXIT
-          umask 077
-          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-
-          printf -v remote_args '%q ' "$API_PATH" "$WORK_TYPES" "$PAGES" "$PAGE_START"
-          ssh -T -i "$ssh_dir/key" -p "$SSH_PORT" -l "$SSH_USER" \
-            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
-            -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
-            "$SSH_HOST" "bash -l -se -- $remote_args" <<'REMOTE'
-          set -euo pipefail
-          cd -- "$1"
-          export RAILS_ENV=production
-          export ANILIST_SYNC_WORK_TYPES="$2" ANILIST_SYNC_PAGES="$3" ANILIST_SYNC_PAGE_START="$4"
-          exec bundle exec rails import:anilist:sync_now
-          REMOTE
+      - name: Run AniList import
+        env:
+          ANILIST_SYNC_WORK_TYPES: ${{ inputs.work_types || 'manga,manhwa' }}
+          ANILIST_SYNC_PAGES: ${{ inputs.pages || '20' }}
+          ANILIST_SYNC_PAGE_START: ${{ inputs.page_start || '1' }}
+        run: |
+          # Signs nothing during an import, but Rails refuses to boot in production without it
+          SECRET_KEY_BASE="$(openssl rand -hex 64)"
+          export SECRET_KEY_BASE
+          bin/rails import:anilist:sync_now

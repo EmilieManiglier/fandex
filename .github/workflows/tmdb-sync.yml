@@ -31,7 +31,8 @@ on:
         default: '1990-01-01'
         type: string
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: tmdb-sync-production
@@ -39,50 +40,52 @@ concurrency:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     environment: production
+    defaults:
+      run:
+        working-directory: api
+    env:
+      RAILS_ENV: production
+      SENTRY_ENV: Production
+      BUNDLE_WITHOUT: development:test
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      # The import never reads nor writes files: R2 only needs placeholder values to boot the app
+      R2_ACCESS_KEY_ID: unused
+      R2_SECRET_ACCESS_KEY: unused
+      R2_BUCKET: unused
+      R2_ENDPOINT: https://unused.r2.cloudflarestorage.com
     steps:
-      - name: Run TMDB import over SSH
-        shell: bash
-        env:
-          SSH_HOST: ${{ secrets.TMDB_SYNC_SSH_HOST }}
-          SSH_USER: ${{ secrets.TMDB_SYNC_SSH_USER }}
-          SSH_KEY: ${{ secrets.TMDB_SYNC_SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.TMDB_SYNC_SSH_KNOWN_HOSTS }}
-          SSH_PORT: ${{ vars.TMDB_SYNC_SSH_PORT || '22' }}
-          API_PATH: ${{ vars.TMDB_SYNC_API_PATH }}
-          MEDIA_TYPES: ${{ inputs.media_types || 'movie,serie,anime' }}
-          FULL_SYNC: ${{ inputs.full_sync && 'true' || 'false' }}
-          PAGES: ${{ inputs.pages || '5' }}
-          PAGE_START: ${{ inputs.page_start || '1' }}
-          MINIMUM_RELEASE_DATE: ${{ inputs.minimum_release_date || '1990-01-01' }}
+      # Scheduled runs start from the default branch (staging): always run the production code
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: api
+          bundler-cache: true
+
+      - name: Check configuration
         run: |
-          set -euo pipefail
-          : "${SSH_HOST:?Missing TMDB_SYNC_SSH_HOST}"
-          : "${SSH_USER:?Missing TMDB_SYNC_SSH_USER}"
-          : "${SSH_KEY:?Missing TMDB_SYNC_SSH_PRIVATE_KEY}"
-          : "${SSH_KNOWN_HOSTS:?Missing TMDB_SYNC_SSH_KNOWN_HOSTS}"
-          : "${API_PATH:?Missing TMDB_SYNC_API_PATH}"
-          [[ "$SSH_HOST" != -* && "$SSH_PORT" =~ ^[0-9]+$ ]]
+          : "${DATABASE_URL:?Missing DATABASE_URL secret in the production environment}"
+          : "${TMDB_API_TOKEN:?Missing TMDB_API_TOKEN secret in the production environment}"
+        env:
+          TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
 
-          ssh_dir="$(mktemp -d)"
-          trap 'rm -rf "$ssh_dir"' EXIT
-          umask 077
-          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-
-          printf -v remote_args '%q ' "$API_PATH" "$MEDIA_TYPES" "$FULL_SYNC" \
-            "$PAGES" "$PAGE_START" "$MINIMUM_RELEASE_DATE"
-          ssh -T -i "$ssh_dir/key" -p "$SSH_PORT" -l "$SSH_USER" \
-            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
-            -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
-            "$SSH_HOST" "bash -l -se -- $remote_args" <<'REMOTE'
-          set -euo pipefail
-          cd -- "$1"
-          export RAILS_ENV=production
-          export TMDB_SYNC_MEDIA_TYPES="$2" TMDB_SYNC_FULL="$3" TMDB_SYNC_PAGES="$4"
-          export TMDB_SYNC_PAGE_START="$5" TMDB_SYNC_MINIMUM_RELEASE_DATE="$6"
-          exec bundle exec rails import:tmdb:sync_now
-          REMOTE
+      - name: Run TMDB import
+        env:
+          TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
+          TMDB_SYNC_MEDIA_TYPES: ${{ inputs.media_types || 'movie,serie,anime' }}
+          TMDB_SYNC_FULL: ${{ inputs.full_sync && 'true' || 'false' }}
+          TMDB_SYNC_PAGES: ${{ inputs.pages || '5' }}
+          TMDB_SYNC_PAGE_START: ${{ inputs.page_start || '1' }}
+          TMDB_SYNC_MINIMUM_RELEASE_DATE: ${{ inputs.minimum_release_date || '1990-01-01' }}
+        run: |
+          # Signs nothing during an import, but Rails refuses to boot in production without it
+          SECRET_KEY_BASE="$(openssl rand -hex 64)"
+          export SECRET_KEY_BASE
+          bin/rails import:tmdb:sync_now
