@@ -3,6 +3,8 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'Fandex',
+      // Tells the development tabs apart from the production ones
+      titleTemplate: process.env.NUXT_PUBLIC_SENTRY_ENV === 'Développement' ? '[DEV] %s' : '%s',
       htmlAttrs: { lang: 'fr' },
       link: [
         { rel: 'preconnect', href: 'https://image.tmdb.org' },
@@ -43,12 +45,7 @@ export default defineNuxtConfig({
       removeDesignSystemPages(pages);
     }
   },
-  modules: [
-    '@nuxt/ui',
-    '@nuxt/image',
-    '@pinia/nuxt',
-    'nuxt-viewport'
-  ],
+  modules: ['@nuxt/ui', '@nuxt/image', '@pinia/nuxt', 'nuxt-viewport'],
   css: ['@/assets/css/main.css'],
   colorMode: {
     preference: 'dark', // default mode

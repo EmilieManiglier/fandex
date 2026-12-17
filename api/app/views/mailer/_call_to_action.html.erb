@@ -1,0 +1,27 @@
+<%# Bulletproof button followed by the raw link, for clients that block or break the button %>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 32px 0;">
+  <tr>
+    <td class="mail-button-cell" align="center" bgcolor="#4f46e5" style="background-color: #4f46e5; border-radius: 10px;">
+      <a href="<%= url %>" class="mail-button" target="_blank" style="display: inline-block; padding: 14px 28px; font-family: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; line-height: 1.2; color: #ffffff; text-decoration: none; border-radius: 10px; background-color: #4f46e5;">
+        <%= label %>&nbsp;&rarr;
+      </a>
+    </td>
+  </tr>
+</table>
+
+<% if local_assigns[:note].present? %>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 24px;">
+    <tr>
+      <td bgcolor="#1b1d2b" style="background-color: #1b1d2b; border-left: 3px solid #14b8a6; border-radius: 0 8px 8px 0; padding: 12px 16px; font-size: 14px; line-height: 1.5; color: #f0f0f3;">
+        <%= note %>
+      </td>
+    </tr>
+  </table>
+<% end %>
+
+<p style="margin: 0 0 6px; font-size: 13px; line-height: 1.5; color: #9aa2b6;">
+  <%= t('mailer.layout.fallback_link') %>
+</p>
+<p style="margin: 0 0 24px; font-size: 13px; line-height: 1.5; word-break: break-all;">
+  <a href="<%= url %>" target="_blank" style="color: #929cfa; text-decoration: underline;"><%= url %></a>
+</p>

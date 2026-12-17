@@ -1,6 +1,12 @@
-<p><%= t('mailer.confirmation_instructions.hello', username: @resource.username) %></p>
+<% content_for :preheader, t('mailer.confirmation_instructions.preheader') %>
+<% content_for :eyebrow, t('mailer.confirmation_instructions.eyebrow') %>
+<% content_for :title, t('mailer.confirmation_instructions.title') %>
 
-<p><%= t('mailer.confirmation_instructions.text1') %></p>
+<p style="margin: 0 0 16px; color: #f0f0f3; font-weight: 500;"><%= t('mailer.confirmation_instructions.hello', username: @resource.username) %></p>
+<p style="margin: 0 0 16px;"><%= t('mailer.confirmation_instructions.text1') %></p>
 
-<%= link_to t('mailer.confirmation_instructions.btn'), front_url("confirmation?token=#{@token}"), class: 'btn' %>
-<%= link_to front_url("confirmation?token=#{@token}"), front_url("confirmation?token=#{@token}") %>
+<%= render 'mailer/call_to_action',
+           url: front_url("confirmation?token=#{@token}"),
+           label: t('mailer.confirmation_instructions.btn') %>
+
+<p style="margin: 0;"><%= t('mailer.confirmation_instructions.text2') %></p>

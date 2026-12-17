@@ -52,7 +52,9 @@ module Fandex
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use ActionDispatch::Session::CookieStore,
                           key: "_#{ENV.fetch('APP_SESSION_KEY', '')}_session",
-                          expire_after: 1.day
+                          expire_after: 1.day,
+                          # Share the session with the front (fandex.fr) so that SSR can forward it to the API
+                          domain: :all
 
     config.middleware.use ActionDispatch::Flash
     config.middleware.use Rack::MethodOverride

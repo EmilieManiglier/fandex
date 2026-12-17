@@ -10,7 +10,9 @@ const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const { fetchFavorites } = useFavorites();
 
-const isAuthRoute = computed(() => [ROUTES.login, ROUTES.register].includes(route.path));
+const isAuthRoute = computed(() =>
+  [ROUTES.login, ROUTES.register, ROUTES.forgotPassword, ROUTES.resetPassword].includes(route.path)
+);
 
 onMounted(() => {
   if (currentUser.value) fetchFavorites();

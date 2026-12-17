@@ -1,16 +1,100 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr" xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="supported-color-schemes" content="dark" />
+    <title><%= message.subject %></title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root { color-scheme: dark; supported-color-schemes: dark; }
+      body { margin: 0; padding: 0; width: 100% !important; background-color: #0d0f14; }
+      table { border-collapse: collapse; }
+      img { border: 0; outline: none; text-decoration: none; }
+      a { color: #929cfa; }
+      .mail-button:hover { background-color: #4338ca !important; }
+      @media only screen and (max-width: 600px) {
+        .mail-container { width: 100% !important; }
+        .mail-card { padding: 32px 24px !important; }
+        .mail-title { font-size: 24px !important; }
+        .mail-button-cell { width: 100% !important; }
+        .mail-button { display: block !important; }
+      }
+    </style>
   </head>
 
-  <body class="body">
-    <div class="main">
-      <div class="header">
-        <%= link_to 'Fandex API', front_url(), class: 'header-link' %>
+  <body style="margin: 0; padding: 0; background-color: #0d0f14;">
+    <% if content_for?(:preheader) %>
+      <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: #0d0f14; opacity: 0;">
+        <%= yield :preheader %>
       </div>
+    <% end %>
 
-      <%= yield %>
-    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0d0f14" style="background-color: #0d0f14;">
+      <tr>
+        <td align="center" style="padding: 40px 16px;">
+          <table role="presentation" class="mail-container" width="560" cellpadding="0" cellspacing="0" border="0" style="width: 560px; max-width: 560px;">
+            <%# Header: brand logo and name %>
+            <tr>
+              <td style="padding: 0 8px 24px;">
+                <a href="<%= front_url %>" style="text-decoration: none;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td style="padding-right: 12px; vertical-align: middle;">
+                        <img src="<%= front_url('android-chrome-192x192.png') %>" width="36" height="36" alt="" style="display: block; width: 36px; height: 36px; border-radius: 9px;" />
+                      </td>
+                      <td style="vertical-align: middle; font-family: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 700; color: #ffffff; letter-spacing: -0.02em;">
+                        Fandex
+                      </td>
+                    </tr>
+                  </table>
+                </a>
+              </td>
+            </tr>
+
+            <%# Card %>
+            <tr>
+              <td>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#141722" style="border-collapse: separate; background-color: #141722; border: 1px solid #2d3244; border-radius: 16px;">
+                  <tr>
+                    <td height="4" bgcolor="#6366f1" style="height: 4px; line-height: 4px; font-size: 4px; background-color: #6366f1; background-image: linear-gradient(90deg, #6366f1 0%, #14b8a6 100%); border-radius: 15px 15px 0 0;">&nbsp;</td>
+                  </tr>
+                  <tr>
+                    <td class="mail-card" style="padding: 40px 40px 36px; font-family: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; color: #aab3c5;">
+                      <% if content_for?(:eyebrow) %>
+                        <p style="margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2dd4bf;">
+                          <%= yield :eyebrow %>
+                        </p>
+                      <% end %>
+
+                      <% if content_for?(:title) %>
+                        <h1 class="mail-title" style="margin: 0 0 24px; font-size: 28px; line-height: 1.2; font-weight: 700; color: #ffffff; letter-spacing: -0.02em;">
+                          <%= yield :title %>
+                        </h1>
+                      <% end %>
+
+                      <%= yield %>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <%# Footer %>
+            <tr>
+              <td align="center" style="padding: 28px 24px 0; font-family: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.6; color: #9aa2b6;">
+                <p style="margin: 0 0 8px;"><%= t('mailer.layout.automatic_email') %></p>
+                <p style="margin: 0;">
+                  &copy; <%= Time.current.year %> Fandex &middot;
+                  <a href="<%= front_url %>" style="color: #9aa2b6; text-decoration: underline;"><%= URI(front_url).host %></a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>

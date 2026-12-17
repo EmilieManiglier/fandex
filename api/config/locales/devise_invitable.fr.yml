@@ -1,5 +1,8 @@
 fr:
   devise:
+    mailer:
+      invitation_instructions:
+        subject: "Vous êtes invité(e) à rejoindre Fandex"
     failure:
       invited: "Vous avez une invitation en attente, acceptez-la pour terminer la création de votre compte."
     invitations:
@@ -23,4 +26,4 @@ fr:
       devise:
         mailer:
           invitation_instructions:
-            accept_until_format: "%B %d, %Y %I:%M %p"
+            accept_until_format: "%d %B %Y à %Hh%M"

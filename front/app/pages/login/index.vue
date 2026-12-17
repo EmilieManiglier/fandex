@@ -98,12 +98,20 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
             />
           </UFormField>
 
-          <FormPasswordInput
-            v-model="loginForm.password"
-            label="Mot de passe"
-            name="password"
-            auto-complete="current-password"
-          />
+          <div class="flex flex-col gap-2">
+            <FormPasswordInput
+              v-model="loginForm.password"
+              label="Mot de passe"
+              name="password"
+              auto-complete="current-password"
+            />
+            <NuxtLink
+              :to="ROUTES.forgotPassword"
+              class="link-hover-dotted ml-auto w-fit text-sm text-gray-300"
+            >
+              Mot de passe oublié ?
+            </NuxtLink>
+          </div>
 
           <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">
             Se connecter

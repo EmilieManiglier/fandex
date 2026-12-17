@@ -69,6 +69,9 @@ Rails.application.configure do
   config.action_mailer.default_url_options = { host: ENV.fetch('WEB_BASE_URL', nil) }
   config.action_mailer.asset_host = ENV.fetch('WEB_BASE_URL', nil)
 
+  # Send emails through Mailjet (credentials are set in config/initializers/mailjet.rb)
+  config.action_mailer.delivery_method = :mailjet
+
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via rails credentials:edit.
   # config.action_mailer.smtp_settings = {
   #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
@@ -99,6 +102,8 @@ Rails.application.configure do
 
   # Fallback: allow render.com domains
   config.hosts << /.*\.onrender\.com/
+  # Custom domain and its subdomains (admin.fandex.fr, api.fandex.fr)
+  config.hosts << '.fandex.fr'
 
   # Raise errors in case of n+1 queries
   config.active_record.strict_loading_by_default = true
