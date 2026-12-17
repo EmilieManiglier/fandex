@@ -14,3 +14,6 @@ r2:
   bucket: <%= ENV["R2_BUCKET"] %>
   endpoint: <%= ENV["R2_ENDPOINT"] %>
   force_path_style: true
+  # R2 rejects the default CRC32 checksums added by aws-sdk-s3 >= 1.178 alongside Content-MD5
+  request_checksum_calculation: when_required
+  response_checksum_validation: when_required
