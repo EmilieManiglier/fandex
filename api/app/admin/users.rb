@@ -6,7 +6,10 @@ ActiveAdmin.register User do
   permit_params :email,
                 :password,
                 :password_confirmation,
-                :username
+                :username,
+                :firstname,
+                :lastname,
+                :admin
 
   filter :email
   filter :username
@@ -27,7 +30,10 @@ ActiveAdmin.register User do
     selectable_column
     id_column
     column :username
+    column :firstname
+    column :lastname
     column :email
+    column :admin
     column(:status) { |u| status_tag u.status }
     column :current_sign_in_at
     column :sign_in_count
@@ -38,7 +44,10 @@ ActiveAdmin.register User do
   show do
     attributes_table do
       row :username
+      row :firstname
+      row :lastname
       row :email
+      row :admin
       row :created_at
       row :updated_at
     end
@@ -47,7 +56,10 @@ ActiveAdmin.register User do
   form do |f|
     f.inputs do
       f.input :username
+      f.input :firstname
+      f.input :lastname
       f.input :email
+      f.input :admin
       if f.object.new_record?
         f.input :password
         f.input :password_confirmation
