@@ -25,15 +25,63 @@ fr:
         Nous avons reçu une demande de réinitialisation du mot de passe de votre compte administrateur Fandex.
         Cliquez sur le bouton ci-dessous pour en choisir un nouveau.
     confirmation_instructions:
-      preheader: Plus qu'une étape pour profiter de Fandex.
+      preheader: Votre code de vérification Fandex.
       eyebrow: Bienvenue sur Fandex
       title: Confirmez votre adresse email
       hello: Bonjour %{username},
       text1: >-
-        Merci pour votre inscription ! Confirmez votre adresse email pour finaliser la création
-        de votre compte et commencer à suivre vos œuvres préférées.
-      btn: Confirmer mon email
+        Merci pour votre inscription ! Saisissez le code ci-dessous sur Fandex pour confirmer
+        votre adresse email et finaliser la création de votre compte.
+      code_label: Votre code de vérification
+      expiry: Pour votre sécurité, ce code n'est valable que pendant %{count} minutes.
       text2: Si vous n'avez pas créé de compte sur Fandex, vous pouvez ignorer cet email.
+    # Sent to the new email chosen on the profile
+    reconfirmation_instructions:
+      preheader: Confirmez votre nouvelle adresse email Fandex.
+      eyebrow: Changement d'email
+      title: Confirmez votre nouvelle adresse
+      hello: Bonjour %{username},
+      text1: >-
+        Vous avez demandé à utiliser cette adresse pour votre compte Fandex. Saisissez le code
+        ci-dessous dans votre profil pour confirmer ce changement.
+      code_label: Votre code de vérification
+      expiry: Pour votre sécurité, ce code n'est valable que pendant %{count} minutes.
+      text2: >-
+        Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email :
+        l'adresse de votre compte ne sera pas modifiée.
+    # Sent to the current email when a new one is requested on the profile
+    email_changed:
+      preheader: Une demande de changement d'adresse email a été faite sur votre compte Fandex.
+      eyebrow: Sécurité
+      title: Changement de votre adresse email
+      hello: Bonjour %{username},
+      text_with_email: >-
+        Une demande de changement de l'adresse email de votre compte Fandex vers %{new_email}
+        vient d'être faite. Elle ne sera effective qu'une fois cette nouvelle adresse confirmée.
+      text: >-
+        Une demande de changement de l'adresse email de votre compte Fandex vient d'être faite.
+        Elle ne sera effective qu'une fois la nouvelle adresse confirmée.
+      btn: Gérer mon profil
+      warning: >-
+        Si vous n'êtes pas à l'origine de cette demande, annulez le changement depuis votre profil
+        et modifiez votre mot de passe.
+      text2: Si vous êtes à l'origine de cette demande, vous n'avez rien à faire.
+    # Sent to the owner of an account when someone signs up with its email
+    sign_up_attempt:
+      subject: Vous avez déjà un compte Fandex
+      preheader: Une inscription a été tentée avec votre adresse email.
+      eyebrow: Sécurité
+      title: Vous avez déjà un compte
+      hello: Bonjour %{username},
+      text1: >-
+        Une inscription sur Fandex vient d'être tentée avec votre adresse email. Comme un compte
+        existe déjà avec cette adresse, aucun nouveau compte n'a été créé.
+      btn: Me connecter
+      note: >-
+        Mot de passe oublié ? Vous pouvez en choisir un nouveau depuis la page de connexion.
+      text2: >-
+        Si vous n'êtes pas à l'origine de cette inscription, vous pouvez ignorer cet email :
+        votre compte n'a pas été modifié.
     invitation_instructions:
       preheader: Rejoignez Fandex pour suivre vos films, séries, animes, mangas et manhwas.
       eyebrow: Invitation

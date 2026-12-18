@@ -1,0 +1,13 @@
+<%= t('mailer.email_changed.hello', username: @resource.username) %>
+
+<% if @resource.unconfirmed_email.present? -%>
+<%= t('mailer.email_changed.text_with_email', new_email: @resource.unconfirmed_email) %>
+<% else -%>
+<%= t('mailer.email_changed.text') %>
+<% end -%>
+
+<%= t('mailer.email_changed.warning') %>
+
+<%= t('mailer.email_changed.btn') %> : <%= front_url('profil/mes-informations') %>
+
+<%= t('mailer.email_changed.text2') %>

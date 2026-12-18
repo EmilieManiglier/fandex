@@ -131,8 +131,9 @@ Devise.setup do |config|
   # config.pepper = '536834139f8120fac061b1cab1ff546161067ccc827441d1e02b9c786d1e97fca810dfc8f5e' \
   #   'c8131f7cc63b9f174cfaa0c1c019b56d4315d1b2602115f259428'
 
-  # Send a notification to the original email when the user's email is changed.
-  # config.send_email_changed_notification = false
+  # Send a notification to the original email when the user's email is changed. With reconfirmable,
+  # it is sent as soon as the change is requested, so that the owner can cancel an unexpected change
+  config.send_email_changed_notification = true
 
   # Send a notification email when the user's password is changed.
   # config.send_password_change_notification = false
@@ -209,6 +210,7 @@ Devise.setup do |config|
   # initial account confirmation) to be applied. Requires additional unconfirmed_email
   # db field (see migrations). Until confirmed, new email is stored in
   # unconfirmed_email column, and copied to email column on successful confirmation.
+  # The new email is confirmed with a code, like on sign up (see ConfirmableByCode)
   config.reconfirmable = true
 
   # Defines which key will be used when confirming an account
@@ -329,6 +331,11 @@ Devise.setup do |config|
   # ==> Warden configuration
   # If you want to use other strategies, that are not supported by Devise, or
   # change the failure app, you can configure them inside the config.warden block.
+  #
+  # Resolved on each failure, as the failure app is autoloaded from lib
+  config.warden do |manager|
+    manager.failure_app = ->(env) { JsonFailureApp.call(env) }
+  end
   #
   # config.warden do |manager|
   #   manager.intercept_401 = false

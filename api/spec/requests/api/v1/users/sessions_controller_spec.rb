@@ -21,6 +21,29 @@ RSpec.describe Api::V1::Users::SessionsController do
     end
   end
 
+  describe '#POST /api/v1/users/sign_in with an unconfirmed email' do
+    let(:user) { create(:user, :unconfirmed) }
+
+    before { post '/api/v1/users/sign_in', params: { user: { email: user.email, password: user.password } } }
+
+    it_behaves_like 'unauthorized status'
+
+    # The front app asks for the confirmation code instead of reporting wrong credentials
+    it 'returns the unconfirmed reason' do
+      expect(json_response['reason']).to eq('unconfirmed')
+    end
+  end
+
+  describe '#POST /api/v1/users/sign_in with a wrong password' do
+    let(:user) { create(:user) }
+
+    before { post '/api/v1/users/sign_in', params: { user: { email: user.email, password: 'wrong' } } }
+
+    it 'returns the invalid reason' do
+      expect(json_response['reason']).to eq('invalid')
+    end
+  end
+
   describe '#DELETE /api/v1/users/sign_out' do
     before do
       sign_in(create(:admin_user))

@@ -1,7 +1,10 @@
-<%= t('mailer.confirmation_instructions.hello', username: @resource.username) %>
+<% scope = @resource.pending_reconfirmation? ? 'mailer.reconfirmation_instructions' : 'mailer.confirmation_instructions' -%>
+<%= t("#{scope}.hello", username: @resource.username) %>
 
-<%= t('mailer.confirmation_instructions.text1') %>
+<%= t("#{scope}.text1") %>
 
-<%= t('mailer.confirmation_instructions.btn') %> : <%= front_url("confirmation?token=#{@token}") %>
+<%= t("#{scope}.code_label") %> : <%= @token %>
 
-<%= t('mailer.confirmation_instructions.text2') %>
+<%= t("#{scope}.expiry", count: User::CONFIRMATION_CODE_VALIDITY.in_minutes.to_i) %>
+
+<%= t("#{scope}.text2") %>

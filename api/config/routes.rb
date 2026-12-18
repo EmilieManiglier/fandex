@@ -25,7 +25,9 @@ Rails.application.routes.draw do
       delete '',               to: 'api/v1/users/registrations#destroy'
       put    '/password',      to: 'api/v1/users/passwords#update'
       post   '/password',      to: 'api/v1/users/passwords#create'
-      get    '/confirmation',  to: 'api/v1/users/confirmations#show'
+      post   '/confirmation',  to: 'api/v1/users/confirmations#create'
+      put    '/confirmation',  to: 'api/v1/users/confirmations#update'
+      delete '/confirmation',  to: 'api/v1/users/confirmations#destroy'
       put    '/invitations',   to: 'api/v1/users/invitations#update'
     end
   end

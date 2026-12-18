@@ -9,6 +9,8 @@ describe 'api/v1/users/sign_up', type: :request do
   path '/api/v1/users/sign_up' do
     post 'sign up' do
       tags 'Users'
+      description 'Returns 201 whether the email is registered or not, not to disclose registered emails: ' \
+                  'the owner of an existing account is told by email. The user confirms their email before signing in'
       consumes 'application/json'
       parameter name: :user, in: :body, schema: {
         type: :object,
@@ -31,6 +33,19 @@ describe 'api/v1/users/sign_up', type: :request do
           {
             user: {
               email: 'new_user@fandex.fr', username: 'new_user', password: 'password',
+              password_confirmation: 'password'
+            }
+          }
+        end
+
+        run_test!
+      end
+
+      response(422, 'unprocessable entity, never because of the email being registered') do
+        let(:user) do
+          {
+            user: {
+              email: 'new_user@fandex.fr', username: 'x', password: 'password',
               password_confirmation: 'password'
             }
           }

@@ -7,7 +7,9 @@ export const ROUTES = {
   // Auth
   login: '/connexion',
   register: '/inscription',
-  // Second step of the registration, once the account is created
+  // Second step of the registration: the email is confirmed with the code sent on sign up
+  registerVerification: '/inscription/verification',
+  // Last step of the registration, once the email is confirmed
   registerContent: '/inscription/contenus',
   forgotPassword: '/mot-de-passe-oublie',
   // Must match the link sent by the API in the reset password email

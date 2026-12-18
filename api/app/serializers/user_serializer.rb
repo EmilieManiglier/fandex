@@ -16,6 +16,10 @@ class UserSerializer < ApplicationSerializer
            :firstname,
            :hidden_content,
            :lastname,
-           :show_real_name
+           :show_real_name,
+           # New email chosen on the profile, waiting for its confirmation code
+           :unconfirmed_email,
+           # Lets the front app wait for the delay between two codes
+           :confirmation_sent_at
   end
 end

@@ -17,5 +17,10 @@ FactoryBot.define do
     trait :admin do
       admin { true }
     end
+
+    # Signed up, but the email is not confirmed yet: the confirmation code is sent on creation
+    trait :unconfirmed do
+      confirmed_at { nil }
+    end
   end
 end

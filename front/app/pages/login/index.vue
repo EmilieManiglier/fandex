@@ -41,6 +41,12 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     }
   });
 
+  // Right credentials, but the email is not confirmed yet: the user is asked for the code
+  if ((error.value?.data as { reason?: string } | undefined)?.reason === 'unconfirmed') {
+    await redirectToConfirmation(event.data.email);
+    return;
+  }
+
   if (error.value || !data.value) {
     loginError.value = 'Mot de passe ou email incorrect';
     return;
