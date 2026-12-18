@@ -69,13 +69,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
           :alt="work.title"
           class="h-full w-full object-cover"
         />
-        <div
-          v-else
-          class="font-title bg-surface-elevated flex h-full w-full flex-col items-center justify-center gap-4 text-xl text-gray-300"
-        >
-          <UIcon name="streamline-freehand:movies-reel-rating" />
-          Fandex
-        </div>
+        <WorkPosterFallback v-else />
       </div>
 
       <div class="flex min-w-0 flex-col items-start gap-4">
