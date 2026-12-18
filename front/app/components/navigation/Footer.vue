@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import { ROUTES } from '~/constants/routeNames';
+import { workTypeLabelPlurals, workTypes } from '~/types/work';
+
+const formatLinks = Object.values(workTypes).map((type) => ({
+  label: workTypeLabelPlurals[type],
+  to: { path: ROUTES.catalogue, query: { work_type: type } }
+}));
 </script>
 
 <template>
@@ -11,15 +17,17 @@ import { ROUTES } from '~/constants/routeNames';
       </p>
     </div>
 
-    <div class="text-secondary flex items-center gap-1 text-sm font-bold uppercase">
-      Films
-      <UIcon name="lucide:dot" class="h-4 w-4" />
-      Séries
-      <UIcon name="lucide:dot" class="h-4 w-4" />
-      Animés
-      <UIcon name="lucide:dot" class="h-4 w-4" />
-      Mangas
-    </div>
+    <nav
+      aria-label="Formats du catalogue"
+      class="text-secondary flex flex-wrap items-center gap-1 text-sm font-bold uppercase"
+    >
+      <template v-for="(format, index) in formatLinks" :key="format.label">
+        <UIcon v-if="index > 0" name="lucide:dot" class="h-4 w-4" aria-hidden="true" />
+        <NuxtLink :to="format.to" class="underline-offset-2 hover:underline">
+          {{ format.label }}
+        </NuxtLink>
+      </template>
+    </nav>
   </footer>
 
   <div

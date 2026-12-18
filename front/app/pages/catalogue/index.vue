@@ -52,7 +52,7 @@ const blockingFilter = computed(() => {
   const blocking = facets.value?.blocking_filter;
   if (!blocking) return null;
 
-  const count = `${blocking.count} œuvre${blocking.count > 1 ? 's' : ''}`;
+  const count = `${formatExactCount(blocking.count)} œuvre${blocking.count > 1 ? 's' : ''}`;
 
   if (blocking.filter === 'search') {
     return { label: `Retirer la recherche « ${search.value} »`, count, remove: removeSearch };
@@ -88,7 +88,7 @@ const blockingFilter = computed(() => {
       <h1 class="heading-1 font-bold">Toutes les œuvres</h1>
 
       <p class="text-sm text-gray-300">
-        {{ worksData?.meta?.count ? worksData?.meta.count : 'Aucun' }}
+        {{ worksData?.meta?.count ? formatExactCount(worksData.meta.count) : 'Aucun' }}
         résultat{{ worksData?.meta?.count && worksData?.meta?.count > 1 ? 's' : '' }}
       </p>
     </div>

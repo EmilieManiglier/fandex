@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type Feature = { icon: string; title: string; description: string };
+type Feature = { icon: string; title: string; description: string; items?: string[] };
 
 defineProps<{ feature: Feature }>();
 </script>
@@ -11,6 +11,12 @@ defineProps<{ feature: Feature }>();
     </span>
     <h3 class="title-sm my-4">{{ feature.title }}</h3>
     <p class="text-sm">{{ feature.description }}</p>
+    <ul v-if="feature.items?.length" class="mt-4 flex flex-col gap-2 text-sm">
+      <li v-for="item in feature.items" :key="item" class="flex items-center gap-2">
+        <UIcon name="lucide:check" class="text-secondary size-4 shrink-0" aria-hidden="true" />
+        {{ item }}
+      </li>
+    </ul>
     <div class="shine"></div>
     <div class="background">
       <div class="line line-1"></div>

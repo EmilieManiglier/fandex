@@ -3,11 +3,11 @@
   padding: 1rem;
 
   @media (width >= 1024px) {
-    padding: 2rem;
+    padding: 4rem;
   }
 
-  @media (width >= 1536px) {
-    padding: 4rem;
+  @media (width >= 1660px) {
+    padding: 8rem;
   }
 }
 

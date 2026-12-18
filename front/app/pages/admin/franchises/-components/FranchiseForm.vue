@@ -129,7 +129,7 @@ async function onDeleteFranchise() {
       {{ submitError }}
     </p>
 
-    <div class="grid gap-6 md:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
       <UFormField label="Nom" name="name" required class="md:col-span-2">
         <UInput v-model="form.name" placeholder="Nom de la franchise" class="w-full" />
       </UFormField>

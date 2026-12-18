@@ -1,6 +1,7 @@
 <script lang="ts">
 export type CarouselItem = {
   title: string;
+  to: string;
   image: string;
   releaseDate: string;
 };
@@ -11,10 +12,13 @@ const props = defineProps<{ items: CarouselItem[] }>();
 const { $viewport } = useNuxtApp();
 
 const SPEED_DRAG = -0.1;
+// Beyond this distance, the gesture is a drag and must not open the work
+const DRAG_THRESHOLD = 5;
 
 const progress = ref($viewport.isLessThan('tablet') ? 10 : 20);
 const startX = ref(0);
 const isDown = ref(false);
+const dragDistance = ref(0);
 
 const itemsCount = computed(() => props.items.length);
 const activeIndex = computed(() => Math.floor((progress.value / 100) * (itemsCount.value - 1)));
@@ -40,6 +44,7 @@ const handleItemClick = (index: number) => {
 
 const handleMouseDown = (e: MouseEvent | TouchEvent) => {
   isDown.value = true;
+  dragDistance.value = 0;
   startX.value = e instanceof MouseEvent ? e.clientX : (e.touches?.[0]?.clientX ?? 0);
 };
 
@@ -48,9 +53,14 @@ const handleMouseMove = (e: MouseEvent | TouchEvent) => {
 
   const x = e instanceof MouseEvent ? e.clientX : (e.touches?.[0]?.clientX ?? 0);
 
+  dragDistance.value += Math.abs(x - startX.value);
   progress.value += (x - startX.value) * SPEED_DRAG;
   startX.value = x;
   clampProgress();
+};
+
+const handleLinkClick = (event: MouseEvent) => {
+  if (dragDistance.value > DRAG_THRESHOLD) event.preventDefault();
 };
 
 const handleMouseUp = () => {
@@ -86,10 +96,22 @@ onUnmounted(() => {
       @click="handleItemClick(index)"
     >
       <div class="carousel-box">
-        <div class="title">
+        <NuxtLink
+          :to="item.to"
+          class="title group"
+          :title="item.title"
+          draggable="false"
+          @click.stop="handleLinkClick"
+        >
           <NuxtTime :datetime="item.releaseDate" year="numeric" class="block text-xs" />
-          {{ item.title }}
-        </div>
+          <span class="title-text group-hover:underline group-focus-visible:underline">
+            {{ item.title }}
+          </span>
+          <span class="mt-2 flex items-center gap-1 text-xs font-semibold">
+            Voir la fiche
+            <UIcon name="lucide:arrow-right" class="size-3.5" aria-hidden="true" />
+          </span>
+        </NuxtLink>
         <div class="num">{{ String(index + 1).padStart(2, '0') }}</div>
         <img :src="item.image" :alt="item.title" />
       </div>
@@ -165,24 +187,34 @@ onUnmounted(() => {
     height: 100%;
     background: linear-gradient(
       to bottom,
-      rgba(0, 0, 0, 0.3),
-      rgba(0, 0, 0, 0) 30%,
-      rgba(0, 0, 0, 0) 50%,
-      rgba(0, 0, 0, 0.5)
+      rgba(0, 0, 0, 0.45),
+      rgba(0, 0, 0, 0) 25%,
+      rgba(0, 0, 0, 0) 40%,
+      rgba(0, 0, 0, 0.6) 65%,
+      rgba(0, 0, 0, 0.92)
     );
   }
 }
 
 .title {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   color: #fff;
   bottom: 20px;
   left: 20px;
-  width: 100%;
+  right: 20px;
   font-weight: 500;
-  font-size: clamp(20px, 3vw, 30px);
-  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
+  font-size: clamp(16px, 2.4vw, 26px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.title-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
 }
 
 .num {

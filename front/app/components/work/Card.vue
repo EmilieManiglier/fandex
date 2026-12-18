@@ -86,13 +86,7 @@ async function handleFavoriteClick() {
             class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
           />
 
-          <div
-            v-else
-            class="font-title bg-surface-elevated flex h-full w-full flex-col items-center justify-center gap-4 text-3xl text-gray-200"
-          >
-            <UIcon name="streamline-freehand:movies-reel-rating" />
-            Fandex
-          </div>
+          <WorkPosterFallback v-else />
 
           <div
             v-if="work.genres?.length || work.synopsis"

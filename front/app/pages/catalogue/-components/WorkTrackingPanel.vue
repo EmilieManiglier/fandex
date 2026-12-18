@@ -63,7 +63,7 @@ async function handleFavoriteClick() {
       <Progress v-else :work="work" />
     </template>
 
-    <div class="flex gap-4 flex-wrap" :class="{ 'border-border border-t pt-5': hasProgress }">
+    <div class="flex flex-wrap gap-4" :class="{ 'border-border border-t pt-5': hasProgress }">
       <UTooltip
         text="Connectez-vous pour ajouter ce contenu dans vos favoris"
         :delay-duration="0"
@@ -74,7 +74,7 @@ async function handleFavoriteClick() {
           :loading="isFavoriteLoading"
           :icon="isFavorite ? 'ic:round-favorite' : 'lucide:heart'"
           @click="handleFavoriteClick"
-          class="xl:w-full!"
+          class="w-full! lg:w-fit! xl:w-full!"
         >
           {{ isFavorite ? 'Dans vos favoris' : 'Ajouter aux favoris' }}
         </UButton>
@@ -86,7 +86,12 @@ async function handleFavoriteClick() {
         :content="tooltipContent"
         :disabled="!!currentUser"
       >
-        <UButton class="xl:w-full!" color="neutral" icon="lucide:bookmark-plus" @click="openListModal">
+        <UButton
+          class="w-full! lg:w-fit! xl:w-full!"
+          color="neutral"
+          icon="lucide:bookmark-plus"
+          @click="openListModal"
+        >
           Ajouter à une liste
         </UButton>
       </UTooltip>
@@ -97,7 +102,7 @@ async function handleFavoriteClick() {
         color="neutral"
         variant="ghost"
         icon="lucide:clipboard-pen-line"
-        class="xl:w-full!"
+        class="w-full! lg:w-fit! xl:w-full!"
       >
         Administrer
       </UButton>
