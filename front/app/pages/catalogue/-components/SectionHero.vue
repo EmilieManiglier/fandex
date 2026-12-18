@@ -46,7 +46,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   <section class="hero">
     <UBreadcrumb
       :items="breadcrumbs"
-      class="catalogue-breadcrumb absolute top-30 left-4 z-20 lg:left-6"
+      class="catalogue-breadcrumb absolute top-30 left-4 z-20 lg:left-16"
       separator-icon="stash:chevron-right-duotone"
     />
 

@@ -34,6 +34,8 @@ defineProps<{ hideHeadlines?: boolean; hideGradient?: boolean }>();
           Animés
           <UIcon name="lucide:dot" class="h-4 w-4" />
           Mangas
+          <UIcon name="lucide:dot" class="h-4 w-4" />
+          Manhwas
         </div>
 
         <slot name="actions" />
