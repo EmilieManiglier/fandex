@@ -7,6 +7,8 @@ class WorkImporter < ApplicationService
   TMDB_REQUEST_DELAY = 0.25
   ALLOWED_ORIGIN_COUNTRIES = 'US|FR|JP|KR'
   EXCLUDED_TV_GENRE_IDS = '10762|10767|10764' # Exclude TV Genres Kids, News, Talk Show
+  # TMDB rarely flags softcore films as adult: requiring a few votes keeps them out of the popularity ranking
+  MIN_TMDB_MOVIE_VOTES = 20
   MAX_ANILIST_PAGES = 100
   # AniList allows 30 to 90 requests per minute depending on its load
   ANILIST_REQUEST_DELAY = 2.1
@@ -257,8 +259,9 @@ class WorkImporter < ApplicationService
       :with_genres,
       :'primary_release_date.gte',
       :'first_air_date.gte'
-    ).merge(sort_by: 'popularity.desc')
-    filters[:without_genres] = EXCLUDED_TV_GENRE_IDS if discovery_method == :discover_tv
-    filters
+    ).merge(sort_by: 'popularity.desc', include_adult: false)
+    return filters.merge(without_genres: EXCLUDED_TV_GENRE_IDS) if discovery_method == :discover_tv
+
+    filters.merge('vote_count.gte': MIN_TMDB_MOVIE_VOTES)
   end
 end

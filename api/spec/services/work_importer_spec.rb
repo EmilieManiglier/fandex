@@ -25,7 +25,7 @@ RSpec.describe WorkImporter do
 
       it 'requests popular works separately for each origin country' do
         results
-        expect_country_requests(media_type, discovery_method)
+        expect_country_requests(discovery_method)
       end
 
       it 'imports the configured maximum number of pages for each country' do
@@ -43,6 +43,11 @@ RSpec.describe WorkImporter do
                                                         .exactly(4 * described_class::MAX_TMDB_PAGES).times
       end
 
+      it 'excludes adult works from the discovery' do
+        results
+        expect(client).to have_received(discovery_method).with(hash_including(include_adult: false)).at_least(:once)
+      end
+
       it 'imports works without imposing an absolute popularity threshold' do
         results
         expect(importer).to have_received(import_method).with(response['results'].last, any_args)
@@ -54,7 +59,7 @@ RSpec.describe WorkImporter do
 
         before do
           allow(client).to receive(discovery_method).with(
-            page: 1, sort_by: 'popularity.desc', with_origin_country: 'FR'
+            page: 1, with_origin_country: 'FR', **media_filters
           ).and_return(response.merge('total_pages' => 1))
         end
 
@@ -68,16 +73,14 @@ RSpec.describe WorkImporter do
 
         before do
           allow(client).to receive(discovery_method).with(
-            page: 2, sort_by: 'popularity.desc', with_origin_country: 'JP',
-            **(media_type == :tv ? { without_genres: described_class::EXCLUDED_TV_GENRE_IDS } : {})
+            page: 2, with_origin_country: 'JP', **media_filters
           ).and_return(response.merge('results' => [popular_entry]))
         end
 
         it 'continues from the requested page' do
           results
           expect(client).to have_received(discovery_method).with(
-            page: 3, sort_by: 'popularity.desc', with_origin_country: 'JP',
-            **(media_type == :tv ? { without_genres: described_class::EXCLUDED_TV_GENRE_IDS } : {})
+            page: 3, with_origin_country: 'JP', **media_filters
           ).once
         end
 
@@ -100,13 +103,36 @@ RSpec.describe WorkImporter do
         end
       end
 
-      def expect_country_requests(media_type, discovery_method)
+      define_method(:media_filters) do
+        base = { sort_by: 'popularity.desc', include_adult: false }
+        next base.merge(without_genres: described_class::EXCLUDED_TV_GENRE_IDS) if media_type == :tv
+
+        base.merge('vote_count.gte': described_class::MIN_TMDB_MOVIE_VOTES)
+      end
+
+      def expect_country_requests(discovery_method)
         described_class::ALLOWED_ORIGIN_COUNTRIES.split('|').each do |country|
-          filters = { page: 1, sort_by: 'popularity.desc', with_genres: '16', with_origin_country: country }
-          filters[:without_genres] = described_class::EXCLUDED_TV_GENRE_IDS if media_type == :tv
+          filters = { page: 1, with_genres: '16', with_origin_country: country, **media_filters }
           expect(client).to have_received(discovery_method).with(**filters).once
         end
       end
+    end
+  end
+
+  describe 'movie discovery filters' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:importer) { described_class.new(source: :tmdb, media_type: :movies, pages: 1, with_origin_country: 'KR') }
+
+    before do
+      allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:discover_movies).and_return({ 'total_pages' => 1, 'results' => [] })
+      allow(importer).to receive(:sleep)
+    end
+
+    it 'requires a minimum number of votes to keep unflagged adult films out' do
+      importer.call
+      expect(client).to have_received(:discover_movies)
+        .with(hash_including('vote_count.gte': described_class::MIN_TMDB_MOVIE_VOTES))
     end
   end
 
