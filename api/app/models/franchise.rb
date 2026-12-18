@@ -72,8 +72,10 @@ class Franchise < ApplicationRecord
 
   private
 
+  # Names without latin characters (Korean, Japanese...) cannot be parameterized
   def generate_slug
-    self.slug = name.parameterize
+    fallback_id = external_ids.first&.external_id || SecureRandom.hex(4)
+    self.slug = name.to_s.parameterize.presence || "franchise-#{fallback_id}"
   end
 
   def ensure_unique_slug

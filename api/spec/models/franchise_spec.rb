@@ -31,6 +31,14 @@ RSpec.describe Franchise do
       end
     end
 
+    context 'when the collection name has no latin characters' do
+      subject(:franchise) { described_class.find_or_create_from_tmdb(collection.merge('name' => '어나더 레코드 컬렉션')) }
+
+      it 'builds the slug from the TMDB collection id' do
+        expect(franchise.slug).to eq('franchise-119')
+      end
+    end
+
     context 'when a franchise already has the TMDB collection among others' do
       let!(:existing) { create(:franchise, name: 'Terre du Milieu') }
 
