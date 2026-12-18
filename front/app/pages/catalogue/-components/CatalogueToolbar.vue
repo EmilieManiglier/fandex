@@ -43,10 +43,9 @@ const otherActiveCount = computed(
 
 const typeTabs = computed(() => {
   const counts = facets?.work_types;
-  const total = counts ? Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0) : null;
 
   return [
-    { value: null, label: 'Tout', count: total, hidden: false },
+    { value: null, label: 'Tout', count: null, hidden: false },
     ...Object.values(workTypes).map((type: WorkType) => ({
       value: type,
       label: workTypeLabelPlurals[type],
@@ -132,8 +131,13 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
             @click="selectTab(tab)"
           >
             {{ tab.label }}
-            <span v-if="tab.count !== null" class="text-xs tabular-nums opacity-70">
-              {{ tab.count }}
+            <span
+              v-if="tab.count !== null"
+              class="text-xs tabular-nums opacity-70"
+              :title="formatExactCount(tab.count)"
+            >
+              <span aria-hidden="true">{{ formatCompactCount(tab.count) }}</span>
+              <span class="sr-only">{{ formatExactCount(tab.count) }}</span>
             </span>
           </button>
         </UTooltip>
