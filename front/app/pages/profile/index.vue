@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ROUTES } from '~/constants/routeNames';
-import type { List } from '~/types/list';
+import { FAVORITES_SLUG, type List } from '~/types/list';
+import type { PaginatedWorks } from '~/types/work';
 import ListItem from './-components/ListItem.vue';
 
 definePageMeta({ path: '/profil', layout: 'profile-layout' });
@@ -13,10 +14,23 @@ if (!currentUser.value) {
 }
 
 const { favoritesList } = useFavorites();
-const { data: listsData } = await useApiFetch<{ lists: List[] }>('/lists');
+// The latest favorites only: the list itself just holds the favorite slugs
+const [{ data: listsData }, { data: latestFavorites, refresh: refreshLatestFavorites }] =
+  await Promise.all([
+    useApiFetch<{ lists: List[] }>('/lists'),
+    useApiFetch<PaginatedWorks>('/works', { query: { list: FAVORITES_SLUG, limit: 4 } })
+  ]);
+
+// A work removed from the favorites with the heart of its card leaves the preview
+watch(
+  () => favoritesList.value?.works_count,
+  (count, previousCount) => {
+    if (previousCount !== undefined && count !== previousCount) refreshLatestFavorites();
+  }
+);
 
 const lists = computed(() => listsData.value?.lists ?? []);
-const favoriteWorks = computed(() => favoritesList.value?.works?.slice(0, 4) ?? []);
+const favoriteWorks = computed(() => latestFavorites.value?.works ?? []);
 const previewLists = computed(() => lists.value.slice(0, 3));
 </script>
 

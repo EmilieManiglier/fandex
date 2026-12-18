@@ -5,9 +5,9 @@ export const useFavorites = () => {
   // Use useState to share state across component instances
   const favoritesList = useState<List | null>('favoritesList', () => null);
   const isLoading = useState<boolean>('favoritesLoading', () => false);
-  const favoriteSlugs = computed(
-    () => new Set(favoritesList.value?.works?.map((work) => work.slug) ?? [])
-  );
+  // Only the slugs of the favorites are loaded: the favorite works are fetched where they are displayed
+  const favoriteSlugs = computed(() => new Set(favoritesList.value?.work_slugs ?? []));
+  const favoritesQuery = { view: 'with_work_slugs' };
 
   const isAuthenticated = computed(() => !!authStore.currentUser);
   const apiFetch = useApiFetchRaw();
@@ -17,7 +17,7 @@ export const useFavorites = () => {
 
     isLoading.value = true;
     try {
-      const data = await apiFetch<List>(`/lists/${FAVORITES_SLUG}`);
+      const data = await apiFetch<List>(`/lists/${FAVORITES_SLUG}`, { query: favoritesQuery });
       if (data) {
         favoritesList.value = data;
       }
@@ -36,6 +36,7 @@ export const useFavorites = () => {
     try {
       const data = await apiFetch<List>(`/lists/${FAVORITES_SLUG}/works`, {
         method: 'POST',
+        query: favoritesQuery,
         body: { work_slug: workSlug }
       });
 
@@ -56,11 +57,15 @@ export const useFavorites = () => {
         method: 'DELETE'
       });
 
-      // Update local state
-      if (favoritesList.value?.works) {
-        favoritesList.value.works = favoritesList.value.works.filter(
-          (work) => work.slug !== workSlug
+      if (favoritesList.value) {
+        const workSlugs = (favoritesList.value.work_slugs ?? []).filter(
+          (slug) => slug !== workSlug
         );
+        favoritesList.value = {
+          ...favoritesList.value,
+          work_slugs: workSlugs,
+          works_count: workSlugs.length
+        };
       }
       return true;
     } catch {

@@ -20,14 +20,8 @@ module Api
       end
 
       # GET /api/v1/lists/:slug
-      # With view=with_work_slugs, only the slugs of the works are returned: the works are then fetched
-      # filtered and paginated through GET /api/v1/works?list=:slug
       def show
-        return render_list_with_ordered_works(status: :ok) unless params[:view] == 'with_work_slugs'
-
-        render json: ListSerializer.render_as_json(
-          @list, view: :with_work_slugs, work_slugs_by_list: ListWork.work_slugs_by_list([@list.id])
-        ), status: :ok
+        render_list(status: :ok)
       end
 
       # POST /api/v1/lists
@@ -67,7 +61,7 @@ module Api
         list_work = @list.list_works.build(work: work)
 
         if list_work.save
-          render_list_with_ordered_works(status: :created)
+          render_list(status: :created)
         else
           render json: { errors: list_work.errors.full_messages }, status: :unprocessable_content
         end
@@ -98,6 +92,16 @@ module Api
             .where(list_works: { list_id: @list.id })
             .includes(:genres)
             .order('list_works.created_at DESC')
+      end
+
+      # With view=with_work_slugs, only the slugs of the works are returned: the works are then fetched
+      # filtered and paginated through GET /api/v1/works?list=:slug
+      def render_list(status:)
+        return render_list_with_ordered_works(status: status) unless params[:view] == 'with_work_slugs'
+
+        render json: ListSerializer.render_as_json(
+          @list, view: :with_work_slugs, work_slugs_by_list: ListWork.work_slugs_by_list([@list.id])
+        ), status: status
       end
 
       def render_list_with_ordered_works(status:)

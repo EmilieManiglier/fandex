@@ -381,6 +381,20 @@ RSpec.describe Api::V1::ListsController do
         end
       end
 
+      context 'when adding a work with the work slugs view' do
+        before do
+          post "/api/v1/lists/#{list.slug}/works", params: { work_slug: work.slug, view: 'with_work_slugs' }
+        end
+
+        it 'returns the slugs of the works' do
+          expect(json_response['work_slugs']).to eq([work.slug])
+        end
+
+        it 'does not return the works' do
+          expect(json_response).not_to have_key('works')
+        end
+      end
+
       context 'when adding a work to the watched default list' do
         before do
           post '/api/v1/lists/watched/works', params: { work_slug: work.slug }

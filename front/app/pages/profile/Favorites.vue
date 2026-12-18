@@ -26,7 +26,7 @@ const favoritesCount = computed(() => favorites.value?.works_count ?? 0);
 
 // A work removed from the favorites with the heart of its card leaves the page too
 watch(
-  () => favoritesList.value?.works?.length,
+  () => favoritesList.value?.works_count,
   (count, previousCount) => {
     if (previousCount === undefined || count === previousCount) return;
     Promise.all([refreshFavorites(), refresh()]);
