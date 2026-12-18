@@ -15,7 +15,7 @@ useSeoMeta({
 const [{ data: genresData }, { data: franchisesData }, { data: worksData }] = await Promise.all([
   useApiFetch<GenreWithId[]>('/genres'),
   useApiFetch<PaginatedFranchises>('/franchises', { query: { limit: 1000 } }),
-  useApiFetch<PaginatedWorks>('/works', { query: { limit: 1000 } })
+  useApiFetch<PaginatedWorks>('/works', { query: { limit: 1000, all_content: true } })
 ]);
 
 const genres = computed(() => genresData.value ?? []);

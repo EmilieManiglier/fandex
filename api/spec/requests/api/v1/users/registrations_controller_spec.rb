@@ -27,6 +27,12 @@ RSpec.describe Api::V1::Users::RegistrationsController do
 
       expect(registered_user.terms).to include(latest_term)
     end
+
+    it 'signs the new user in, so that they can choose their content right away' do
+      get '/api/v1/users/me'
+
+      expect(json_response['username']).to eq(username)
+    end
   end
 
   describe '#PUT /api/v1/users/profile' do
@@ -114,6 +120,39 @@ RSpec.describe Api::V1::Users::RegistrationsController do
         expect(user.firstname).to eq('Jane')
         expect(user.lastname).to eq('Doe')
         expect(user.email).to eq('jane.doe@fandex.fr')
+      end
+    end
+
+    context 'with hidden content updated' do
+      let(:params) { { hidden_content: { movie: ['ko', 'ja'], book: ['fr'] } } }
+
+      it_behaves_like 'no_content status'
+
+      it 'updates the hidden content without requiring the current password, ignoring unknown work types' do
+        expect(user.hidden_content).to eq({ 'movie' => ['ja', 'ko'] })
+      end
+    end
+
+    context 'with hidden content cleared' do
+      let(:user) { create(:user, hidden_content: { movie: ['ko'] }) }
+      let(:params) { { hidden_content: {} } }
+
+      it 'shows all the content again' do
+        expect(user.hidden_content).to eq({})
+      end
+    end
+
+    context 'with an unknown hidden language' do
+      let(:params) { { hidden_content: { movie: ['de'] } } }
+
+      it_behaves_like 'unprocessable_entity status'
+    end
+
+    context 'with every content hidden' do
+      let(:params) { { hidden_content: Work.work_types.keys.index_with { Work::CONTENT_LANGUAGES } } }
+
+      it 'has a hidden content error' do
+        expect(json_response['errors']).to have_key('hidden_content')
       end
     end
 

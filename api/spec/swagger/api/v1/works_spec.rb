@@ -37,6 +37,8 @@ RSpec.describe 'api/v1/works', type: :request do
       parameter name: :year_to, in: :query, type: :integer, required: false
       parameter name: :hide_listed, in: :query, type: :boolean, required: false,
                 description: 'Hides the works in the lists of the signed in user'
+      parameter name: :all_content, in: :query, type: :boolean, required: false,
+                description: 'Admin only: ignores the content hidden by the signed in user'
 
       response(200, 'successful') do
         let(:work_type) { 'movie' }

@@ -57,7 +57,8 @@ module Api
             :avatar_image,
             :current_password,
             :password,
-            :password_confirmation
+            :password_confirmation,
+            { hidden_content: Work.work_types.keys.index_with { [] } }
           ]
         end
       end

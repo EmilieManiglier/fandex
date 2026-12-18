@@ -5,6 +5,7 @@ import type { InferType } from 'yup';
 import type { FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
 import { ROUTES } from '~/constants/routeNames';
+import type { User } from '~/types/user';
 
 useSeoMeta({
   title: 'Fandex - Inscription',
@@ -76,7 +77,7 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     return;
   }
 
-  const { error } = await useApiFetch('/users/sign_up', {
+  const { data, error } = await useApiFetch<User>('/users/sign_up', {
     method: 'POST',
     body: {
       user: {
@@ -97,16 +98,17 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     return;
   }
 
+  useAuthStore().setCurrentUser(data.value ?? null);
   toast.success('Succès', { description: 'Votre compte a été créé avec succès.' });
 
-  await navigateTo(ROUTES.login);
+  await navigateTo(ROUTES.registerContent);
 }
 </script>
 
 <template>
   <div>
     <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
-      Rejoignez la communauté
+      Étape 1 sur 2
     </span>
     <h1 class="heading-1 mb-3 font-bold text-pretty">Créez votre espace</h1>
     <h2 class="mb-8 text-gray-300">
@@ -153,7 +155,7 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
         />
       </UFormField>
 
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div class="flex flex-col gap-8">
         <FormPasswordInput
           v-model="registerForm.password"
           name="password"

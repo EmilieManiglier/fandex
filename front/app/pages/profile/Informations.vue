@@ -4,6 +4,7 @@ import { object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { Form, FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
+import type { HiddenContent } from '~/types/user';
 
 definePageMeta({ path: '/profil/mes-informations', layout: 'profile-layout' });
 
@@ -160,6 +161,27 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
   );
 }
 
+// Visible content
+const hiddenContent = ref<HiddenContent>({});
+const isSubmittingContent = ref(false);
+
+watch(
+  () => currentUser.value?.hidden_content,
+  (savedHiddenContent) => {
+    hiddenContent.value = { ...savedHiddenContent };
+  },
+  { immediate: true }
+);
+
+async function handleContentSubmit() {
+  isSubmittingContent.value = true;
+  const success = await authStore.updateHiddenContent(hiddenContent.value);
+  isSubmittingContent.value = false;
+
+  if (success) toast.success('Préférences de contenu mises à jour');
+  else toast.error('Impossible de mettre à jour vos préférences de contenu');
+}
+
 // Mot de passe
 const passwordSchema = object({
   currentPassword: string().required('Ce champ est requis'),
@@ -290,6 +312,28 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
           </UButton>
         </div>
       </UForm>
+    </div>
+
+    <div class="border-border bg-surface-elevated rounded-xl border p-6">
+      <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <h2 class="text-lg font-bold">Contenus affichés</h2>
+        <p class="text-sm text-gray-300">
+          Masquez les types d'œuvres ou les langues qui ne vous intéressent pas
+        </p>
+      </div>
+
+      <form class="space-y-6" @submit.prevent="handleContentSubmit">
+        <FormContentPreferences v-model="hiddenContent" />
+
+        <p class="text-xs text-gray-300">
+          Les œuvres masquées n'apparaissent plus dans le catalogue ni dans la recherche, mais
+          restent dans vos listes.
+        </p>
+
+        <div class="flex justify-end">
+          <UButton type="submit" :loading="isSubmittingContent">Sauvegarder</UButton>
+        </div>
+      </form>
     </div>
 
     <div class="border-border bg-surface-elevated rounded-xl border p-6">

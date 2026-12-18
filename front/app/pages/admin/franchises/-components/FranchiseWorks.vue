@@ -68,7 +68,7 @@ async function searchWorks(term: string) {
   isSearching.value = true;
   try {
     const data = await apiFetch<WorkSuggestions>('/works/suggestions', {
-      query: { search: term.trim(), limit: SEARCH_LIMIT }
+      query: { search: term.trim(), limit: SEARCH_LIMIT, all_content: true }
     });
     // Ignores the responses of outdated searches
     if (term === searchTerm.value) searchResults.value = data.works;
@@ -88,10 +88,13 @@ async function addWorks() {
 
   isAdding.value = true;
   try {
-    const franchise = await apiFetch<FranchiseDetails>(`/franchises/${props.franchise.slug}/works`, {
-      method: 'POST',
-      body: { work_ids: selectedWorks.value.map((work) => work.id) }
-    });
+    const franchise = await apiFetch<FranchiseDetails>(
+      `/franchises/${props.franchise.slug}/works`,
+      {
+        method: 'POST',
+        body: { work_ids: selectedWorks.value.map((work) => work.id) }
+      }
+    );
 
     toast.success(
       selectedWorks.value.length > 1

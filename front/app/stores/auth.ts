@@ -1,7 +1,7 @@
 import { toast } from '@yusufceng1z/ding-vue';
 import { defineStore } from 'pinia';
 import { ROUTES } from '~/constants/routeNames';
-import type { User } from '~/types/user';
+import type { HiddenContent, User } from '~/types/user';
 
 export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref<User | null>(null);
@@ -93,6 +93,21 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function updateHiddenContent(hiddenContent: HiddenContent) {
+    const apiFetch = useApiFetchRaw();
+
+    try {
+      await apiFetch<User>('/users/profile', {
+        method: 'PUT',
+        body: { user: { hidden_content: hiddenContent } }
+      });
+      await getCurrentUser();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   // Called from a click: $fetch, as useFetch must only be used during setup
   async function logout() {
     try {
@@ -111,6 +126,7 @@ export const useAuthStore = defineStore('auth', () => {
     getCurrentUser,
     updateProfile,
     updatePassword,
+    updateHiddenContent,
     userFullname
   };
 });

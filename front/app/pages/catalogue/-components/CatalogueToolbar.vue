@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CONTENT_LANGUAGES } from '~/constants/contentPreferences';
 import type { WorkFacets } from '~/types/catalogue';
 import { workTypeLabelPlurals, workTypes, type WorkType } from '~/types/work';
 import ActiveFilterChips from './ActiveFilterChips.vue';
@@ -23,6 +24,12 @@ const { optionsOf, optionCounts, optionLabel } = useCatalogueFilterOptions();
 const { isHeaderHidden } = useHeaderVisibility();
 const { $viewport } = useNuxtApp();
 
+const { currentUser } = storeToRefs(useAuthStore());
+
+// A work type is hidden when the user hides all its languages from their profile
+const isHiddenByPreferences = (type: WorkType) =>
+  (currentUser.value?.hidden_content[type]?.length ?? 0) >= CONTENT_LANGUAGES.length;
+
 const isMobile = computed(() => $viewport.isLessThan('desktop'));
 const panelOpen = ref(false);
 const panelSection = ref<string | null>(null);
@@ -41,11 +48,12 @@ const typeTabs = computed(() => {
   const total = counts ? Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0) : null;
 
   return [
-    { value: null, label: 'Tout', count: total },
+    { value: null, label: 'Tout', count: total, hidden: false },
     ...Object.values(workTypes).map((type: WorkType) => ({
       value: type,
       label: workTypeLabelPlurals[type],
-      count: counts ? (counts[type] ?? 0) : null
+      count: counts ? (counts[type] ?? 0) : null,
+      hidden: isHiddenByPreferences(type)
     }))
   ];
 });
@@ -78,25 +86,34 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
         role="group"
         aria-label="Type d'œuvre"
       >
-        <button
+        <UTooltip
           v-for="tab in typeTabs"
           :key="tab.label"
-          type="button"
-          class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9"
-          :class="
-            workType === tab.value
-              ? 'bg-primary-strong font-bold text-white'
-              : 'hover:bg-surface-light text-gray-300'
-          "
-          :aria-pressed="workType === tab.value"
-          :disabled="tab.count === 0 && workType !== tab.value"
-          @click="setWorkType(tab.value)"
+          :disabled="!tab.hidden"
+          :text="`Vous avez masqué les ${tab.label.toLowerCase()}. Réactivez-les depuis votre profil, dans « Mes informations ».`"
+          :delay-duration="0"
+          :content="{ side: 'top' }"
         >
-          {{ tab.label }}
-          <span v-if="tab.count !== null" class="text-xs tabular-nums opacity-70">
-            {{ tab.count }}
+          <span class="flex shrink-0">
+            <button
+              type="button"
+              class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9"
+              :class="
+                workType === tab.value
+                  ? 'bg-primary-strong font-bold text-white'
+                  : 'hover:bg-surface-light text-gray-300'
+              "
+              :aria-pressed="workType === tab.value"
+              :disabled="tab.count === 0 && workType !== tab.value"
+              @click="setWorkType(tab.value)"
+            >
+              {{ tab.label }}
+              <span v-if="tab.count !== null" class="text-xs tabular-nums opacity-70">
+                {{ tab.count }}
+              </span>
+            </button>
           </span>
-        </button>
+        </UTooltip>
       </div>
 
       <USelect

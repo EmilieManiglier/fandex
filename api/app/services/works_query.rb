@@ -22,6 +22,14 @@ class WorksQuery
     Work.arel_table[:release_date].desc.nulls_last
   end
 
+  # Content hidden by the user preferences. An admin can ask for all the content (e.g. to manage the works)
+  def self.hidden_content_for(user, params)
+    return {} if user.nil?
+    return {} if user.admin? && ActiveModel::Type::Boolean.new.cast(params[:all_content])
+
+    user.hidden_content
+  end
+
   def initialize(params, user: nil)
     @params = params
     @user = user
@@ -58,7 +66,7 @@ class WorksQuery
   end
 
   def base_scope
-    works = Work.where(parent_work_id: nil)
+    works = Work.where(parent_work_id: nil).excluding_hidden_content(self.class.hidden_content_for(user, params))
     works = works.joins(:work_ratings).where(work_ratings: { user_id: user.id }) if user_rating_sort?
     works = works.with_rating if params[:rating].present?
 

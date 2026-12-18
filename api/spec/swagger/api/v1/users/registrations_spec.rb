@@ -20,7 +20,8 @@ describe 'api/v1/users/profile', type: :request do
               firstname: { type: :string },
               lastname: { type: :string },
               signature_image: { type: :string },
-              current_password: { type: :string }
+              current_password: { type: :string },
+              hidden_content: { '$ref' => '#/components/schemas/hidden_content' }
             }
           }
         }
@@ -29,6 +30,12 @@ describe 'api/v1/users/profile', type: :request do
       let(:user) { { user: { firstname: 'Marc', lastname: 'Assin', current_password: 'password' } } }
 
       response(204, 'successful') do
+        run_test!
+      end
+
+      response(204, 'hidden content updated') do
+        let(:user) { { user: { hidden_content: { movie: ['ko'], manhwa: ['en', 'fr', 'ko', 'ja', 'other'] } } } }
+
         run_test!
       end
     end

@@ -35,7 +35,9 @@ module Api
           return render json: { works: [], meta: { count: 0 } }, status: :ok
         end
 
-        works = Work.where(parent_work_id: nil).search(query)
+        works = Work.where(parent_work_id: nil)
+                    .excluding_hidden_content(WorksQuery.hidden_content_for(current_user, params))
+                    .search(query)
         works = works.by_work_type(params[:work_type]) if Work.work_types.key?(params[:work_type])
         ranked_works = works.with_attached_poster_image
                             .order_by_search_relevance(query)
@@ -215,6 +217,7 @@ module Api
           :year_from,
           :year_to,
           :hide_listed,
+          :all_content,
           genres: [],
           countries: []
         )

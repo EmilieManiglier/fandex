@@ -53,6 +53,13 @@ RSpec.configure do |config|
             },
             required: ['email']
           },
+          hidden_content: {
+            type: :object,
+            description: 'Hidden language groups (en, fr, ko, ja, other) by work type',
+            properties: ['movie', 'serie', 'anime', 'manga', 'manhwa'].index_with do
+              { type: :array, items: { type: :string, enum: ['en', 'fr', 'ko', 'ja', 'other'] } }
+            end
+          },
           update_user: {
             type: :object,
             properties: {}

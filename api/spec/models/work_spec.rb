@@ -101,6 +101,35 @@ RSpec.describe Work do
     end
   end
 
+  describe '.excluding_hidden_content' do
+    let!(:korean_movie) { create(:work, work_type: 'movie', original_language: 'ko') }
+    let!(:french_movie) { create(:work, work_type: 'movie', original_language: 'fr') }
+    let!(:korean_serie) { create(:work, work_type: 'serie', original_language: 'ko') }
+    let!(:indonesian_movie) { create(:work, work_type: 'movie', original_language: 'id') }
+    let!(:movie_without_language) { create(:work, work_type: 'movie', original_language: nil) }
+
+    it 'excludes the hidden languages of a work type only' do
+      expect(described_class.excluding_hidden_content({ 'movie' => ['ko'] }))
+        .to contain_exactly(french_movie, korean_serie, indonesian_movie, movie_without_language)
+    end
+
+    it 'groups the other and unknown languages' do
+      expect(described_class.excluding_hidden_content({ 'movie' => ['other'] }))
+        .to contain_exactly(korean_movie, french_movie, korean_serie)
+    end
+
+    it 'excludes a whole work type when all its languages are hidden' do
+      expect(described_class.excluding_hidden_content({ 'movie' => described_class::CONTENT_LANGUAGES }))
+        .to contain_exactly(korean_serie)
+    end
+
+    it 'keeps every work without hidden content' do
+      expect(described_class.excluding_hidden_content({})).to contain_exactly(
+        korean_movie, french_movie, korean_serie, indonesian_movie, movie_without_language
+      )
+    end
+  end
+
   describe '.order_by_search_relevance' do
     let!(:prefix_match) { create(:work, title: '100% Wolf: Legend of the Moonstone') }
     let!(:exact_match) { create(:work, title: '100% Wolf') }

@@ -64,6 +64,16 @@ class Work < ApplicationRecord
   # The release year is not always filled in: fall back to the year of the release date
   RELEASE_YEAR_SQL = 'COALESCE(works.release_year, EXTRACT(YEAR FROM works.release_date)::integer)'
 
+  # Language groups a user can hide, by work type. Any other (or unknown) original language falls in 'other'
+  MAIN_CONTENT_LANGUAGES = ['en', 'fr', 'ko', 'ja'].freeze
+  OTHER_CONTENT_LANGUAGE = 'other'
+  CONTENT_LANGUAGES = [*MAIN_CONTENT_LANGUAGES, OTHER_CONTENT_LANGUAGE].freeze
+  # Never NULL, so that negating a condition on it keeps the works without original language
+  CONTENT_LANGUAGE_SQL = <<~SQL.squish.freeze
+    CASE WHEN works.original_language IN (#{MAIN_CONTENT_LANGUAGES.map { |code| "'#{code}'" }.join(', ')})
+    THEN works.original_language ELSE '#{OTHER_CONTENT_LANGUAGE}' END
+  SQL
+
   validates :title, :slug, :work_type, presence: true
   validates :slug, uniqueness: true
   validates :tmdb_id, :anilist_id, uniqueness: true, allow_nil: true
@@ -92,6 +102,12 @@ class Work < ApplicationRecord
   scope :min_global_rating, ->(rating) { where(global_rating: rating.to_f..) }
   scope :released_from, ->(year) { where("#{RELEASE_YEAR_SQL} >= ?", year.to_i) }
   scope :released_until, ->(year) { where("#{RELEASE_YEAR_SQL} <= ?", year.to_i) }
+  # Excludes the language groups hidden by work type, e.g. { 'movie' => ['ko'] } hides the korean movies
+  scope :excluding_hidden_content, lambda { |hidden_content|
+    hidden_content.reduce(all) do |works, (work_type, languages)|
+      works.where.not("works.work_type = ? AND #{CONTENT_LANGUAGE_SQL} IN (?)", work_type, languages)
+    end
+  }
   scope :not_in_lists_of, lambda { |user|
     where.not(id: ListWork.joins(:list).where(lists: { user_id: user.id }).select(:work_id))
   }
