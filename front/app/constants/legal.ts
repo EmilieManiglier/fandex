@@ -6,5 +6,6 @@ export const LEGAL_INFO = {
     phone: '1007 (depuis la France) ou +33 9 72 10 10 07',
     website: 'https://www.ovhcloud.com'
   },
-  lastUpdate: '16 décembre 2026'
+  lastUpdate: '18 décembre 2026',
+  privacyPolicyLastUpdate: '18 décembre 2026'
 } as const;

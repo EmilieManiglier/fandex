@@ -70,7 +70,10 @@ Rails.application.configure do
   config.action_mailer.asset_host = ENV.fetch('WEB_BASE_URL', nil)
 
   # Send emails through Mailjet (credentials are set in config/initializers/mailjet.rb)
-  config.action_mailer.delivery_method = :mailjet
+  # :mailjet_api uses the Send API v3.1 (:mailjet would use the SMTP relay)
+  config.action_mailer.delivery_method = :mailjet_api
+  # Open/click tracking relies on tracking pixels and rewritten links, which require consent (CNIL)
+  config.action_mailer.mailjet_api_settings = { TrackOpens: 'disabled', TrackClicks: 'disabled' }
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via rails credentials:edit.
   # config.action_mailer.smtp_settings = {

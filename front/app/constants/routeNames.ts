@@ -2,6 +2,7 @@ export const ROUTES = {
   home: '/',
   catalogue: '/catalogue',
   legalNotice: '/mentions-legales',
+  privacyPolicy: '/politique-de-confidentialite',
 
   // Auth
   login: '/connexion',
