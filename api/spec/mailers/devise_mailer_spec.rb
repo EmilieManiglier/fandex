@@ -10,6 +10,18 @@ RSpec.describe DeviseMailer do
     context 'with a user' do
       let(:mail) { described_class.reset_password_instructions(create(:user), token) }
 
+      it 'is sent from the no-reply address' do
+        expect(mail.from).to eq([ENV.fetch('NO_REPLY_EMAIL')])
+      end
+
+      it 'displays the sender name' do
+        expect(mail[:from].display_names).to eq([ENV.fetch('NO_REPLY_EMAIL_NAME')])
+      end
+
+      it 'redirects replies to the contact address' do
+        expect(mail.reply_to).to eq([ENV.fetch('CONTACT_EMAIL')])
+      end
+
       it 'links to the front app reset password page' do
         expect(body).to include("#{ENV.fetch('WEB_BASE_URL')}/nouveau-mot-de-passe?token=#{token}")
       end
