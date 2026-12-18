@@ -4,7 +4,7 @@ import { boolean, object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { Form, FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
-import type { HiddenContent } from '~/types/user';
+import type { HiddenContent, User } from '~/types/user';
 
 definePageMeta({ path: '/profil/mes-informations', layout: 'profile-layout' });
 
@@ -146,6 +146,7 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
 
   isSubmittingProfile.value = true;
   const toastId = toast.loading('Mise à jour du profil…');
+  const emailChanged = event.data.email !== currentUser.value?.email;
 
   const success = await authStore.updateProfile({
     firstname: event.data.firstname,
@@ -172,6 +173,29 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
       ? { type: 'success', title: 'Profil mis à jour' }
       : { type: 'error', title: 'Impossible de mettre à jour le profil' }
   );
+
+  // The email only changes once the code sent to the new one is confirmed: asked for right away
+  if (success && emailChanged && currentUser.value?.unconfirmed_email) {
+    isEmailChangeModalOpen.value = true;
+  }
+}
+
+// Email change: the new email waits for the code sent to it
+const isEmailChangeModalOpen = ref(false);
+const isCancellingEmailChange = ref(false);
+
+function handleEmailChangeConfirmed(user: User) {
+  isEmailChangeModalOpen.value = false;
+  authStore.setCurrentUser(user);
+  toast.success('Adresse email mise à jour');
+}
+
+async function cancelEmailChange() {
+  isCancellingEmailChange.value = true;
+  const success = await authStore.cancelEmailChange();
+  isCancellingEmailChange.value = false;
+
+  if (!success) toast.error("Impossible d'annuler le changement d'adresse email");
 }
 
 // Visible content
@@ -331,6 +355,31 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
               :ui="{ trailingIcon: usernameError ? 'text-error' : 'text-success' }"
             />
           </UFormField>
+
+          <UAlert
+            v-if="currentUser?.unconfirmed_email"
+            class="md:col-span-2"
+            color="warning"
+            variant="subtle"
+            icon="lucide:mail-warning"
+            title="Nouvelle adresse email en attente de confirmation"
+            :description="`Saisissez le code envoyé à ${currentUser.unconfirmed_email}. Votre adresse actuelle, ${currentUser.email}, reste utilisée jusque-là.`"
+            :actions="[
+              {
+                label: 'Saisir le code',
+                color: 'warning',
+                class: 'p-3',
+                onClick: () => (isEmailChangeModalOpen = true)
+              },
+              {
+                label: 'Annuler le changement',
+                color: 'neutral',
+                variant: 'ghost',
+                loading: isCancellingEmailChange,
+                onClick: cancelEmailChange
+              }
+            ]"
+          />
         </div>
 
         <div class="flex justify-end">
@@ -343,6 +392,22 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
           </UButton>
         </div>
       </UForm>
+
+      <UModal
+        v-model:open="isEmailChangeModalOpen"
+        title="Confirmez votre nouvelle adresse email"
+        :description="`Saisissez le code à 6 chiffres envoyé à ${currentUser?.unconfirmed_email}.`"
+      >
+        <template #body>
+          <FormConfirmationCode
+            autofocus
+            submit-label="Confirmer ma nouvelle adresse"
+            :sent-at="currentUser?.confirmation_sent_at"
+            @confirmed="handleEmailChangeConfirmed"
+            @resent="authStore.getCurrentUser()"
+          />
+        </template>
+      </UModal>
     </div>
 
     <div class="border-border bg-surface-elevated rounded-xl border p-6">

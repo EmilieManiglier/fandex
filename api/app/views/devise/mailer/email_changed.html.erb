@@ -1,0 +1,20 @@
+<%# Sent to the current email as soon as a new one is requested: the new email may already be confirmed or cancelled %>
+<% content_for :preheader, t('mailer.email_changed.preheader') %>
+<% content_for :eyebrow, t('mailer.email_changed.eyebrow') %>
+<% content_for :title, t('mailer.email_changed.title') %>
+
+<p style="margin: 0 0 16px; color: #f0f0f3; font-weight: 500;"><%= t('mailer.email_changed.hello', username: @resource.username) %></p>
+<p style="margin: 0 0 16px;">
+  <% if @resource.unconfirmed_email.present? %>
+    <%= t('mailer.email_changed.text_with_email', new_email: @resource.unconfirmed_email) %>
+  <% else %>
+    <%= t('mailer.email_changed.text') %>
+  <% end %>
+</p>
+
+<%= render 'mailer/call_to_action',
+           url: front_url('profil/mes-informations'),
+           label: t('mailer.email_changed.btn'),
+           note: t('mailer.email_changed.warning') %>
+
+<p style="margin: 0;"><%= t('mailer.email_changed.text2') %></p>

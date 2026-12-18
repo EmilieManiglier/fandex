@@ -28,6 +28,12 @@ describe 'api/v1/users/sessions', type: :request do
         let(:user) { { user: { email: existing_user.email, password: existing_user.password } } }
         run_test!
       end
+
+      response(401, 'unauthorized, with the `unconfirmed` reason when the email is not confirmed yet') do
+        let(:unconfirmed_user) { create(:user, :unconfirmed) }
+        let(:user) { { user: { email: unconfirmed_user.email, password: unconfirmed_user.password } } }
+        run_test!
+      end
     end
   end
 end

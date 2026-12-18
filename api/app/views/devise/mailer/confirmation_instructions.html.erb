@@ -1,12 +1,30 @@
-<% content_for :preheader, t('mailer.confirmation_instructions.preheader') %>
-<% content_for :eyebrow, t('mailer.confirmation_instructions.eyebrow') %>
-<% content_for :title, t('mailer.confirmation_instructions.title') %>
+<% scope = @resource.pending_reconfirmation? ? 'mailer.reconfirmation_instructions' : 'mailer.confirmation_instructions' %>
+<% content_for :preheader, t("#{scope}.preheader") %>
+<% content_for :eyebrow, t("#{scope}.eyebrow") %>
+<% content_for :title, t("#{scope}.title") %>
 
-<p style="margin: 0 0 16px; color: #f0f0f3; font-weight: 500;"><%= t('mailer.confirmation_instructions.hello', username: @resource.username) %></p>
-<p style="margin: 0 0 16px;"><%= t('mailer.confirmation_instructions.text1') %></p>
+<p style="margin: 0 0 16px; color: #f0f0f3; font-weight: 500;"><%= t("#{scope}.hello", username: @resource.username) %></p>
+<p style="margin: 0 0 16px;"><%= t("#{scope}.text1") %></p>
 
-<%= render 'mailer/call_to_action',
-           url: front_url("confirmation?token=#{@token}"),
-           label: t('mailer.confirmation_instructions.btn') %>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 32px 0 24px;">
+  <tr>
+    <td align="center" bgcolor="#1b1d2b" style="background-color: #1b1d2b; border: 1px solid #2d3244; border-radius: 12px; padding: 20px 16px;">
+      <p style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa2b6;">
+        <%= t("#{scope}.code_label") %>
+      </p>
+      <p class="mail-code" style="margin: 0; font-family: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 36px; line-height: 1.2; font-weight: 700; letter-spacing: 0.3em; color: #ffffff;">
+        <%= @token %>
+      </p>
+    </td>
+  </tr>
+</table>
 
-<p style="margin: 0;"><%= t('mailer.confirmation_instructions.text2') %></p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 24px;">
+  <tr>
+    <td bgcolor="#1b1d2b" style="background-color: #1b1d2b; border-left: 3px solid #14b8a6; border-radius: 0 8px 8px 0; padding: 12px 16px; font-size: 14px; line-height: 1.5; color: #f0f0f3;">
+      <%= t("#{scope}.expiry", count: User::CONFIRMATION_CODE_VALIDITY.in_minutes.to_i) %>
+    </td>
+  </tr>
+</table>
+
+<p style="margin: 0;"><%= t("#{scope}.text2") %></p>

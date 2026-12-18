@@ -4,6 +4,7 @@ import { ROUTES } from '~/constants/routeNames';
 const GUEST_ONLY_PATHS = [
   ROUTES.login,
   ROUTES.register,
+  ROUTES.registerVerification,
   ROUTES.forgotPassword,
   ROUTES.resetPassword
 ];

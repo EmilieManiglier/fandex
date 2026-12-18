@@ -24,6 +24,18 @@ module Rack
       req.ip if req.post? && req.path.match?(sign_up_path)
     end
 
+    # Throttle the confirmation codes sent to 10 per hour per IP address: each one sends an email
+    confirmation_path = %r{\A/api/v1/users/confirmation(?:\.[^/]+)?\z}
+    throttle('confirmation_resend/ip', limit: 10, period: 1.hour) do |req|
+      req.ip if req.post? && req.path.match?(confirmation_path)
+    end
+
+    # Throttle the confirmation code attempts to 20 per hour per IP address: the code is short,
+    # this completes the limit of attempts per code (see ConfirmableByCode)
+    throttle('confirmation/ip', limit: 20, period: 1.hour) do |req|
+      req.ip if (req.put? || req.patch?) && req.path.match?(confirmation_path)
+    end
+
     # Every request form running WorksController#suggestions: GET and HEAD (Rails routes HEAD to GET actions),
     # with or without a format suffix (the route rejects suffixes, but the throttle must not depend on it).
     # Rack::Attack already normalizes the path like the router (trailing and duplicate slashes).
@@ -44,6 +56,8 @@ module Rack
       message = case request.env['rack.attack.matched']
                 when 'password_reset/ip' then 'Too many password reset attempts. Please try again later.'
                 when 'sign_up/ip' then 'Too many sign up attempts. Please try again later.'
+                when 'confirmation_resend/ip' then 'Too many confirmation codes requested. Please try again later.'
+                when 'confirmation/ip' then 'Too many confirmation attempts. Please try again later.'
                 when 'works_suggestions/ip' then 'Too many search requests. Please try again later.'
                 when 'works_facets/ip' then 'Too many filter requests. Please try again later.'
                 else 'Too many requests. Please try again later.'

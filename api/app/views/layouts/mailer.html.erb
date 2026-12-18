@@ -57,28 +57,30 @@
             <%# Card %>
             <tr>
               <td>
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#141722" style="border-collapse: separate; background-color: #141722; border: 1px solid #2d3244; border-radius: 16px;">
-                  <tr>
-                    <td height="4" bgcolor="#6366f1" style="height: 4px; line-height: 4px; font-size: 4px; background-color: #6366f1; background-image: linear-gradient(90deg, #6366f1 0%, #14b8a6 100%); border-radius: 15px 15px 0 0;">&nbsp;</td>
-                  </tr>
-                  <tr>
-                    <td class="mail-card" style="padding: 40px 40px 36px; font-family: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; color: #aab3c5;">
-                      <% if content_for?(:eyebrow) %>
-                        <p style="margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2dd4bf;">
-                          <%= yield :eyebrow %>
-                        </p>
-                      <% end %>
+                <div style="background-color: #141722; border: 1px solid #2d3244; border-radius: 16px; overflow: hidden;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#141722" style="background-color: #141722;">
+                    <tr>
+                      <td height="4" bgcolor="#6366f1" style="height: 4px; line-height: 4px; font-size: 4px; background-color: #6366f1; background-image: linear-gradient(90deg, #6366f1 0%, #14b8a6 100%);">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="mail-card" style="padding: 40px 40px 36px; font-family: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; color: #aab3c5;">
+                        <% if content_for?(:eyebrow) %>
+                          <p style="margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2dd4bf;">
+                            <%= yield :eyebrow %>
+                          </p>
+                        <% end %>
 
-                      <% if content_for?(:title) %>
-                        <h1 class="mail-title" style="margin: 0 0 24px; font-size: 28px; line-height: 1.2; font-weight: 700; color: #ffffff; letter-spacing: -0.02em;">
-                          <%= yield :title %>
-                        </h1>
-                      <% end %>
+                        <% if content_for?(:title) %>
+                          <h1 class="mail-title" style="margin: 0 0 24px; font-size: 28px; line-height: 1.2; font-weight: 700; color: #ffffff; letter-spacing: -0.02em;">
+                            <%= yield :title %>
+                          </h1>
+                        <% end %>
 
-                      <%= yield %>
-                    </td>
-                  </tr>
-                </table>
+                        <%= yield %>
+                      </td>
+                    </tr>
+                  </table>
+                </div>
               </td>
             </tr>
 

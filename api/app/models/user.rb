@@ -3,9 +3,12 @@
 # User model
 class User < ApplicationRecord
   # Include default devise modules. Others available are:
-  # :confirmable, :lockable, :timeoutable and :omniauthable
-  devise :database_authenticatable, :invitable,
+  # :lockable, :timeoutable and :omniauthable
+  # The email must be confirmed (with a code, see ConfirmableByCode) before signing in
+  devise :database_authenticatable, :confirmable, :invitable,
          :recoverable, :registerable, :rememberable, :trackable, :validatable
+
+  include ConfirmableByCode
 
   has_many :user_terms, dependent: :destroy
   has_many :terms, through: :user_terms
@@ -56,8 +59,26 @@ class User < ApplicationRecord
     UserSerializer.render(self)
   end
 
+  # Mails are sent in the background: the request does not wait for Mailjet, and its duration
+  # does not disclose whether an email was sent (e.g. resending a confirmation code)
+  def send_devise_notification(notification, *)
+    devise_mailer.send(notification, self, *).deliver_later
+  end
+
+  # Someone signed up with the email of this account. The visitor is not told: an unconfirmed account
+  # gets a new code (its owner may be signing up again), the owner of any other account is told by email,
+  # at most once an hour so that their mailbox cannot be flooded
+  def handle_sign_up_attempt
+    return resend_confirmation_code if !confirmed? && invitation_token.blank?
+    return unless Rails.cache.write("users/#{id}/sign_up_attempt", true, expires_in: 1.hour, unless_exist: true)
+
+    UserMailer.sign_up_attempt(self).deliver_later
+  end
+
   def status
-    confirmed_at.present? ? :active : :invited
+    return :active if confirmed?
+
+    invitation_token.present? ? :invited : :unconfirmed
   end
 
   def self.ransackable_attributes(_auth_object = nil)

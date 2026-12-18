@@ -13,7 +13,7 @@ useSeoMeta({
 definePageMeta({
   path: ROUTES.registerContent,
   layout: 'auth',
-  // The account is created at the first step: only a signed in user can choose their content
+  // The user is signed in once their email is confirmed: only they can choose their content
   middleware: () => {
     if (!useAuthStore().currentUser) return navigateTo(ROUTES.login);
   }
@@ -42,7 +42,7 @@ async function handleSubmit() {
 <template>
   <div>
     <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
-      Étape 2 sur 2
+      Étape 3 sur 3
     </span>
     <h1 class="heading-1 mb-3 font-bold text-pretty">Choisissez vos contenus</h1>
     <h2 class="mb-8 text-gray-300">

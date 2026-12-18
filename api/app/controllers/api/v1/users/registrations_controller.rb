@@ -6,14 +6,20 @@ module Api
       # RegistrationsController
       class RegistrationsController < Devise::RegistrationsController
         include ApiConcern
-        include RendersPrivateUser
 
         before_action :configure_permitted_parameters, if: :devise_controller?
 
+        # Same response whether the email is registered or not, not to disclose registered emails:
+        # the owner of an existing account is told by email instead (see User#handle_sign_up_attempt).
+        # The new user is not signed in: they confirm their email first
         def create
-          super do |resource|
-            resource.terms << Term.latest_version
-          end
+          build_resource(sign_up_params)
+          resource.validate
+          email_taken = resource.errors.delete(:email, :taken).present?
+          return render json: { errors: resource.errors }, status: :unprocessable_content if resource.errors.any?
+
+          email_taken ? handle_registered_email : register
+          head :created
         end
 
         def check_username
@@ -41,6 +47,18 @@ module Api
         end
 
         private
+
+        def register
+          resource.terms << Term.latest_version
+          resource.save!
+        rescue ActiveRecord::RecordNotUnique
+          # Signed up concurrently with the same email
+          handle_registered_email
+        end
+
+        def handle_registered_email
+          User.find_for_authentication(email: resource.email)&.handle_sign_up_attempt
+        end
 
         def sign_up_attributes
           [

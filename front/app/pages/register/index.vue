@@ -2,10 +2,9 @@
 import { toast } from '@yusufceng1z/ding-vue';
 import { object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
-import type { FormSubmitEvent } from '@nuxt/ui';
+import type { Form, FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
 import { ROUTES } from '~/constants/routeNames';
-import type { User } from '~/types/user';
 
 useSeoMeta({
   title: 'Fandex - Inscription',
@@ -60,6 +59,26 @@ const schema = object({
     .oneOf([yupRef('password')], 'Les mots de passe doivent correspondre')
 });
 
+// API attributes in error: the form field, and the subject completing the API message (e.g. "n'est pas valide").
+// The API never reports a registered email, not to disclose it
+const API_ERROR_FIELDS: Record<string, { name: string; subject: string }> = {
+  email: { name: 'email', subject: 'Cet email' },
+  username: { name: 'username', subject: "Ce nom d'utilisateur" },
+  password: { name: 'password', subject: 'Le mot de passe' },
+  password_confirmation: { name: 'passwordConfirmation', subject: 'La confirmation' }
+};
+
+// Devise answers `{ errors: { attribute: [messages] } }`: each message goes under its field
+const toFieldErrors = (errors: Record<string, string[]> = {}) =>
+  Object.entries(errors).flatMap(([attribute, messages]) => {
+    const field = API_ERROR_FIELDS[attribute];
+    return field
+      ? messages.map((message) => ({ name: field.name, message: `${field.subject} ${message}` }))
+      : [];
+  });
+
+const form = ref<Form<typeof schema> | null>(null);
+
 const registerForm = reactive({
   username: '',
   email: '',
@@ -77,7 +96,7 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     return;
   }
 
-  const { data, error } = await useApiFetch<User>('/users/sign_up', {
+  const { error } = await useApiFetch('/users/sign_up', {
     method: 'POST',
     body: {
       user: {
@@ -90,25 +109,35 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
   });
 
   if (error.value) {
-    toast.error('Erreur', {
-      description:
-        (error.value.data as { error?: string } | undefined)?.error ||
-        "Erreur lors de l'inscription"
+    if (error.value.statusCode === 429) {
+      toast.error('Trop de tentatives', { description: 'Veuillez réessayer plus tard.' });
+      return;
+    }
+
+    const fieldErrors = toFieldErrors(
+      (error.value.data as { errors?: Record<string, string[]> } | undefined)?.errors
+    );
+    form.value?.setErrors(fieldErrors);
+    toast.error('Inscription impossible', {
+      description: fieldErrors[0]?.message ?? "Erreur lors de l'inscription"
     });
     return;
   }
 
-  useAuthStore().setCurrentUser(data.value ?? null);
-  toast.success('Succès', { description: 'Votre compte a été créé avec succès.' });
+  // Same answer whether the email is registered or not: the code check comes next in any case
+  usePendingConfirmationEmail().value = event.data.email;
+  toast.success('Vérifiez vos emails', {
+    description: 'Un code de vérification vous a été envoyé.'
+  });
 
-  await navigateTo(ROUTES.registerContent);
+  await navigateTo(ROUTES.registerVerification);
 }
 </script>
 
 <template>
   <div>
     <span class="text-secondary-400 mb-3 inline-block text-xs font-bold uppercase">
-      Étape 1 sur 2
+      Étape 1 sur 3
     </span>
     <h1 class="heading-1 mb-3 font-bold text-pretty">Créez votre espace</h1>
     <h2 class="mb-8 text-gray-300">
@@ -116,6 +145,7 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     </h2>
 
     <UForm
+      ref="form"
       :schema="schema"
       :state="registerForm"
       class="flex w-full flex-col gap-8"

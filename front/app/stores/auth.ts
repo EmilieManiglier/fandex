@@ -111,6 +111,17 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // Keeps the current email: the code sent to the new one can no longer be used
+  async function cancelEmailChange() {
+    try {
+      await useApiFetchRaw()('/users/confirmation', { method: 'DELETE' });
+      await getCurrentUser();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   // Called from a click: $fetch, as useFetch must only be used during setup
   async function logout() {
     try {
@@ -130,6 +141,7 @@ export const useAuthStore = defineStore('auth', () => {
     updateProfile,
     updatePassword,
     updateHiddenContent,
+    cancelEmailChange,
     userFullname
   };
 });

@@ -28,14 +28,78 @@ RSpec.describe Api::V1::Users::RegistrationsController do
       expect(registered_user.terms).to include(latest_term)
     end
 
-    it 'returns the private fields of the new user' do
-      expect(json_response['email']).to eq('new_user@fandex.fr')
+    it_behaves_like 'created status'
+
+    # The response must not differ from the one of a registered email
+    it 'does not return the new user' do
+      expect(response.body).to be_empty
     end
 
-    it 'signs the new user in, so that they can choose their content right away' do
+    it 'does not sign the new user in before they confirm their email' do
       get '/api/v1/users/me'
 
-      expect(json_response['username']).to eq(username)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'sends the confirmation code to the new user' do
+      expect(ActionMailer::Base.deliveries.last.to).to eq(['new_user@fandex.fr'])
+    end
+
+    it 'leaves the email unconfirmed' do
+      expect(User.find_by(username: username)).not_to be_confirmed
+    end
+  end
+
+  describe '#POST /api/v1/users/sign_up with a registered email' do
+    let(:owner) { create(:user) }
+    let(:username) { 'new_user' }
+    let(:email) { owner.email }
+
+    before do
+      sign_out(user)
+      owner.update!(confirmation_sent_at: 1.hour.ago)
+      ActionMailer::Base.deliveries.clear
+      post '/api/v1/users/sign_up', params: {
+        user: { email: email.upcase, username: username, password: 'password', password_confirmation: 'password' }
+      }
+    end
+
+    # Same response as a new email, so that registered emails are not disclosed
+    it_behaves_like 'created status'
+
+    it 'does not create another account' do
+      expect(User.where(email: owner.email).count).to eq(1)
+    end
+
+    it 'tells the owner of the account' do
+      expect(ActionMailer::Base.deliveries.last.subject).to end_with('Vous avez déjà un compte Fandex')
+    end
+
+    it 'tells the owner only once an hour, so that their mailbox cannot be flooded' do
+      post '/api/v1/users/sign_up', params: {
+        user: { email: email, username: 'other_user', password: 'password', password_confirmation: 'password' }
+      }
+
+      expect(ActionMailer::Base.deliveries.count).to eq(1)
+    end
+
+    context 'when the account is not confirmed yet' do
+      let(:owner) { create(:user, :unconfirmed) }
+
+      # Its owner may be signing up again: they get a new code
+      it 'sends a new confirmation code' do
+        expect(ActionMailer::Base.deliveries.last.subject).to end_with('Votre code de vérification')
+      end
+    end
+
+    context 'with another invalid field' do
+      let(:username) { 'x' }
+
+      it_behaves_like 'unprocessable_entity status'
+
+      it 'does not disclose that the email is registered' do
+        expect(json_response['errors']).not_to have_key('email')
+      end
     end
   end
 
@@ -113,18 +177,61 @@ RSpec.describe Api::V1::Users::RegistrationsController do
       let(:params) do
         {
           firstname: 'Jane',
-          lastname: 'Doe',
-          email: 'jane.doe@fandex.fr'
+          lastname: 'Doe'
         }
       end
 
       it_behaves_like 'no_content status'
 
-      it 'updates the profile without requiring the current password' do
+      it 'updates the firstname without requiring the current password' do
         expect(user.firstname).to eq('Jane')
-        expect(user.lastname).to eq('Doe')
-        expect(user.email).to eq('jane.doe@fandex.fr')
       end
+
+      it 'updates the lastname without requiring the current password' do
+        expect(user.lastname).to eq('Doe')
+      end
+    end
+
+    context 'with email updated' do
+      let(:params) { { email: 'jane.doe@fandex.fr' } }
+
+      it_behaves_like 'no_content status'
+
+      it 'keeps the current email until the new one is confirmed' do
+        expect(user.email).to start_with('people')
+      end
+
+      it 'stores the new email, waiting for its confirmation' do
+        expect(user.unconfirmed_email).to eq('jane.doe@fandex.fr')
+      end
+
+      it 'sends the confirmation code to the new email' do
+        expect(ActionMailer::Base.deliveries.map(&:to)).to include(['jane.doe@fandex.fr'])
+      end
+
+      it 'notifies the current email, so that an unexpected change can be cancelled' do
+        subjects = ActionMailer::Base.deliveries.map(&:subject)
+
+        expect(subjects).to include(end_with('Demande de changement de votre adresse email'))
+      end
+
+      it 'returns when the code was sent, so that the front app waits before another one' do
+        get '/api/v1/users/me'
+
+        expect(json_response['confirmation_sent_at']).to be_present
+      end
+
+      it 'keeps the user signed in' do
+        get '/api/v1/users/me'
+
+        expect(json_response['unconfirmed_email']).to eq('jane.doe@fandex.fr')
+      end
+    end
+
+    context 'with an email already used by another user' do
+      let(:params) { { email: create(:user).email } }
+
+      it_behaves_like 'unprocessable_entity status'
     end
 
     context 'with real name published' do

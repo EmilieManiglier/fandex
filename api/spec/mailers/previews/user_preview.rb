@@ -4,7 +4,21 @@
 class UserPreview < ActionMailer::Preview
   def confirmation_instructions_email
     user = User.first
-    DeviseMailer.confirmation_instructions(user, 'fake_token')
+    DeviseMailer.confirmation_instructions(user, '123456')
+  end
+
+  def reconfirmation_instructions_email
+    user = User.first.tap { |first_user| first_user.unconfirmed_email = 'new.email@fandex.fr' }
+    DeviseMailer.confirmation_instructions(user, '123456', to: user.unconfirmed_email)
+  end
+
+  def email_changed_email
+    user = User.first.tap { |first_user| first_user.unconfirmed_email = 'new.email@fandex.fr' }
+    DeviseMailer.email_changed(user)
+  end
+
+  def sign_up_attempt_email
+    UserMailer.sign_up_attempt(User.first)
   end
 
   def reset_password_instructions_email

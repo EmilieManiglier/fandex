@@ -55,10 +55,196 @@ RSpec.describe User do
       expect(user.status).to eq(:active)
     end
 
-    it 'returns :invited when confirmed_at is nil' do
+    it 'returns :invited when the invitation is pending' do
+      user = valid_user
+      user.invitation_token = 'invitation-token'
+      expect(user.status).to eq(:invited)
+    end
+
+    it 'returns :unconfirmed when the email is not confirmed yet' do
       user = valid_user
       user.confirmed_at = nil
-      expect(user.status).to eq(:invited)
+      expect(user.status).to eq(:unconfirmed)
+    end
+  end
+
+  describe 'confirmation on sign up' do
+    let!(:user) { create(:user, :unconfirmed) }
+
+    it 'cannot sign in before confirming the email' do
+      expect(user.active_for_authentication?).to be(false)
+    end
+
+    it 'sends the confirmation code by email' do
+      expect(last_confirmation_code).to be_present
+    end
+
+    it 'stores only the digest of the code' do
+      expect(user.confirmation_code_digest).not_to eq(last_confirmation_code)
+    end
+  end
+
+  describe '#confirm_by_code' do
+    let!(:user) { create(:user, :unconfirmed) }
+    let(:code) { last_confirmation_code }
+
+    context 'with the right code' do
+      before { user.confirm_by_code(code) }
+
+      it 'confirms the email' do
+        expect(user.reload).to be_confirmed
+      end
+
+      it 'clears the code, so that it cannot be used again' do
+        expect(user.reload.confirmation_code_digest).to be_nil
+      end
+    end
+
+    context 'with a wrong code' do
+      let(:wrong_code) { code == '000000' ? '111111' : '000000' }
+
+      before { user.confirm_by_code(wrong_code) }
+
+      it 'does not confirm the email' do
+        expect(user.reload).not_to be_confirmed
+      end
+
+      it 'counts the failed attempt' do
+        expect(user.reload.confirmation_attempts).to eq(1)
+      end
+
+      it 'has an invalid code error' do
+        expect(user.errors.of_kind?(:confirmation_code, :invalid)).to be(true)
+      end
+    end
+
+    context 'with a blank code' do
+      it 'returns false' do
+        expect(user.confirm_by_code('')).to be(false)
+      end
+    end
+
+    context 'when the code has expired' do
+      before do
+        travel(User::CONFIRMATION_CODE_VALIDITY + 1.minute) { user.confirm_by_code(code) }
+      end
+
+      it 'has an expired code error' do
+        expect(user.errors.of_kind?(:confirmation_code, :expired)).to be(true)
+      end
+    end
+
+    context 'when too many wrong codes were typed' do
+      before do
+        user.update!(confirmation_attempts: User::CONFIRMATION_CODE_MAX_ATTEMPTS)
+        user.confirm_by_code(code)
+      end
+
+      it 'refuses even the right code' do
+        expect(user.reload).not_to be_confirmed
+      end
+
+      it 'has a too many attempts error' do
+        expect(user.errors.of_kind?(:confirmation_code, :too_many_attempts)).to be(true)
+      end
+    end
+
+    context 'when the email is already confirmed' do
+      let(:user) { create(:user) }
+      let(:code) { '123456' }
+
+      before { user.confirm_by_code(code) }
+
+      it 'has an already confirmed error' do
+        expect(user.errors.of_kind?(:email, :already_confirmed)).to be(true)
+      end
+    end
+  end
+
+  describe 'email change' do
+    let(:user) { create(:user) }
+    let(:previous_email) { user.email }
+
+    before do
+      previous_email
+      user.update!(email: 'new.email@fandex.fr')
+    end
+
+    it 'keeps the current email until the new one is confirmed' do
+      expect(user.reload.email).to eq(previous_email)
+    end
+
+    it 'sends the code to the new email' do
+      expect(ActionMailer::Base.deliveries.map(&:to)).to include(['new.email@fandex.fr'])
+    end
+
+    it 'notifies the current email' do
+      expect(ActionMailer::Base.deliveries.map(&:to)).to include([previous_email])
+    end
+
+    it 'replaces the email once the code is confirmed' do
+      user.confirm_by_code(last_confirmation_code)
+      expect(user.reload.email).to eq('new.email@fandex.fr')
+    end
+
+    it 'refuses the code once the email change is cancelled' do
+      code = last_confirmation_code
+      user.cancel_email_change
+      expect(user.confirm_by_code(code)).to be(false)
+    end
+
+    it 'refuses the new email when another user took it in the meantime' do
+      code = last_confirmation_code
+      create(:user, email: 'new.email@fandex.fr')
+      expect(user.confirm_by_code(code)).to be(false)
+    end
+  end
+
+  describe '#resend_confirmation_code' do
+    let(:user) { create(:user, :unconfirmed) }
+    let!(:first_code_digest) { user.confirmation_code_digest }
+
+    context 'when the previous code was sent a few minutes ago' do
+      before do
+        user.update!(confirmation_sent_at: User::CONFIRMATION_CODE_RESEND_DELAY.ago - 1.second,
+                     confirmation_attempts: 3)
+        user.resend_confirmation_code
+      end
+
+      it 'replaces the previous code' do
+        expect(user.reload.confirmation_code_digest).not_to eq(first_code_digest)
+      end
+
+      # Otherwise asking for a code every minute would allow unlimited guesses
+      it 'keeps the failed attempts' do
+        expect(user.reload.confirmation_attempts).to eq(3)
+      end
+    end
+
+    context 'when the previous code was sent before the attempts window' do
+      before do
+        user.update!(confirmation_sent_at: User::CONFIRMATION_CODE_ATTEMPTS_WINDOW.ago - 1.second,
+                     confirmation_attempts: User::CONFIRMATION_CODE_MAX_ATTEMPTS)
+        user.resend_confirmation_code
+      end
+
+      it 'resets the failed attempts' do
+        expect(user.reload.confirmation_attempts).to eq(0)
+      end
+    end
+
+    context 'when the previous code was just sent' do
+      it 'does not send another email' do
+        expect { user.resend_confirmation_code }.not_to(change { ActionMailer::Base.deliveries.count })
+      end
+    end
+
+    context 'when the email is already confirmed' do
+      let(:user) { create(:user) }
+
+      it 'does not send any email' do
+        expect { user.resend_confirmation_code }.not_to(change { ActionMailer::Base.deliveries.count })
+      end
     end
   end
 

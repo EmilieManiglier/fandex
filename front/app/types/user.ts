@@ -17,6 +17,10 @@ export type User = {
   // Whether the firstname and lastname are published to the other users
   show_real_name: boolean;
   username: string;
+  // New email chosen on the profile, waiting for its confirmation code (empty when none)
+  readonly unconfirmed_email: string;
+  // When the last confirmation code was sent
+  readonly confirmation_sent_at: string;
 };
 
 // Fields of another user exposed by the API (e.g. a comment author): the real name only if published

@@ -30,6 +30,7 @@ fr:
         status: Statut
         password: Mot de passe
         password_confirmation: Confirmation du mot de passe
+        confirmation_code: Le code
       term:
         version: Version
         effective_at: Date d'application
@@ -43,6 +44,14 @@ fr:
             name:
               taken: est déjà utilisé par une autre de vos listes
               reserved: est réservé à votre liste de favoris
+        user:
+          attributes:
+            confirmation_code:
+              invalid: est incorrect
+              expired: a expiré, demandez-en un nouveau
+              too_many_attempts: a été saisi trop de fois, demandez-en un nouveau dans une heure
+            email:
+              already_confirmed: est déjà confirmé, vous pouvez vous connecter
       messages:
         record_invalid: 'La validation a échoué : %{errors}'
         restrict_dependent_destroy:
