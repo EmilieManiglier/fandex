@@ -11,11 +11,14 @@ export type User = {
   readonly admin: boolean;
   avatar: string | null;
   readonly created_at: string;
-  firstname: string;
+  firstname: string | null;
   hidden_content: HiddenContent;
-  lastname: string;
+  lastname: string | null;
+  // Whether the firstname and lastname are published to the other users
+  show_real_name: boolean;
   username: string;
 };
 
-// Fields of another user exposed by the API (e.g. a comment author)
-export type PublicUser = Pick<User, 'username' | 'avatar'>;
+// Fields of another user exposed by the API (e.g. a comment author): the real name only if published
+export type PublicUser = Pick<User, 'username' | 'avatar'> &
+  Partial<Pick<User, 'firstname' | 'lastname'>>;

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -233,6 +233,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_090000) do
     t.datetime "updated_at", null: false
     t.string "username"
     t.jsonb "hidden_content", default: {}, null: false
+    t.boolean "show_real_name", default: false, null: false
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["invitation_token"], name: "index_users_on_invitation_token", unique: true

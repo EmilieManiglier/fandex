@@ -28,6 +28,10 @@ RSpec.describe Api::V1::Users::RegistrationsController do
       expect(registered_user.terms).to include(latest_term)
     end
 
+    it 'returns the private fields of the new user' do
+      expect(json_response['email']).to eq('new_user@fandex.fr')
+    end
+
     it 'signs the new user in, so that they can choose their content right away' do
       get '/api/v1/users/me'
 
@@ -120,6 +124,16 @@ RSpec.describe Api::V1::Users::RegistrationsController do
         expect(user.firstname).to eq('Jane')
         expect(user.lastname).to eq('Doe')
         expect(user.email).to eq('jane.doe@fandex.fr')
+      end
+    end
+
+    context 'with real name published' do
+      let(:params) { { show_real_name: true } }
+
+      it_behaves_like 'no_content status'
+
+      it 'publishes the real name without requiring the current password' do
+        expect(user.show_real_name).to be(true)
       end
     end
 

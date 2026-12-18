@@ -62,6 +62,14 @@ RSpec.describe User do
     end
   end
 
+  it 'never discloses the email when rendered without an explicit view' do
+    expect(JSON.parse(create(:user).to_json)).not_to have_key('email')
+  end
+
+  it 'keeps the real name private by default' do
+    expect(valid_user.show_real_name).to be(false)
+  end
+
   describe 'hidden_content' do
     let(:user) { valid_user }
 

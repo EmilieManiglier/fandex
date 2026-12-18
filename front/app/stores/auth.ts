@@ -6,12 +6,7 @@ import type { HiddenContent, User } from '~/types/user';
 export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref<User | null>(null);
 
-  const userFullname = computed(() => {
-    if (!currentUser.value || !currentUser.value.username) return '';
-    if (!currentUser.value.firstname && !currentUser.value.lastname)
-      return currentUser.value.username;
-    return `${currentUser.value.firstname} ${currentUser.value.lastname}`;
-  });
+  const userFullname = computed(() => (currentUser.value ? displayName(currentUser.value) : ''));
 
   async function getCurrentUser() {
     const { data } = await useApiFetch<User | null>('/users/me');
@@ -32,6 +27,7 @@ export const useAuthStore = defineStore('auth', () => {
     lastname: string;
     username: string;
     email: string;
+    showRealName: boolean;
     avatarFile?: File | null;
     removeAvatar?: boolean;
   }) {
@@ -45,6 +41,7 @@ export const useAuthStore = defineStore('auth', () => {
       formData.append('user[lastname]', profileData.lastname);
       formData.append('user[username]', profileData.username);
       formData.append('user[email]', profileData.email);
+      formData.append('user[show_real_name]', String(profileData.showRealName));
       formData.append('user[avatar_image]', profileData.avatarFile);
       body = formData;
     } else {
@@ -54,6 +51,7 @@ export const useAuthStore = defineStore('auth', () => {
           lastname: profileData.lastname,
           username: profileData.username,
           email: profileData.email,
+          show_real_name: profileData.showRealName,
           // An empty string tells ActiveStorage to purge the attachment
           ...(profileData.removeAvatar ? { avatar_image: '' } : {})
         }

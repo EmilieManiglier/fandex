@@ -10,6 +10,19 @@ Sentry.init do |config|
 
   config.send_default_pii = true
 
+  # Sentry only filters the top level keys of the request body: nested params (e.g. user[email],
+  # user[password]) would be sent as is. Apply the Rails filter_parameters to the whole request data.
+  config.before_send = lambda do |event, _hint|
+    request = event.request
+    if request
+      filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+      request.data = filter.filter(request.data) if request.data.is_a?(Hash)
+      request.query_string = filter.filter(request.query_string) if request.query_string.is_a?(Hash)
+    end
+
+    event
+  end
+
   # Enable local Sentry
   config.spotlight = Rails.env.development?
 

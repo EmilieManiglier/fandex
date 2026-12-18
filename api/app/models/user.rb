@@ -50,9 +50,10 @@ class User < ApplicationRecord
     avatar
   end
 
+  # Public fields only, so that rendering a user never discloses their email by mistake:
+  # the private view must be asked for explicitly (see RendersPrivateUser)
   def to_json(_arg = nil)
-    # Tell Devise to use our custom user serializer
-    UserSerializer.render(self, view: :private)
+    UserSerializer.render(self)
   end
 
   def status

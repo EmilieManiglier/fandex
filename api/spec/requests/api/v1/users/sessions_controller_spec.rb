@@ -15,6 +15,10 @@ RSpec.describe Api::V1::Users::SessionsController do
     before { post '/api/v1/users/sign_in', params: { user: params } }
 
     it_behaves_like 'created status'
+
+    it 'returns the private fields of the signed in user' do
+      expect(json_response['email']).to eq(user.email)
+    end
   end
 
   describe '#DELETE /api/v1/users/sign_out' do
@@ -44,6 +48,10 @@ RSpec.describe Api::V1::Users::SessionsController do
 
       it 'returns the current user' do
         expect(json_response['email']).to eq(user.email)
+      end
+
+      it 'returns whether the current user publishes their real name' do
+        expect(json_response['show_real_name']).to be(false)
       end
 
       it 'returns the content hidden by the current user' do

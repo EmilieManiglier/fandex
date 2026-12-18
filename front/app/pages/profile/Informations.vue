@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { toast } from '@yusufceng1z/ding-vue';
-import { object, string, ref as yupRef } from 'yup';
+import { boolean, object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { Form, FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
@@ -21,8 +21,10 @@ const authStore = useAuthStore();
 const { currentUser, userFullname } = storeToRefs(authStore);
 
 const profileSchema = object({
-  lastname: string().required('Ce champ est requis'),
-  firstname: string().required('Ce champ est requis'),
+  // Optional: the real name is only shared if the user explicitly chooses to
+  lastname: string().trim().default(''),
+  firstname: string().trim().default(''),
+  showRealName: boolean().default(false),
   email: string().email('Email invalide').required('Ce champ est requis'),
   username: string()
     .min(3, "Le nom d'utilisateur doit comporter au moins 3 caractères")
@@ -39,7 +41,8 @@ const profile = reactive<ProfileFormState>({
   lastname: '',
   firstname: '',
   email: '',
-  username: ''
+  username: '',
+  showRealName: false
 });
 
 const avatarInput = ref<HTMLInputElement | null>(null);
@@ -98,11 +101,13 @@ watch(
     () => currentUser.value?.lastname,
     () => currentUser.value?.firstname,
     () => currentUser.value?.email,
-    () => currentUser.value?.username
+    () => currentUser.value?.username,
+    () => currentUser.value?.show_real_name
   ],
-  ([lastname, firstname, email, username]) => {
+  ([lastname, firstname, email, username, showRealName]) => {
     if (!currentUser.value) return;
 
+    profile.showRealName = !!showRealName;
     profile.lastname = lastname ?? '';
     profile.firstname = firstname ?? '';
     profile.email = email ?? '';
@@ -147,6 +152,7 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
     lastname: event.data.lastname,
     username: event.data.username,
     email: event.data.email,
+    showRealName: event.data.showRealName,
     avatarFile: avatarFile.value,
     removeAvatar: avatarRemoved.value
   });
@@ -293,6 +299,23 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
           <UFormField label="Nom" name="lastname">
             <UInput v-model="profile.lastname" class="w-full" />
           </UFormField>
+
+          <div class="flex flex-col gap-3 md:col-span-2">
+            <USwitch
+              v-model="profile.showRealName"
+              label="Afficher mon nom et prénom publiquement"
+              description="Ils apparaîtront à la place de votre pseudonyme auprès des autres membres, par exemple sur vos commentaires publics."
+            />
+
+            <p class="flex items-start gap-2 text-xs text-gray-300">
+              <UIcon name="lucide:info" class="mt-px size-4 shrink-0" aria-hidden="true" />
+              <span>
+                Votre adresse e-mail n'est jamais rendue publique. Vos nom et prénom, facultatifs,
+                ne le sont qu'avec votre accord : tant que l'option ci-dessus est désactivée, les
+                autres membres ne voient que votre pseudonyme.
+              </span>
+            </p>
+          </div>
 
           <UFormField label="Adresse e-mail" name="email">
             <UInput v-model="profile.email" type="email" class="w-full" />

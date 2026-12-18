@@ -6,6 +6,7 @@ module Api
       # SessionsController
       class SessionsController < Devise::SessionsController
         include ApiConcern
+        include RendersPrivateUser
 
         def show
           return render401 unless current_user

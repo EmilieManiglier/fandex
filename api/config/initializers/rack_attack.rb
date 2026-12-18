@@ -13,6 +13,12 @@ module Rack
       req.ip if req.path == '/api/v1/users/password' && req.post?
     end
 
+    # Throttle sign ups to 10 per hour per IP address: slows down the creation of accounts in bulk,
+    # and the attempts to find out which emails are registered
+    throttle('sign_up/ip', limit: 10, period: 1.hour) do |req|
+      req.ip if req.path == '/api/v1/users/sign_up' && req.post?
+    end
+
     # Every request form running WorksController#suggestions: GET and HEAD (Rails routes HEAD to GET actions),
     # with or without a format suffix (the route rejects suffixes, but the throttle must not depend on it).
     # Rack::Attack already normalizes the path like the router (trailing and duplicate slashes).
@@ -32,6 +38,7 @@ module Rack
     self.throttled_responder = lambda do |request|
       message = case request.env['rack.attack.matched']
                 when 'password_reset/ip' then 'Too many password reset attempts. Please try again later.'
+                when 'sign_up/ip' then 'Too many sign up attempts. Please try again later.'
                 when 'works_suggestions/ip' then 'Too many search requests. Please try again later.'
                 when 'works_facets/ip' then 'Too many filter requests. Please try again later.'
                 else 'Too many requests. Please try again later.'

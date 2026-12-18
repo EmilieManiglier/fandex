@@ -47,12 +47,9 @@ module JsonErrors
         Sentry.set_tags(tech: 'rails')
         Sentry.set_tags(request_id: request.headers['X-Request-Id']) if request.headers['X-Request-Id'].present?
 
+        # The id is enough to find the user: their email is never sent to a third party
         if current_user.present?
-          Sentry.set_user(
-            id: current_user.id,
-            email: current_user.email,
-            ip_address: request.ip
-          )
+          Sentry.set_user(id: current_user.id, ip_address: request.ip)
         else
           Sentry.set_user({})
         end

@@ -34,6 +34,14 @@ RSpec.describe Api::V1::CommentsController do
       it 'only exposes the public fields of the author' do
         expect(json_response.first['author'].keys).to contain_exactly('username', 'avatar')
       end
+
+      context 'when the author publishes their real name' do
+        let(:user) { create(:user, firstname: 'Jane', lastname: 'Doe', show_real_name: true) }
+
+        it 'exposes the real name of the author' do
+          expect(json_response.first['author']).to include('firstname' => 'Jane', 'lastname' => 'Doe')
+        end
+      end
     end
 
     describe 'POST /api/v1/works/:work_id/comments' do
