@@ -41,12 +41,11 @@ export const CATALOGUE_FILTERS: CatalogueFilter[] = [
     params: ['min_rating'],
     facet: 'min_rating',
     description: 'Note globale minimale, sur 10',
-    options: [
-      { value: '9', label: '9 et plus' },
-      { value: '8', label: '8 et plus' },
-      { value: '7', label: '7 et plus' },
-      { value: '6', label: '6 et plus' }
-    ],
+    // From 10 down to 1: a minimal rating of 10 only matches the works rated 10
+    options: Array.from({ length: 10 }, (_, index) => 10 - index).map((rating) => ({
+      value: String(rating),
+      label: rating === 10 ? '10' : `${rating} et plus`
+    })),
     chipLabel: (optionLabel) => `Note ${optionLabel}`
   },
   {
@@ -72,15 +71,29 @@ export const CATALOGUE_FILTERS: CatalogueFilter[] = [
     pinned: false,
     params: ['hide_listed'],
     requiresAuth: true,
+    catalogueOnly: true,
     description: 'Cacher les œuvres déjà présentes dans vos listes'
   }
 ];
 
 export const DEFAULT_SORT = 'latest';
 export const RELEVANCE_SORT = 'relevance';
+export const LIST_DEFAULT_SORT = 'last_added';
 
 export const SORT_OPTIONS: SortOption[] = [
   { value: RELEVANCE_SORT, label: 'Pertinence', params: {}, requiresSearch: true },
+  {
+    value: LIST_DEFAULT_SORT,
+    label: 'Derniers ajouts',
+    params: { sort_by: 'added_at', sort_order: 'desc' },
+    listOnly: true
+  },
+  {
+    value: 'first_added',
+    label: 'Premiers ajouts',
+    params: { sort_by: 'added_at', sort_order: 'asc' },
+    listOnly: true
+  },
   {
     value: DEFAULT_SORT,
     label: 'Plus récentes',

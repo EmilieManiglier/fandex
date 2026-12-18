@@ -97,7 +97,9 @@ async function handleAddWork(work: Work) {
     title="Ajouter une œuvre"
     :description="`Recherchez une oeuvre à ajouter dans ${list.name}`"
   >
-    <UButton icon="material-symbols:add-rounded"> Ajouter une œuvre </UButton>
+    <slot>
+      <UButton icon="material-symbols:add-rounded"> Ajouter une œuvre </UButton>
+    </slot>
 
     <template #body>
       <div class="p-1">

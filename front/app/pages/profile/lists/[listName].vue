@@ -2,7 +2,11 @@
 import { toast } from '@yusufceng1z/ding-vue';
 import AddWorkToListModal from '../-components/AddWorkToListModal.vue';
 import ListForm from '../-components/ListForm.vue';
+import ActiveFilterChips from '~/components/catalogue/ActiveFilterChips.vue';
+import CatalogueToolbar from '~/components/catalogue/CatalogueToolbar.vue';
+import NoMatchingWorks from '~/components/catalogue/NoMatchingWorks.vue';
 import { ROUTES } from '~/constants/routeNames';
+import type { DropdownMenuItem } from '@nuxt/ui';
 import { FAVORITES_SLUG, type List } from '~/types/list';
 import type { Work } from '~/types/work';
 
@@ -11,10 +15,29 @@ definePageMeta({ path: `${ROUTES.profileLists}/:listName`, layout: 'profile-layo
 const route = useRoute();
 const { removeWorkFromList } = useWorkList();
 const apiFetch = useApiFetchRaw();
+const { $viewport } = useNuxtApp();
+const isMobile = computed(() => $viewport.isLessThan('tablet'));
 
 const routeListName = String(route.params.listName || '');
 
-const { data: list, refresh: refreshList } = await useApiFetch<List>(`/lists/${routeListName}`);
+// The catalogue filters apply to the works of this list
+const scope = { listSlug: routeListName };
+provideCatalogueScope(scope);
+const {
+  currentPage,
+  worksData,
+  facets,
+  blockingFilter,
+  refresh: refreshFilteredWorks,
+  ready
+} = useCatalogueWorks(scope);
+
+// Only the slugs of the list works are needed, to tell which works can still be added: the displayed
+// works come filtered and paginated from useCatalogueWorks
+const [{ data: list, refresh: refreshList }] = await Promise.all([
+  useApiFetch<List>(`/lists/${routeListName}`, { query: { view: 'with_work_slugs' } }),
+  ready
+]);
 const listModalOpen = ref(false);
 const deleteModalOpen = ref(false);
 const workToRemove = ref<Work | null>(null);
@@ -34,11 +57,16 @@ onBeforeUnmount(() => {
   breadcrumbLabel.value = null;
 });
 
-const listWorks = computed(() => list.value?.works ?? []);
-const listWorkSlugs = computed(() => new Set(listWorks.value.map((work) => work.slug)));
+const listWorkSlugs = computed(() => list.value?.work_slugs ?? []);
+const hasWorks = computed(() => (list.value?.works_count ?? 0) > 0);
+const filteredWorks = computed(() => worksData.value?.works ?? []);
+
+async function refreshWorks() {
+  await Promise.all([refreshList(), refreshFilteredWorks()]);
+}
 
 async function handleWorkAdded() {
-  await refreshList();
+  await refreshWorks();
 }
 
 async function handleListUpdated(updatedList: List) {
@@ -59,9 +87,29 @@ async function handleRemoveWork(work: Work) {
   const removed = await removeWorkFromList(list.value, work.slug);
   if (!removed) return;
 
-  await refreshList();
+  await refreshWorks();
   workToRemove.value = null;
 }
+
+const worksCountLabel = computed(() => {
+  const count = list.value?.works_count ?? 0;
+  return `${formatExactCount(count)} œuvre${count > 1 ? 's' : ''}`;
+});
+
+// Managing the list is secondary: its actions are grouped in a menu next to the main action
+const listMenuItems = computed<DropdownMenuItem[]>(() => [
+  {
+    label: 'Modifier la liste',
+    icon: 'lucide:pencil',
+    onSelect: () => (listModalOpen.value = true)
+  },
+  {
+    label: 'Supprimer la liste',
+    icon: 'lucide:trash-2',
+    color: 'error',
+    onSelect: () => (deleteModalOpen.value = true)
+  }
+]);
 
 function openRemoveWorkModal(work: Work) {
   workToRemove.value = work;
@@ -81,13 +129,10 @@ async function handleDeleteList() {
 
 <template>
   <div class="max-lg:p-4">
-    <div v-if="list" class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-start">
-      <div>
-        <div class="mb-3 flex items-center gap-4">
-          <h2 class="heading-3 font-bold">
-            {{ listName }}
-          </h2>
-
+    <header v-if="list" class="mb-6">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <h2 class="heading-3 font-bold break-words">{{ listName }}</h2>
           <UBadge
             :icon="list.is_public ? 'mdi:earth' : 'mdi:lock'"
             size="md"
@@ -95,44 +140,60 @@ async function handleDeleteList() {
             variant="solid"
             class="rounded-full text-gray-100"
           >
-            {{ list?.is_public ? 'Publique' : 'Privée' }}
+            {{ list.is_public ? 'Publique' : 'Privée' }}
           </UBadge>
         </div>
 
-        <p v-if="list.description" class="text-sm text-gray-400">
-          {{ list.description }}
-        </p>
-      </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <!-- An empty list shows its own call to action below -->
+          <AddWorkToListModal
+            v-if="hasWorks"
+            :list="list"
+            :existing-work-slugs="listWorkSlugs"
+            @added="handleWorkAdded"
+          >
+            <UButton icon="material-symbols:add-rounded" class="min-h-11 lg:min-h-9">
+              Ajouter<span class="max-sm:hidden">&nbsp;une œuvre</span>
+            </UButton>
+          </AddWorkToListModal>
 
-      <div v-if="!isFavoritesList" class="flex flex-wrap items-center gap-4">
-        <UModal v-model:open="listModalOpen">
-          <UButton size="sm" variant="ghost" @click="listModalOpen = true">
-            Modifier la liste
-          </UButton>
-
-          <template #content>
-            <ListForm
-              :list-to-edit="list"
-              @updated="handleListUpdated"
-              @close="listModalOpen = false"
+          <UDropdownMenu v-if="!isFavoritesList" :items="listMenuItems" :content="{ align: 'end' }">
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="lucide:ellipsis-vertical"
+              class="size-11 justify-center lg:size-9"
+              aria-label="Gérer la liste"
             />
-          </template>
-        </UModal>
-
-        <ConfirmModal
-          v-model:open="deleteModalOpen"
-          title="Supprimer cette liste ?"
-          description="Cette action est irréversible. Les œuvres qu'elle contient ne seront pas supprimées."
-          confirm-label="Supprimer"
-          @confirm="handleDeleteList"
-        >
-          <UButton color="error" variant="ghost" size="sm">Supprimer la liste</UButton>
-        </ConfirmModal>
+          </UDropdownMenu>
+        </div>
       </div>
-    </div>
+
+      <p v-if="list.description" class="mt-2 text-sm text-gray-400">{{ list.description }}</p>
+      <p class="mt-1 text-sm text-gray-300">{{ worksCountLabel }}</p>
+
+      <UModal v-if="!isFavoritesList" v-model:open="listModalOpen">
+        <template #content>
+          <ListForm
+            :list-to-edit="list"
+            @updated="handleListUpdated"
+            @close="listModalOpen = false"
+          />
+        </template>
+      </UModal>
+
+      <ConfirmModal
+        v-if="!isFavoritesList"
+        v-model:open="deleteModalOpen"
+        title="Supprimer cette liste ?"
+        description="Cette action est irréversible. Les œuvres qu'elle contient ne seront pas supprimées."
+        confirm-label="Supprimer"
+        @confirm="handleDeleteList"
+      />
+    </header>
 
     <div
-      v-if="list && listWorks.length === 0"
+      v-if="list && !hasWorks"
       class="flex-center-center border-border flex-col rounded-lg border border-dashed p-4"
     >
       <UIcon name="lucide:library-big" class="mb-8 h-9 w-9" />
@@ -144,20 +205,28 @@ async function handleDeleteList() {
 
       <AddWorkToListModal
         :list="list"
-        :existing-work-slugs="Array.from(listWorkSlugs)"
+        :existing-work-slugs="listWorkSlugs"
         @added="handleWorkAdded"
       />
     </div>
 
-    <template v-else-if="list && listWorks.length > 0">
-      <AddWorkToListModal
-        :list="list"
-        :existing-work-slugs="Array.from(listWorkSlugs)"
-        @added="handleWorkAdded"
+    <template v-else-if="list && hasWorks">
+      <CatalogueToolbar :facets="facets" />
+      <div class="mt-3 lg:hidden">
+        <ActiveFilterChips />
+      </div>
+
+      <NoMatchingWorks
+        v-if="worksData && filteredWorks.length === 0"
+        message="Aucune œuvre de cette liste ne correspond à ces filtres."
+        :blocking-filter="blockingFilter"
       />
 
-      <div class="mt-6 flex flex-wrap gap-4">
-        <WorkCard v-for="work in listWorks" :key="work.slug" :work="work" fixed-size>
+      <div
+        v-else
+        class="my-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,13rem)]"
+      >
+        <WorkCard v-for="work in filteredWorks" :key="work.slug" :work="work" fluid>
           <template #action-bottom>
             <ConfirmModal
               :open="workToRemove?.slug === work.slug"
@@ -167,9 +236,10 @@ async function handleDeleteList() {
               @confirm="handleRemoveWork(work)"
             >
               <UButton
-                color="error"
-                variant="outline"
-                :ui="{ base: 'p-2 mt-2 text-xs' }"
+                color="neutral"
+                variant="ghost"
+                icon="lucide:x"
+                :ui="{ base: 'p-2 mt-2 text-xs text-gray-300' }"
                 @click="openRemoveWorkModal(work)"
               >
                 Retirer
@@ -178,6 +248,16 @@ async function handleDeleteList() {
           </template>
         </WorkCard>
       </div>
+
+      <UPagination
+        v-if="worksData?.meta && worksData.meta.count > worksData.meta.limit"
+        v-model:page="currentPage"
+        :items-per-page="worksData.meta.limit"
+        :total="worksData.meta.count"
+        :sibling-count="isMobile ? 1 : 2"
+        :show-edges="!isMobile"
+        class="flex-center-center mb-6"
+      />
     </template>
   </div>
 </template>

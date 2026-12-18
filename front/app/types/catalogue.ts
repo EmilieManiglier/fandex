@@ -32,6 +32,8 @@ export type CatalogueFilter = {
   // Work types the filter applies to, all of them when omitted
   workTypes?: WorkType[];
   requiresAuth?: boolean;
+  // Not offered within a list (e.g. hiding the listed works)
+  catalogueOnly?: boolean;
   // Static options, filters with dynamic options (e.g. genres) get them from useCatalogueFilterOptions
   options?: FilterOption[];
   // Adds a search field above the options when there are many of them
@@ -54,4 +56,6 @@ export type SortOption = {
   requiresAuth?: boolean;
   // Only offered when a search term is set
   requiresSearch?: boolean;
+  // Only offered within a list
+  listOnly?: boolean;
 };

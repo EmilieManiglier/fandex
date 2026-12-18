@@ -133,7 +133,9 @@ RSpec.describe Api::V1::WorksController do
       end
 
       it 'counts works above each rating threshold' do
-        expect(json_response['min_rating']).to eq({ '6' => 3, '7' => 2, '8' => 1, '9' => 0 })
+        expect(json_response['min_rating']).to eq(
+          { '1' => 3, '2' => 3, '3' => 3, '4' => 3, '5' => 3, '6' => 3, '7' => 2, '8' => 1, '9' => 0, '10' => 0 }
+        )
       end
 
       it 'does not suggest a blocking filter' do
@@ -169,6 +171,20 @@ RSpec.describe Api::V1::WorksController do
 
       it 'counts the statuses with every filter' do
         expect(json_response['status']).to eq({ 'finished' => 1 })
+      end
+    end
+
+    context 'with a list of the current user' do
+      before do
+        user = create(:user)
+        list = create(:list, user: user)
+        create(:list_work, list: list, work: Work.find_by!(work_type: 'serie'))
+        sign_in(user)
+        get path, params: { list: list.slug }
+      end
+
+      it 'counts the works of the list only' do
+        expect(json_response['work_types']).to eq({ 'serie' => 1 })
       end
     end
 
@@ -783,6 +799,14 @@ RSpec.describe Api::V1::WorksController do
 
           expect(json_response['works'].pluck('slug')).to include(drama_work.slug, comedy_work.slug)
         end
+
+        it 'returns every genre of the matching works' do
+          drama_comedy_work = create(:work, genres: [drama, comedy])
+          get '/api/v1/works', params: { genres: [drama.slug], limit: 100 }
+
+          work = json_response['works'].find { |item| item['slug'] == drama_comedy_work.slug }
+          expect(work['genres'].pluck('slug')).to contain_exactly('drama', 'comedy')
+        end
       end
 
       describe 'countries' do
@@ -929,6 +953,102 @@ RSpec.describe Api::V1::WorksController do
         it 'returns every work' do
           expect(slugs).to include(korean_movie.slug, korean_serie.slug)
         end
+      end
+    end
+
+    describe 'list' do
+      let(:user) { create(:user, hidden_content: { movie: ['ko'] }) }
+      let(:list) { create(:list, user: user) }
+      let(:drama) { Genre.create!(name: 'Drama', slug: 'drama') }
+      let!(:first_added) { create(:work, title: 'Alpha', genres: [drama]) }
+      let!(:last_added) { create(:work, title: 'Zulu') }
+      let!(:hidden_work) { create(:work, title: 'Mike', work_type: 'movie', original_language: 'ko') }
+      let!(:unlisted_work) { create(:work) }
+      let(:slugs) { json_response['works'].pluck('slug') }
+
+      before do
+        create(:list_work, list: list, work: first_added, created_at: 3.days.ago)
+        create(:list_work, list: list, work: hidden_work, created_at: 2.days.ago)
+        create(:list_work, list: list, work: last_added, created_at: 1.day.ago)
+        create(:list_work, list: create(:list, user: user), work: unlisted_work)
+      end
+
+      context 'when the list belongs to the current user' do
+        before do
+          sign_in(user)
+          get '/api/v1/works', params: { list: list.slug, limit: 100 }
+        end
+
+        it 'returns the works of the list, including the content hidden by the preferences' do
+          expect(slugs).to contain_exactly(first_added.slug, hidden_work.slug, last_added.slug)
+        end
+
+        it 'orders the latest added works first' do
+          expect(slugs).to eq([last_added.slug, hidden_work.slug, first_added.slug])
+        end
+
+        it 'counts the works of the list' do
+          expect(json_response['meta']['count']).to eq(3)
+        end
+      end
+
+      context 'when sorting by the date added to the list' do
+        before do
+          sign_in(user)
+          get '/api/v1/works', params: { list: list.slug, sort_by: 'added_at', sort_order: 'asc' }
+        end
+
+        it 'orders the first added works first' do
+          expect(slugs).to eq([first_added.slug, hidden_work.slug, last_added.slug])
+        end
+      end
+
+      context 'when sorting by another column' do
+        before do
+          sign_in(user)
+          get '/api/v1/works', params: { list: list.slug, sort_by: 'title', sort_order: 'desc' }
+        end
+
+        it 'orders the works by that column' do
+          expect(slugs).to eq([last_added.slug, hidden_work.slug, first_added.slug])
+        end
+      end
+
+      context 'when filtering the list' do
+        before do
+          sign_in(user)
+          get '/api/v1/works', params: { list: list.slug, genres: ['drama'] }
+        end
+
+        it 'returns the works of the list matching the filters' do
+          expect(slugs).to eq([first_added.slug])
+        end
+      end
+
+      context 'when hiding the listed works' do
+        before do
+          sign_in(user)
+          get '/api/v1/works', params: { list: list.slug, hide_listed: true }
+        end
+
+        it 'ignores the filter' do
+          expect(slugs).to contain_exactly(first_added.slug, hidden_work.slug, last_added.slug)
+        end
+      end
+
+      context 'when the list belongs to another user' do
+        before do
+          sign_in(create(:user))
+          get '/api/v1/works', params: { list: list.slug }
+        end
+
+        it_behaves_like 'not_found status'
+      end
+
+      context 'when anonymous' do
+        before { get '/api/v1/works', params: { list: list.slug } }
+
+        it_behaves_like 'unauthorized status'
       end
     end
 

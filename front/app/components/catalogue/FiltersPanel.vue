@@ -4,10 +4,13 @@ import FilterControl from './FilterControl.vue';
 
 const {
   filters,
+  facets = null,
   initialSection = null,
   bottomSheet = false
 } = defineProps<{
   filters: CatalogueFilter[];
+  // Counts of the applied filters, shown until the counts of the draft are loaded
+  facets?: WorkFacets | null;
   // Section expanded when the panel opens (mobile shortcuts), the active ones are expanded too
   initialSection?: string | null;
   // Mobile: the panel slides from the bottom, otherwise from the right
@@ -15,7 +18,7 @@ const {
 }>();
 const open = defineModel<boolean>('open', { default: false });
 
-const { filters: appliedFilters, applyFilters, apiQuery } = useCatalogueFilters();
+const { scope, filters: appliedFilters, applyFilters, apiQuery } = useCatalogueFilters();
 const { optionsOf, optionCounts } = useCatalogueFilterOptions();
 const apiFetch = useApiFetchRaw();
 const panelComponent = computed(() =>
@@ -30,6 +33,8 @@ let facetsTimeout: ReturnType<typeof setTimeout> | null = null;
 let facetsController: AbortController | null = null;
 
 const draftCount = computed(() => draftFacets.value?.total ?? null);
+// Without counts, every option would be offered for a moment (within a list, the empty ones are hidden)
+const optionsFacets = computed(() => draftFacets.value ?? facets);
 const hasDraftFilters = computed(() =>
   filters.some((filter) =>
     isFilterActive(filter, draft.value[filter.key] ?? emptyFilterValue(filter))
@@ -125,7 +130,7 @@ const panelUi = computed(() =>
     :is="panelComponent"
     v-model:open="open"
     title="Tous les filtres"
-    description="Affiner les œuvres du catalogue"
+    :description="scope ? 'Affiner les œuvres de la liste' : 'Affiner les œuvres du catalogue'"
     :ui="panelUi"
   >
     <template #body>
@@ -170,7 +175,7 @@ const panelUi = computed(() =>
               v-model="draft[filter.key]!"
               :filter="filter"
               :options="optionsOf(filter)"
-              :counts="optionCounts(filter, draftFacets)"
+              :counts="optionCounts(filter, optionsFacets)"
               :class="{ 'max-h-80 overflow-y-auto': filter.searchable }"
             />
           </div>

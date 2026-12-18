@@ -20,8 +20,14 @@ module Api
       end
 
       # GET /api/v1/lists/:slug
+      # With view=with_work_slugs, only the slugs of the works are returned: the works are then fetched
+      # filtered and paginated through GET /api/v1/works?list=:slug
       def show
-        render_list_with_ordered_works(status: :ok)
+        return render_list_with_ordered_works(status: :ok) unless params[:view] == 'with_work_slugs'
+
+        render json: ListSerializer.render_as_json(
+          @list, view: :with_work_slugs, work_slugs_by_list: ListWork.work_slugs_by_list([@list.id])
+        ), status: :ok
       end
 
       # POST /api/v1/lists
