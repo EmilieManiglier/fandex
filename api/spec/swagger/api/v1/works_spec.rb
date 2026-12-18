@@ -3,7 +3,12 @@
 require 'swagger_helper'
 
 RSpec.describe 'api/v1/works', type: :request do
-  before { create(:work, work_type: 'movie', original_language: 'ja', global_rating: 7.5) }
+  let(:signed_in_user) { nil }
+
+  before do
+    create(:work, work_type: 'movie', original_language: 'ja', global_rating: 7.5)
+    sign_in(signed_in_user) if signed_in_user
+  end
 
   path '/api/v1/works/languages' do
     get('original languages of the catalogue works') do
@@ -39,6 +44,8 @@ RSpec.describe 'api/v1/works', type: :request do
                 description: 'Hides the works in the lists of the signed in user'
       parameter name: :all_content, in: :query, type: :boolean, required: false,
                 description: 'Admin only: ignores the content hidden by the signed in user'
+      parameter name: :list, in: :query, type: :string, required: false,
+                description: 'Slug of a list of the signed in user: counts the works of that list only'
 
       response(200, 'successful') do
         let(:work_type) { 'movie' }
@@ -58,6 +65,19 @@ RSpec.describe 'api/v1/works', type: :request do
                  }
                },
                required: ['total', 'work_types', 'genres', 'countries', 'status', 'min_rating', 'blocking_filter']
+
+        run_test!
+      end
+
+      response(401, 'list requested while signed out') do
+        let(:list) { 'to-watch' }
+
+        run_test!
+      end
+
+      response(404, 'list not found') do
+        let(:list) { 'unknown-list' }
+        let(:signed_in_user) { create(:user) }
 
         run_test!
       end

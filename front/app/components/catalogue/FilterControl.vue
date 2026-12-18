@@ -15,15 +15,27 @@ const value = defineModel<FilterValue>({ required: true });
 
 const optionSearch = ref('');
 const currentYear = new Date().getFullYear();
+// A list only holds a few works: most catalogue options would match none of them
+const scope = useCatalogueScope();
+
+const selectedValues = computed(() => (value.value as string[] | null) ?? []);
+
+function isSelected(optionValue: string): boolean {
+  return filter.selection === 'multiple'
+    ? selectedValues.value.includes(optionValue)
+    : value.value === optionValue;
+}
+
+const offeredOptions = computed(() =>
+  scope ? options.filter((option) => !isDisabled(option.value, isSelected(option.value))) : options
+);
 
 const visibleOptions = computed(() => {
   const term = normalizeForSearch(optionSearch.value.trim());
   return term
-    ? options.filter((option) => normalizeForSearch(option.label).includes(term))
-    : options;
+    ? offeredOptions.value.filter((option) => normalizeForSearch(option.label).includes(term))
+    : offeredOptions.value;
 });
-
-const selectedValues = computed(() => (value.value as string[] | null) ?? []);
 const yearRange = computed(() => (value.value as YearRange | null) ?? { from: null, to: null });
 
 function countOf(optionValue: string): number | null {
@@ -42,7 +54,7 @@ function toggleOption(optionValue: string, checked: boolean) {
 
 const radioItems = computed(() => [
   { value: '', label: 'Tous', disabled: false },
-  ...options.map((option) => ({
+  ...offeredOptions.value.map((option) => ({
     ...option,
     disabled: isDisabled(option.value, value.value === option.value)
   }))

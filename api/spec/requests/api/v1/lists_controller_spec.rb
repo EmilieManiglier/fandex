@@ -134,6 +134,22 @@ RSpec.describe Api::V1::ListsController do
         expect(json_response['works'].first['slug']).to eq(work.slug)
       end
 
+      context 'with the work slugs view' do
+        before { get "/api/v1/lists/#{list.slug}", params: { view: 'with_work_slugs' } }
+
+        it 'returns the slugs of the works' do
+          expect(json_response['work_slugs']).to eq([work.slug])
+        end
+
+        it 'returns the number of works' do
+          expect(json_response['works_count']).to eq(1)
+        end
+
+        it 'does not return the works' do
+          expect(json_response).not_to have_key('works')
+        end
+      end
+
       context 'when list does not exist' do
         before { get '/api/v1/lists/non-existent' }
 
@@ -362,6 +378,20 @@ RSpec.describe Api::V1::ListsController do
 
         it 'returns the list with works' do
           expect(json_response['works'].length).to eq(1)
+        end
+      end
+
+      context 'when adding a work with the work slugs view' do
+        before do
+          post "/api/v1/lists/#{list.slug}/works", params: { work_slug: work.slug, view: 'with_work_slugs' }
+        end
+
+        it 'returns the slugs of the works' do
+          expect(json_response['work_slugs']).to eq([work.slug])
+        end
+
+        it 'does not return the works' do
+          expect(json_response).not_to have_key('works')
         end
       end
 

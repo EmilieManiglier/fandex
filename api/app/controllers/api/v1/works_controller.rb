@@ -10,6 +10,7 @@ module Api
 
       before_action :require_admin, only: [:create, :update, :destroy]
       before_action :set_work, only: [:show, :update, :destroy]
+      before_action :set_list, only: [:index, :facets]
 
       def index
         works = works_query.results
@@ -112,7 +113,15 @@ module Api
       private
 
       def works_query
-        WorksQuery.new(work_params, user: current_user)
+        WorksQuery.new(work_params, user: current_user, list: @list)
+      end
+
+      # Given a list of the current user, the works and facets are restricted to that list
+      def set_list
+        return if params[:list].blank?
+        return render401 unless current_user
+
+        @list = current_user.lists.find_by!(slug: params.expect(:list))
       end
 
       def suggestions_limit

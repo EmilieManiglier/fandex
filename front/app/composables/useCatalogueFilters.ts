@@ -2,10 +2,12 @@ import type { LocationQueryRaw } from 'vue-router';
 import {
   CATALOGUE_FILTERS,
   DEFAULT_SORT,
+  LIST_DEFAULT_SORT,
   RELEVANCE_SORT,
   SORT_OPTIONS
 } from '~/constants/catalogueFilters';
 import type { CatalogueFilter, FilterState, FilterValue } from '~/types/catalogue';
+import type { CatalogueScope } from '~/composables/useCatalogueScope';
 import { workTypes, type WorkType } from '~/types/work';
 import {
   filterParams,
@@ -16,8 +18,9 @@ import {
 
 const VALID_WORK_TYPES: string[] = Object.values(workTypes);
 
-// Filters of the catalogue: the URL is the source of truth, so that a filtered search can be shared
-export const useCatalogueFilters = () => {
+// Filters of the catalogue: the URL is the source of truth, so that a filtered search can be shared.
+// Within a list, the same filters apply to the works of the list (the scope is provided by the list page)
+export const useCatalogueFilters = (scope: CatalogueScope = useCatalogueScope()) => {
   const route = useRoute();
   const router = useRouter();
   const { currentUser } = storeToRefs(useAuthStore());
@@ -33,6 +36,7 @@ export const useCatalogueFilters = () => {
 
   function isFilterAvailable(filter: CatalogueFilter, type: WorkType | null): boolean {
     if (filter.requiresAuth && !currentUser.value) return false;
+    if (filter.catalogueOnly && scope) return false;
     return !type || !filter.workTypes || filter.workTypes.includes(type);
   }
 
@@ -43,11 +47,16 @@ export const useCatalogueFilters = () => {
   const sortOptions = computed(() =>
     SORT_OPTIONS.filter(
       (option) =>
-        (!option.requiresAuth || !!currentUser.value) && (!option.requiresSearch || !!search.value)
+        (!option.requiresAuth || !!currentUser.value) &&
+        (!option.requiresSearch || !!search.value) &&
+        (!option.listOnly || !!scope)
     )
   );
 
-  const defaultSort = computed(() => (search.value ? RELEVANCE_SORT : DEFAULT_SORT));
+  const defaultSort = computed(() => {
+    if (search.value) return RELEVANCE_SORT;
+    return scope ? LIST_DEFAULT_SORT : DEFAULT_SORT;
+  });
 
   const sort = computed(() => {
     const value = route.query.sort;
@@ -131,7 +140,8 @@ export const useCatalogueFilters = () => {
       ...paramsOf(state),
       ...sortParams,
       work_type: workType.value ?? undefined,
-      search: search.value || undefined
+      search: search.value || undefined,
+      list: scope?.listSlug
     };
 
     return Object.fromEntries(
@@ -140,6 +150,7 @@ export const useCatalogueFilters = () => {
   }
 
   return {
+    scope,
     workType,
     search,
     sort,

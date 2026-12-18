@@ -8,6 +8,7 @@ import FiltersPanel from './FiltersPanel.vue';
 const { facets = null } = defineProps<{ facets?: WorkFacets | null }>();
 
 const {
+  scope,
   workType,
   setWorkType,
   sort,
@@ -25,8 +26,9 @@ const { $viewport } = useNuxtApp();
 
 const { currentUser } = storeToRefs(useAuthStore());
 
+// The works of a list are shown whatever the preferences
 const isHiddenByPreferences = (type: WorkType) =>
-  !!currentUser.value && isWorkTypeHidden(currentUser.value.hidden_content, type);
+  !scope && !!currentUser.value && isWorkTypeHidden(currentUser.value.hidden_content, type);
 
 const isMobile = computed(() => $viewport.isLessThan('desktop'));
 const panelOpen = ref(false);
@@ -95,9 +97,13 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
 </script>
 
 <template>
+  <!-- The bar spans the whole width of the page: it cancels the padding of the catalogue or profile content -->
   <div
-    class="bg-surface border-border xs:-mx-12 xs:px-12 sticky top-16.25 z-40 -mx-6 flex flex-col gap-3 border-b px-6 py-3 transition-[top] duration-300"
-    :class="{ 'max-lg:top-0': isHeaderHidden }"
+    class="bg-surface border-border sticky top-16.25 z-40 flex flex-col gap-3 border-b py-3 transition-[top] duration-300"
+    :class="[
+      scope ? '-mx-4 px-4 lg:-mx-6 lg:px-6 xl:-mx-12 xl:px-12' : 'xs:-mx-12 xs:px-12 -mx-6 px-6',
+      { 'max-lg:top-0': isHeaderHidden }
+    ]"
   >
     <div class="flex items-center gap-3">
       <div
@@ -190,8 +196,10 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
     </div>
 
     <div class="flex items-center gap-2 lg:hidden">
+      <!-- Within a list, adding a work stays the main action of the page -->
       <UButton
-        color="primary"
+        :color="scope ? 'neutral' : 'primary'"
+        :variant="scope ? 'outline' : 'solid'"
         icon="lucide:sliders-horizontal"
         class="min-h-11 shrink-0"
         aria-haspopup="dialog"
@@ -243,6 +251,7 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
     <FiltersPanel
       v-model:open="panelOpen"
       :filters="panelFilters"
+      :facets="facets"
       :initial-section="panelSection"
       :bottom-sheet="isMobile"
     />

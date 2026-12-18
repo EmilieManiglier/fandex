@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { WorkFacets } from '~/types/catalogue';
-import { workTypeLabelPlurals, type PaginatedWorks, type WorkType } from '~/types/work';
-import ActiveFilterChips from './-components/ActiveFilterChips.vue';
-import CatalogueToolbar from './-components/CatalogueToolbar.vue';
+import type { WorkType } from '~/types/work';
+import ActiveFilterChips from '~/components/catalogue/ActiveFilterChips.vue';
+import CatalogueToolbar from '~/components/catalogue/CatalogueToolbar.vue';
+import NoMatchingWorks from '~/components/catalogue/NoMatchingWorks.vue';
 
 const props = defineProps<{ workType?: WorkType; onSearchPage?: boolean }>();
 
@@ -15,70 +15,11 @@ useSeoMeta({
     'Découvrez une vaste collection de tous genres sur Fandex. Suivez, notez et partagez vos avis sur vos œuvres préférées.'
 });
 
-const route = useRoute();
-const router = useRouter();
 const { $viewport } = useNuxtApp();
 const isMobile = computed(() => $viewport.isLessThan('tablet'));
 
-const {
-  search,
-  workType,
-  availableFilters,
-  filters,
-  setFilter,
-  setWorkType,
-  removeSearch,
-  apiQuery
-} = useCatalogueFilters();
-const { optionLabel } = useCatalogueFilterOptions();
-
-const currentPage = computed({
-  get: () => Number(route.query.page) || 1,
-  set: async (value) => {
-    await router.push({ query: { ...route.query, page: value > 1 ? value : undefined } });
-    // Nuxt keeps the scroll position when only the query changes: go back to the top of the list
-    window.scrollTo({ top: 0 });
-  }
-});
-
-const worksQuery = computed(() => ({ ...apiQuery(), page: currentPage.value }));
-const facetsQuery = computed(() => apiQuery());
-
-const [{ data: worksData }, { data: facets }] = await Promise.all([
-  useApiFetch<PaginatedWorks>('/works', { query: worksQuery }),
-  useApiFetch<WorkFacets>('/works/facets', { query: facetsQuery })
-]);
-
-// When nothing matches, the API tells which filter brings back the most works once removed
-const blockingFilter = computed(() => {
-  const blocking = facets.value?.blocking_filter;
-  if (!blocking) return null;
-
-  const count = `${formatExactCount(blocking.count)} œuvre${blocking.count > 1 ? 's' : ''}`;
-
-  if (blocking.filter === 'search') {
-    return { label: `Retirer la recherche « ${search.value} »`, count, remove: removeSearch };
-  }
-  if (blocking.filter === 'work_type' && workType.value) {
-    return {
-      label: `Voir tous les types, pas seulement les ${workTypeLabelPlurals[workType.value].toLowerCase()}`,
-      count,
-      remove: () => setWorkType(null)
-    };
-  }
-
-  const filter = availableFilters.value.find((item) => item.key === blocking.filter);
-  if (!filter) return null;
-
-  const summary = summarizeFilterValue(filter, filters.value[filter.key]!, (value) =>
-    optionLabel(filter, value)
-  );
-  return {
-    label: `Retirer le filtre ${filter.label}${summary ? ` (${summary})` : ''}`,
-    count,
-    remove: () => setFilter(filter.key, emptyFilterValue(filter))
-  };
-});
+const { currentPage, worksData, facets, blockingFilter, ready } = useCatalogueWorks();
+await ready;
 </script>
 
 <template>
@@ -100,22 +41,11 @@ const blockingFilter = computed(() => {
       <ActiveFilterChips />
     </div>
 
-    <div
+    <NoMatchingWorks
       v-if="worksData && worksData.works.length === 0"
-      class="mt-12 flex flex-col items-center gap-4 text-center"
-      role="status"
-    >
-      <p class="text-gray-300">Aucune œuvre ne correspond à ces filtres.</p>
-      <UButton
-        v-if="blockingFilter"
-        color="primary"
-        variant="outline"
-        @click="blockingFilter.remove"
-      >
-        {{ blockingFilter.label }}
-        <span class="font-normal text-gray-300">· {{ blockingFilter.count }}</span>
-      </UButton>
-    </div>
+      message="Aucune œuvre ne correspond à ces filtres."
+      :blocking-filter="blockingFilter"
+    />
 
     <div
       v-else-if="worksData"

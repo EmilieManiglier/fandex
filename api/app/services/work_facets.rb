@@ -3,7 +3,7 @@
 # Counts the works matching the catalogue filters, and for each filter option the works it would match.
 # Each facet ignores its own filter so that the counts of the other options stay meaningful.
 class WorkFacets
-  MIN_RATING_THRESHOLDS = [6, 7, 8, 9].freeze
+  MIN_RATING_THRESHOLDS = (1..10).to_a.freeze
 
   def initialize(query)
     @query = query

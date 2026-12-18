@@ -4,10 +4,26 @@ import { ROUTES } from '~/constants/routeNames';
 import type { FranchiseWork } from '~/types/franchise';
 import { workTypeLabels, type Work } from '~/types/work';
 
-const { work, fixedSize = false } = defineProps<{
+const {
+  work,
+  fixedSize = false,
+  fluid = false
+} = defineProps<{
   work: Work | FranchiseWork;
   fixedSize?: boolean;
+  // Fills its grid cell, up to the width of a fixed size card, with the poster keeping its ratio
+  fluid?: boolean;
 }>();
+
+const articleClass = computed(() => {
+  if (fluid) return 'w-full max-w-52';
+  return fixedSize ? 'w-35 md:w-48 lg:w-52' : 'h-auto w-auto';
+});
+
+const posterClass = computed(() => {
+  if (fluid) return 'aspect-2/3 w-full';
+  return fixedSize ? 'h-50 w-35 md:h-64 md:w-48 lg:h-80 lg:w-52' : 'h-64 lg:h-72 xl:h-86';
+});
 
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
@@ -37,13 +53,11 @@ async function handleFavoriteClick() {
 
 <template>
   <div>
-    <article class="group relative" :class="fixedSize ? 'w-35 md:w-48 lg:w-52' : 'h-auto w-auto'">
+    <article class="group relative" :class="articleClass">
       <NuxtLink :to="`${ROUTES.catalogue}/${work.slug}`" class="outline-none">
         <div
           class="focus-within:border-primary border-border relative overflow-hidden rounded-lg border"
-          :class="[
-            fixedSize ? 'h-50 w-35 md:h-64 md:w-48 lg:h-80 lg:w-52' : 'h-64 lg:h-72 xl:h-86'
-          ]"
+          :class="posterClass"
         >
           <UTooltip
             text="Connectez-vous pour ajouter ce contenu dans vos favoris"

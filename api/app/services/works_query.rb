@@ -2,6 +2,7 @@
 
 # Builds the catalogue works relation from the request params.
 # Shared by the works list (filtered, sorted) and its facets (counts computed while ignoring one filter).
+# Given a list, the same filters apply to the works of that list instead of the whole catalogue.
 class WorksQuery
   # Filters the user can set from the catalogue, with the params each one reads
   FILTER_PARAMS = {
@@ -17,6 +18,8 @@ class WorksQuery
 
   SORTABLE_COLUMNS = ['title', 'work_type', 'status', 'global_rating', 'release_date'].freeze
   EXPLICIT_SORT_PARAMS = [:sort_by, :user_rating, :rating, :with_top_rating].freeze
+  # Date the work was added to the list, only sortable within a list
+  ADDED_AT_SORT = 'added_at'
 
   def self.default_order
     Work.arel_table[:release_date].desc.nulls_last
@@ -30,9 +33,10 @@ class WorksQuery
     user.hidden_content
   end
 
-  def initialize(params, user: nil)
+  def initialize(params, user: nil, list: nil)
     @params = params
     @user = user
+    @list = list
   end
 
   # Works matching every filter except the ones listed in `except` (keys of FILTER_PARAMS), without ordering
@@ -40,11 +44,13 @@ class WorksQuery
     (FILTER_PARAMS.keys - except).reduce(base_scope) { |works, key| send(:"filter_#{key}", works) }
   end
 
-  # Filtered works, eager loaded and sorted for the works list
+  # Filtered works, eager loaded and sorted for the works list.
+  # `preload` rather than `includes`: joined by a filter (e.g. genres), an association would be eager loaded
+  # in the same query, dropping the extra selected columns and keeping only the genres matching the filter
   def results
-    works = relation.includes(:genres, :work_genres, :poster_image_attachment, :banner_image_attachment,
-                              :rich_text_synopsis)
-    works = works.select('works.*, work_ratings.score') if user_rating_sort?
+    works = relation.preload(:genres, :work_genres, :poster_image_attachment, :banner_image_attachment,
+                             :rich_text_synopsis)
+    works = works.select('works.*', *extra_columns) if extra_columns.any?
     works = works.order_by_search_relevance(search_query) if sort_by_search_relevance?
     works.order(order).distinct
   end
@@ -55,7 +61,7 @@ class WorksQuery
 
   private
 
-  attr_reader :params, :user
+  attr_reader :params, :user, :list
 
   def active?(key)
     return hide_listed? if key == :hide_listed
@@ -66,13 +72,27 @@ class WorksQuery
   end
 
   def base_scope
-    works = Work.where(parent_work_id: nil).excluding_hidden_content(self.class.hidden_content_for(user, params))
+    works = list ? list_works_scope : catalogue_scope
     works = works.joins(:work_ratings).where(work_ratings: { user_id: user.id }) if user_rating_sort?
     works = works.with_rating if params[:rating].present?
 
     Work::FILTERABLE_SCOPES.reduce(works) do |scope, (param_key, scope_name)|
       params[param_key].present? ? scope.public_send(scope_name) : scope
     end
+  end
+
+  def catalogue_scope
+    Work.where(parent_work_id: nil).excluding_hidden_content(self.class.hidden_content_for(user, params))
+  end
+
+  # Every work of the list is shown, even the content hidden by the preferences: the user added it on purpose
+  def list_works_scope
+    Work.joins(:list_works).where(list_works: { list_id: list.id })
+  end
+
+  # Columns selected along with the works, so that the distinct results can be ordered by them
+  def extra_columns
+    [('work_ratings.score' if user_rating_sort?), ('list_works.created_at AS added_at' if list)].compact
   end
 
   def filter_search(works)
@@ -114,9 +134,9 @@ class WorksQuery
     Float(params[:min_rating], exception: false)
   end
 
-  # Only meaningful for a signed in user
+  # Only meaningful for a signed in user browsing the catalogue
   def hide_listed?
-    user.present? && ActiveModel::Type::Boolean.new.cast(params[:hide_listed])
+    user.present? && list.nil? && ActiveModel::Type::Boolean.new.cast(params[:hide_listed])
   end
 
   def user_rating_sort?
@@ -138,16 +158,26 @@ class WorksQuery
     elsif user_rating_sort? then { work_ratings: { score: direction(params[:user_rating]) } }
     elsif params[:rating].present? then { global_rating: direction(params[:rating]) }
     elsif params[:with_top_rating].present? then { global_rating: :desc }
-    else self.class.default_order
+    else fallback_order
     end
+  end
+
+  # The works of a list come latest added first
+  def fallback_order
+    list ? Arel.sql(ADDED_AT_SORT).desc : self.class.default_order
   end
 
   def sort_by_column
     column = params[:sort_by]
-    return self.class.default_order unless SORTABLE_COLUMNS.include?(column)
+    return Arel.sql(ADDED_AT_SORT).public_send(sort_direction) if list && column == ADDED_AT_SORT
+    return fallback_order unless SORTABLE_COLUMNS.include?(column)
 
     # Works without a value (e.g. unrated) come last whatever the direction
-    Work.arel_table[column].public_send(params[:sort_order] == 'desc' ? :desc : :asc).nulls_last
+    Work.arel_table[column].public_send(sort_direction).nulls_last
+  end
+
+  def sort_direction
+    params[:sort_order] == 'desc' ? :desc : :asc
   end
 
   def direction(value)
