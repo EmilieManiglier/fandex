@@ -7,7 +7,12 @@ import {
 } from '~/constants/catalogueFilters';
 import type { CatalogueFilter, FilterState, FilterValue } from '~/types/catalogue';
 import { workTypes, type WorkType } from '~/types/work';
-import { filterParams, isFilterActive, readFilterValue, type FilterParams } from '~/utils/catalogueFilters';
+import {
+  filterParams,
+  isFilterActive,
+  readFilterValue,
+  type FilterParams
+} from '~/utils/catalogueFilters';
 
 const VALID_WORK_TYPES: string[] = Object.values(workTypes);
 
@@ -19,7 +24,9 @@ export const useCatalogueFilters = () => {
 
   const workType = computed<WorkType | null>(() => {
     const value = route.query.work_type;
-    return typeof value === 'string' && VALID_WORK_TYPES.includes(value) ? (value as WorkType) : null;
+    return typeof value === 'string' && VALID_WORK_TYPES.includes(value)
+      ? (value as WorkType)
+      : null;
   });
 
   const search = computed(() => (typeof route.query.search === 'string' ? route.query.search : ''));
@@ -84,7 +91,9 @@ export const useCatalogueFilters = () => {
   }
 
   function clearedParams(): FilterParams {
-    return Object.fromEntries(CATALOGUE_FILTERS.flatMap((filter) => filter.params).map((param) => [param, undefined]));
+    return Object.fromEntries(
+      CATALOGUE_FILTERS.flatMap((filter) => filter.params).map((param) => [param, undefined])
+    );
   }
 
   function clearFilters() {
@@ -109,7 +118,10 @@ export const useCatalogueFilters = () => {
   }
 
   function removeSearch() {
-    updateQuery({ search: undefined, sort: route.query.sort === RELEVANCE_SORT ? undefined : route.query.sort });
+    updateQuery({
+      search: undefined,
+      sort: route.query.sort === RELEVANCE_SORT ? undefined : route.query.sort
+    });
   }
 
   // Params sent to GET /works and GET /works/facets

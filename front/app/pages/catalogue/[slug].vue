@@ -25,8 +25,7 @@ const {
   refresh: refreshComments
 } = await useApiFetch<WorkComment[]>(`/works/${slug.value}/comments`, {
   immediate: false,
-  onResponseError: () =>
-    toast.error('Impossible de charger les commentaires')
+  onResponseError: () => toast.error('Impossible de charger les commentaires')
 });
 
 const commentsLoading = computed(() => commentsStatus.value === 'pending');

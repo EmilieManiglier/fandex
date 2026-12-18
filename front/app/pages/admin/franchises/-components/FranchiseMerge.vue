@@ -75,10 +75,13 @@ async function merge() {
 
   isMerging.value = true;
   try {
-    const franchise = await apiFetch<FranchiseDetails>(`/franchises/${props.franchise.slug}/merge`, {
-      method: 'POST',
-      body: { source_slug: sourceSlug.value }
-    });
+    const franchise = await apiFetch<FranchiseDetails>(
+      `/franchises/${props.franchise.slug}/merge`,
+      {
+        method: 'POST',
+        body: { source_slug: sourceSlug.value }
+      }
+    );
 
     toast.success(`${sourceName.value} a été fusionnée dans ${franchise.name}`);
     selectedSource.value = null;

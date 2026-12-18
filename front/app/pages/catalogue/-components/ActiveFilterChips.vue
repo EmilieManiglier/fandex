@@ -3,7 +3,8 @@ import type { CatalogueFilter, FilterValue, YearRange } from '~/types/catalogue'
 
 type Chip = { id: string; label: string; icon?: string; remove: () => void };
 
-const { search, availableFilters, filters, setFilter, removeSearch, clearAll } = useCatalogueFilters();
+const { search, availableFilters, filters, setFilter, removeSearch, clearAll } =
+  useCatalogueFilters();
 const { optionLabel } = useCatalogueFilterOptions();
 
 function filterChips(filter: CatalogueFilter, value: FilterValue): Chip[] {
@@ -31,9 +32,7 @@ function filterChips(filter: CatalogueFilter, value: FilterValue): Chip[] {
         }
       ];
     case 'toggle':
-      return [
-        { id: filter.key, label: filter.label, remove: () => setFilter(filter.key, false) }
-      ];
+      return [{ id: filter.key, label: filter.label, remove: () => setFilter(filter.key, false) }];
     default:
       return [
         {
@@ -72,7 +71,13 @@ const chips = computed<Chip[]>(() => [
       </button>
     </li>
     <li v-if="chips.length > 1" class="shrink-0">
-      <UButton color="neutral" variant="link" size="sm" class="min-h-11 lg:min-h-8" @click="clearAll">
+      <UButton
+        color="neutral"
+        variant="link"
+        size="sm"
+        class="min-h-11 lg:min-h-8"
+        @click="clearAll"
+      >
         Tout effacer
       </UButton>
     </li>

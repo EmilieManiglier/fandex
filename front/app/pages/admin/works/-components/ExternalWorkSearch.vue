@@ -94,34 +94,34 @@ function selectResult(result: ExternalWork) {
       :placeholder="`Rechercher un titre sur ${sourceLabel}...`"
       class="w-full"
     >
-        <template v-if="query.length" #trailing>
-          <UIcon
-            v-if="isLoading"
-            name="lucide:loader-circle"
-            class="size-4 animate-spin text-gray-400"
-          />
-          <UButton
-            color="neutral"
-            variant="link"
-            size="sm"
-            icon="i-lucide-circle-x"
-            aria-label="Effacer la recherche"
-            @click="query = ''"
-          />
-        </template>
+      <template v-if="query.length" #trailing>
+        <UIcon
+          v-if="isLoading"
+          name="lucide:loader-circle"
+          class="size-4 animate-spin text-gray-400"
+        />
+        <UButton
+          color="neutral"
+          variant="link"
+          size="sm"
+          icon="i-lucide-circle-x"
+          aria-label="Effacer la recherche"
+          @click="query = ''"
+        />
+      </template>
     </UInput>
 
     <p v-if="errorMessage" class="text-error text-sm">{{ errorMessage }}</p>
 
-    <p
-      v-else-if="hasSearched && !isLoading && results.length === 0"
-      class="text-sm text-gray-300"
-    >
+    <p v-else-if="hasSearched && !isLoading && results.length === 0" class="text-sm text-gray-300">
       Aucun résultat sur {{ sourceLabel }}.
     </p>
 
     <ul v-if="results.length" class="border-border divide-border divide-y rounded-lg border">
-      <li v-for="result in results" :key="`${result.source}-${result.tmdb_id ?? result.anilist_id}`">
+      <li
+        v-for="result in results"
+        :key="`${result.source}-${result.tmdb_id ?? result.anilist_id}`"
+      >
         <div class="flex items-center gap-3 p-2">
           <img
             v-if="result.poster"

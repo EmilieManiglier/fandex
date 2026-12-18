@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import type { CatalogueFilter, FilterOption, FilterValue, YearRange } from '~/types/catalogue';
 
-const { filter, options, counts = null } = defineProps<{
+const {
+  filter,
+  options,
+  counts = null
+} = defineProps<{
   filter: CatalogueFilter;
   options: FilterOption[];
   // Number of works per option: options without any work are greyed out
@@ -46,7 +50,10 @@ const radioItems = computed(() => [
 
 function setYear(bound: keyof YearRange, input: string | number) {
   const year = Number(input);
-  value.value = { ...yearRange.value, [bound]: input !== '' && Number.isInteger(year) ? year : null };
+  value.value = {
+    ...yearRange.value,
+    [bound]: input !== '' && Number.isInteger(year) ? year : null
+  };
 }
 </script>
 
@@ -82,7 +89,10 @@ function setYear(bound: keyof YearRange, input: string | number) {
           >
             <template #label>
               <span>{{ option.label }}</span>
-              <span v-if="countOf(option.value) !== null" class="text-xs text-gray-400 tabular-nums">
+              <span
+                v-if="countOf(option.value) !== null"
+                class="text-xs text-gray-400 tabular-nums"
+              >
                 {{ countOf(option.value) }}
               </span>
             </template>
