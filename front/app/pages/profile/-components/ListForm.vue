@@ -27,7 +27,7 @@ const emit = defineEmits<{
 
 const visibilityOptions = [
   { label: 'Privée', value: false, description: 'Visible uniquement par vous' },
-  { label: 'Publique', value: true, description: 'Visible par tous' }
+  { label: 'Publique', value: true, description: 'Visible par tous, prochainement' }
 ];
 
 const listForm = reactive({
@@ -120,8 +120,8 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
 </script>
 
 <template>
-  <div class="p-4">
-    <h2 class="title-md mb-10 font-bold">
+  <div class="min-h-0 overflow-y-auto p-4">
+    <h2 class="title-md mb-6 font-bold">
       {{ isEditMode ? 'Modifier la liste' : 'Nouvelle liste' }}
     </h2>
 
@@ -129,7 +129,7 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
       :schema="schema"
       :state="listForm"
       @submit="handleSubmit"
-      class="flex w-full flex-col gap-8"
+      class="flex w-full flex-col gap-6"
     >
       <p v-if="submitError" class="text-error text-sm">{{ submitError }}</p>
 
@@ -157,9 +157,20 @@ async function handleSubmit(event: FormSubmitEvent<ListFormState>) {
           size="lg"
           :ui="{ item: 'my-2' }"
         />
+
+        <!-- Sharing lists is not available yet: a public list stays visible to its owner only -->
+        <UAlert
+          class="mt-3"
+          color="info"
+          variant="subtle"
+          icon="lucide:info"
+          title="Le partage de listes arrive bientôt"
+          description="En attendant, vos listes ne sont visibles que par vous, même publiques."
+          :ui="{ root: 'p-3', title: 'text-sm', description: 'text-xs' }"
+        />
       </UFormField>
 
-      <div class="mt-8 flex justify-end gap-3">
+      <div class="flex justify-end gap-3">
         <UButton color="neutral" variant="outline" @click="$emit('close')"> Annuler </UButton>
 
         <UButton

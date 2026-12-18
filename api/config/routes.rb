@@ -66,6 +66,8 @@ Rails.application.routes.draw do
         member do
           post 'works', to: 'lists#add_work'
           delete 'works/:work_slug', to: 'lists#remove_work'
+          post 'works/:work_slug/move', to: 'lists#move_work'
+          post 'works/:work_slug/copy', to: 'lists#copy_work'
         end
       end
 

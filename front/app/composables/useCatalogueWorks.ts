@@ -27,6 +27,12 @@ export const useCatalogueWorks = (scope: CatalogueScope = useCatalogueScope()) =
   const blockingFilter = useBlockingFilter(facetsFetch.data, scope);
 
   // Removing works (e.g. from a list) can leave the current page empty: go back to the last page with works
+  // Works hidden because they are in a list: one added to a list from a card must leave the results
+  const { savedAt } = useAddToListModal();
+  watch(savedAt, () => {
+    if (apiQuery().hide_listed) refresh();
+  });
+
   watch(worksFetch.data, (data) => {
     if (!data?.meta || data.works.length || currentPage.value === 1) return;
 

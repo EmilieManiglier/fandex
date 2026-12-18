@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { DropdownMenuItem } from '@nuxt/ui';
 import { toast } from '@yusufceng1z/ding-vue';
 import { ROUTES } from '~/constants/routeNames';
 import type { FranchiseWork } from '~/types/franchise';
@@ -7,12 +8,16 @@ import { workTypeLabels, type Work } from '~/types/work';
 const {
   work,
   fixedSize = false,
-  fluid = false
+  fluid = false,
+  actions = null
 } = defineProps<{
   work: Work | FranchiseWork;
   fixedSize?: boolean;
   // Fills its grid cell, up to the width of a fixed size card, with the poster keeping its ratio
   fluid?: boolean;
+  // Groups of actions following the favorite in the menu of the poster, "Ajouter à une liste" by default
+  // (e.g. a list page offers to move, copy or remove the work instead)
+  actions?: DropdownMenuItem[][] | null;
 }>();
 
 const articleClass = computed(() => {
@@ -29,8 +34,32 @@ const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const { isInFavorites, toggleFavorite } = useFavorites();
 
+const { openAddToList } = useAddToListModal();
+
 const isFavoriteLoading = ref(false);
 const isFavorite = computed(() => isInFavorites(work.slug));
+
+const defaultActions: DropdownMenuItem[][] = [
+  [
+    {
+      label: 'Ajouter à une liste…',
+      icon: 'lucide:bookmark-plus',
+      onSelect: () => openAddToList(work)
+    }
+  ]
+];
+
+// The favorite stays the first action, the other ones follow by group (destructive ones last)
+const menuItems = computed<DropdownMenuItem[][]>(() => [
+  [
+    {
+      label: isFavorite.value ? 'Retirer des favoris' : 'Ajouter aux favoris',
+      icon: isFavorite.value ? 'ic:round-favorite' : 'lucide:heart',
+      onSelect: handleFavoriteClick
+    }
+  ],
+  ...(actions ?? defaultActions)
+]);
 
 async function handleFavoriteClick() {
   if (!currentUser.value) return;
@@ -59,7 +88,9 @@ async function handleFavoriteClick() {
           class="focus-within:border-primary border-border relative overflow-hidden rounded-lg border"
           :class="posterClass"
         >
+          <!-- Signed out: the heart invites to sign in, the actions menu is for signed in users -->
           <UTooltip
+            v-if="!currentUser"
             text="Connectez-vous pour ajouter ce contenu dans vos favoris"
             :delay-duration="0"
             :content="{
@@ -67,10 +98,9 @@ async function handleFavoriteClick() {
               side: 'top',
               sideOffset: 8
             }"
-            :disabled="!!currentUser"
           >
             <UButton
-              class="absolute top-2 right-2 z-30 h-8 w-8 shrink-0 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              class="absolute top-2 right-2 z-30 h-8 w-8 shrink-0 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
               :icon="isFavorite ? 'ic:round-favorite' : 'lucide:heart'"
               :loading="isFavoriteLoading"
               :variant="isFavorite ? 'solid' : 'outline'"
@@ -143,7 +173,29 @@ async function handleFavoriteClick() {
           <span class="capitalize">{{ getLanguageName(work.original_language ?? '') }}</span>
         </p>
       </NuxtLink>
+
+      <div v-if="currentUser" class="absolute top-2 right-2 z-30 flex items-center gap-1.5">
+        <span
+          v-if="isFavorite"
+          role="img"
+          aria-label="En favori"
+          title="En favori"
+          class="bg-primary-strong flex size-8 items-center justify-center rounded-full border border-white/20"
+        >
+          <UIcon name="ic:round-favorite" class="size-4 text-white" />
+        </span>
+
+        <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="lucide:ellipsis-vertical"
+            :loading="isFavoriteLoading"
+            class="size-10 justify-center rounded-full border border-white/20 bg-black/60 p-0 text-white backdrop-blur-sm hover:bg-black/80 lg:size-9 pointer-fine:not-group-hover:not-group-focus-within:not-data-[state=open]:sr-only"
+            :aria-label="`Actions pour ${work.title}`"
+          />
+        </UDropdownMenu>
+      </div>
     </article>
-    <slot name="action-bottom" />
   </div>
 </template>
