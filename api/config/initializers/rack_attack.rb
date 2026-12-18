@@ -7,16 +7,21 @@ Rails.application.config.x.works_suggestions_throttle_limit = 120
 Rails.application.config.x.works_facets_throttle_limit = 120
 
 module Rack
-  # Throttle password reset attempts to 5 per hour per IP address
+  # Throttles of the API endpoints that are costly or open to abuse
   class Attack
+    # The routes accept a format suffix (e.g. /sign_up.json): the throttles must match it too,
+    # otherwise it bypasses them. Rack::Attack already normalizes trailing and duplicate slashes.
+    # Throttle password reset attempts to 5 per hour per IP address
+    password_reset_path = %r{\A/api/v1/users/password(?:\.[^/]+)?\z}
     throttle('password_reset/ip', limit: 5, period: 1.hour) do |req|
-      req.ip if req.path == '/api/v1/users/password' && req.post?
+      req.ip if req.post? && req.path.match?(password_reset_path)
     end
 
     # Throttle sign ups to 10 per hour per IP address: slows down the creation of accounts in bulk,
     # and the attempts to find out which emails are registered
+    sign_up_path = %r{\A/api/v1/users/sign_up(?:\.[^/]+)?\z}
     throttle('sign_up/ip', limit: 10, period: 1.hour) do |req|
-      req.ip if req.path == '/api/v1/users/sign_up' && req.post?
+      req.ip if req.post? && req.path.match?(sign_up_path)
     end
 
     # Every request form running WorksController#suggestions: GET and HEAD (Rails routes HEAD to GET actions),

@@ -32,6 +32,8 @@ const CACHE_TTL = 5 * 60 * 1000;
 const route = useRoute();
 const router = useRouter();
 const apiFetch = useApiFetchRaw();
+const { currentUser } = storeToRefs(useAuthStore());
+const hiddenContentKey = computed(() => JSON.stringify(currentUser.value?.hidden_content ?? {}));
 const listboxId = useId();
 // The search bar is mounted twice (header and mobile full screen search): ids must be unique
 const recentSearchesId = useId();
@@ -146,7 +148,7 @@ async function fetchSuggestions(term: string) {
   }
 }
 
-watch([trimmedTerm, workType], ([term]) => {
+function updateSuggestions(term: string) {
   if (debounceTimeout) clearTimeout(debounceTimeout);
   // The previous term's request must not land during the debounce delay of the new term
   cancelPendingRequest();
@@ -159,8 +161,6 @@ watch([trimmedTerm, workType], ([term]) => {
     return;
   }
 
-  isOpen.value = true;
-
   const cached = getCachedSuggestions(term);
   if (cached) {
     showSuggestions(cached);
@@ -170,6 +170,22 @@ watch([trimmedTerm, workType], ([term]) => {
   isLoading.value = true;
   activeIndex.value = -1;
   debounceTimeout = setTimeout(() => fetchSuggestions(term), DEBOUNCE_DELAY);
+}
+
+watch([trimmedTerm, workType], ([term]) => {
+  if (term.length >= MIN_SEARCH_LENGTH) isOpen.value = true;
+  updateSuggestions(term);
+});
+
+// The API leaves out the content hidden by the user: when it changes (saved preferences, other user
+// signed in), the cached and displayed suggestions are outdated. Compared by value, as the user object
+// is replaced on every reload.
+watch(hiddenContentKey, () => {
+  suggestionsCache.clear();
+  // A hidden work must not stay displayed while the new suggestions load
+  results.value = [];
+  totalCount.value = 0;
+  updateSuggestions(trimmedTerm.value);
 });
 
 onBeforeUnmount(() => {

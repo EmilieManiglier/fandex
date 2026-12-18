@@ -35,6 +35,17 @@ RSpec.describe 'Password reset throttling' do
     end
   end
 
+  describe 'throttling with a format suffix' do
+    before do
+      5.times { post path, params: params }
+      post "#{path}.json", params: params
+    end
+
+    it 'counts the suffixed request with the others and throttles it' do
+      expect(response).to have_http_status(:too_many_requests)
+    end
+  end
+
   describe 'throttling across different IPs' do
     it 'does not throttle when requests come from different IPs' do
       6.times do |i|
