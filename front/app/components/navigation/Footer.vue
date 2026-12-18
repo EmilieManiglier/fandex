@@ -6,6 +6,11 @@ const formatLinks = Object.values(workTypes).map((type) => ({
   label: workTypeLabelPlurals[type],
   to: { path: ROUTES.catalogue, query: { work_type: type } }
 }));
+
+const legalLinks = [
+  { label: 'Mentions légales', to: ROUTES.legalNotice },
+  { label: 'Politique de confidentialité', to: ROUTES.privacyPolicy }
+];
 </script>
 
 <template>
@@ -34,8 +39,15 @@ const formatLinks = Object.values(workTypes).map((type) => ({
     class="app-container flex flex-col gap-2 border-t border-gray-600 py-6 text-xs text-gray-300 max-lg:pb-32 sm:flex-row sm:items-center sm:justify-between"
   >
     <p>&copy; {{ new Date().getFullYear() }} Fandex. Tous droits réservés.</p>
-    <NuxtLink :to="ROUTES.legalNotice" class="hover:text-secondary underline underline-offset-2">
-      Mentions légales
-    </NuxtLink>
+    <nav aria-label="Informations légales" class="flex flex-wrap gap-x-6 gap-y-2">
+      <NuxtLink
+        v-for="link in legalLinks"
+        :key="link.to"
+        :to="link.to"
+        class="hover:text-secondary underline underline-offset-2"
+      >
+        {{ link.label }}
+      </NuxtLink>
+    </nav>
   </div>
 </template>

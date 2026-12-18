@@ -175,6 +175,17 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
       <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">
         Créer mon compte
       </UButton>
+
+      <p class="text-xs text-gray-300">
+        Vos données sont utilisées pour gérer votre compte et vous fournir le service. Pour en
+        savoir plus et exercer vos droits, consultez notre
+        <NuxtLink
+          :to="ROUTES.privacyPolicy"
+          target="_blank"
+          class="hover:text-secondary underline underline-offset-2"
+          >politique de confidentialité</NuxtLink
+        >.
+      </p>
     </UForm>
 
     <NuxtLink
