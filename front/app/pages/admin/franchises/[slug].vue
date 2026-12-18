@@ -69,8 +69,7 @@ function handleMerge(updatedFranchise: FranchiseDetails) {
           target="_blank"
           rel="noopener noreferrer"
           class="underline"
-          >{{ collectionId }}</a
-        ><span v-if="index < tmdbCollectionIds.length - 1">, </span>
+          >{{ collectionId }}</a><span v-if="index < tmdbCollectionIds.length - 1">, </span>
       </template>
     </p>
     <div v-else class="mb-8" />

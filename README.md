@@ -46,7 +46,7 @@ Run these scripts:
 
 ➡️ Backend is avaiable at [http://localhost:3000](http://localhost:3000),
 
-➡️ Error reporting and tracing is available at [http://localhost:8969](http://localhost:8969),
+➡️ Error reporting and tracing: see [Error Monitoring (Sentry)](#error-monitoring-sentry)
 
 ⚠️ You should not need to use the backend URL as all requests to the backend should be proxied by vite.js
 
@@ -63,10 +63,38 @@ Run the command:
 
 ## Error Monitoring (Sentry)
 
-Errors and performance traces of both apps are sent to Sentry. Use one Sentry
-project per app (Rails and Nuxt), each with its own DSN. Leave the DSNs empty
-locally: errors are then only shown in Spotlight
-([http://localhost:8969](http://localhost:8969)).
+Errors and performance traces of both apps are sent to Sentry, with one Sentry
+project per app (Rails and Nuxt), each with its own DSN. Traces of the front
+are propagated to the API, so a page load and the API requests it triggers
+appear in the same trace.
+
+### What is reported
+
+| App | Reported errors |
+| --- | --- |
+| API | Controller errors (HTTP 500, only in `Recette` and `Production`), Active Job and rake task errors |
+| Front, browser | Vue, router and unhandled JavaScript errors |
+| Front, SSR | Errors raised during server-side rendering in the Cloudflare Pages Worker |
+
+Each event carries the logged-in user (email and id on the API, email and
+username on the front). Sensitive data is filtered before sending:
+
+- API: request params are filtered with the Rails `filter_parameters`
+  (`config/initializers/filter_parameter_logging.rb`), nested params included
+- Front: request bodies are never sent, as login and register forms contain
+  passwords
+
+### Local Development
+
+Leave the DSNs empty in `api/.env.development` and `front/.env`: nothing is
+sent to Sentry. API errors and traces can be inspected locally with
+[Spotlight](https://spotlightjs.com), started alongside `./scripts/dev`:
+
+```bash
+npx @spotlightjs/spotlight
+```
+
+➡️ Spotlight is available at [http://localhost:8969](http://localhost:8969)
 
 ### API (Rails)
 
@@ -78,6 +106,8 @@ Configure these variables on the server running the API:
 | `SENTRY_ENV` | `Recette` or `Production` |
 | `SENTRY_TRACES_SAMPLE_RATE` | Share of traced requests, e.g. `0.2` |
 | `SENTRY_RELEASE` | Optional, deployed commit SHA or version |
+
+Healthchecks, assets and bot requests are never traced.
 
 ### Front (Nuxt on Cloudflare Pages)
 
@@ -92,6 +122,11 @@ and the runtime (Settings > Variables and Secrets):
 | `SENTRY_AUTH_TOKEN` | Secret, organization auth token used to upload source maps |
 | `SENTRY_ORG` | Sentry organization slug |
 | `SENTRY_PROJECT` | Nuxt Sentry project slug |
+| `SENTRY_RELEASE` | Optional, defaults to the deployed commit SHA (`CF_PAGES_COMMIT_SHA`) |
+
+Source maps are uploaded to Sentry during the build, then deleted from the
+deployed files. Without `SENTRY_AUTH_TOKEN` (locally or in CI), the build
+succeeds but no source maps are uploaded.
 
 The `nodejs_compat` compatibility flag must be enabled on the Pages project
 (Settings > Runtime) for server-side (SSR) error reporting.
@@ -103,41 +138,6 @@ at 03:17 UTC. It can
 also be started from the Actions tab or the web administration panel. GitHub
 connects to the production server over SSH and runs the deployed Rails code;
 the workflow does not deploy code or need direct database access.
-
-### SSH Configuration
-
-Create a GitHub environment named `production`. Configure these environment
-secrets:
-
-| Secret | Value |
-| --- | --- |
-| `TMDB_SYNC_SSH_HOST` | Production server hostname or IP address |
-| `TMDB_SYNC_SSH_USER` | Dedicated, unprivileged application user |
-| `TMDB_SYNC_SSH_PRIVATE_KEY` | Private key whose public key is authorized on the server |
-| `TMDB_SYNC_SSH_KNOWN_HOSTS` | Server host-key entry, verified through a trusted channel |
-
-Configure these environment variables:
-
-| Variable | Value |
-| --- | --- |
-| `TMDB_SYNC_API_PATH` | Absolute path to the deployed `api` directory |
-| `TMDB_SYNC_SSH_PORT` | Optional SSH port; defaults to `22` |
-
-The server must accept SSH from the runner. For a custom port, the known-hosts
-entry must use `[hostname]:port`. Do not bypass host-key verification.
-
-The SSH user's non-interactive login Bash environment must provide Ruby,
-Bundler, installed application dependencies, and all production environment
-variables needed to boot Rails, including PostgreSQL credentials and the TMDB
-API credentials. Variables configured only in a web-server service are not
-automatically available over SSH. The user needs write access to `api/tmp`.
-This workflow assumes Rails is installed on the host, not inside a container.
-
-Merge the workflow into the default branch to enable scheduled executions.
-Schedules can be delayed; free public repositories can have schedules disabled
-after 60 days of inactivity. GitHub serializes this workflow, but only retains
-one pending run: a new request can replace an older pending request. A server
-file lock also rejects simultaneous imports, including local CLI runs.
 
 ### Web Administration
 

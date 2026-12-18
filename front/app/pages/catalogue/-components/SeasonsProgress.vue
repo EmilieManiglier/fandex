@@ -44,8 +44,11 @@ const progress = computed(() => props.work.user_progress ?? null);
           class="size-4"
           aria-hidden="true"
         />
-        {{ progress.completed_seasons }} saison{{ (progress.completed_seasons ?? 0) > 1 ? 's' : '' }}
-        terminée{{ (progress.completed_seasons ?? 0) > 1 ? 's' : '' }} sur {{ progress.seasons_count }}
+        {{ progress.completed_seasons }} saison{{
+          (progress.completed_seasons ?? 0) > 1 ? 's' : ''
+        }}
+        terminée{{ (progress.completed_seasons ?? 0) > 1 ? 's' : '' }} sur
+        {{ progress.seasons_count }}
       </span>
     </template>
   </div>

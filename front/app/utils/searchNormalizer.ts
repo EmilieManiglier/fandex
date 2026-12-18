@@ -33,12 +33,14 @@ let segmenter: Intl.Segmenter | null | undefined;
 
 function graphemes(text: string): { segment: string; index: number }[] {
   if (segmenter === undefined) {
-    segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl
-      ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-      : null;
+    segmenter =
+      typeof Intl !== 'undefined' && 'Segmenter' in Intl
+        ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+        : null;
   }
 
-  if (segmenter) return Array.from(segmenter.segment(text), ({ segment, index }) => ({ segment, index }));
+  if (segmenter)
+    return Array.from(segmenter.segment(text), ({ segment, index }) => ({ segment, index }));
 
   return Array.from(text.matchAll(GRAPHEME_FALLBACK_REGEX), (match) => ({
     segment: match[0],

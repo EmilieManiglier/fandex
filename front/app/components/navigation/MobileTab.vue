@@ -1,5 +1,11 @@
 <script lang="ts" setup>
-const { to, label, icon, badge = null, active = false } = defineProps<{
+const {
+  to,
+  label,
+  icon,
+  badge = null,
+  active = false
+} = defineProps<{
   to: string;
   label: string;
   icon: string;
