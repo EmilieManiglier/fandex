@@ -36,6 +36,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
 
 const { data, refresh, status } = await useApiFetch<PaginatedWorks>('/works', {
   query: computed(() => ({
+    // Admins manage every work, whatever the content they hide for themselves
+    all_content: true,
     search: search.value || undefined,
     page: currentPage.value,
     limit: itemsPerPage,

@@ -140,7 +140,7 @@ async function handleDeleteComment(comment: WorkComment) {
       >
         <div class="mb-6 flex items-center gap-2">
           <UAvatar
-            :alt="comment.author?.username"
+            :alt="comment.author ? displayName(comment.author) : undefined"
             :src="comment.author?.avatar ?? undefined"
             size="lg"
             class="uppercase"
@@ -155,7 +155,7 @@ async function handleDeleteComment(comment: WorkComment) {
                   : 'text-gray-100'
               "
             >
-              {{ comment.author?.username }}
+              {{ comment.author ? displayName(comment.author) : '' }}
             </span>
 
             <p class="flex flex-wrap items-center gap-1 text-xs text-gray-300">

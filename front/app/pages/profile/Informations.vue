@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { toast } from '@yusufceng1z/ding-vue';
-import { object, string, ref as yupRef } from 'yup';
+import { boolean, object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { Form, FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
+import type { HiddenContent } from '~/types/user';
 
 definePageMeta({ path: '/profil/mes-informations', layout: 'profile-layout' });
 
@@ -20,8 +21,10 @@ const authStore = useAuthStore();
 const { currentUser, userFullname } = storeToRefs(authStore);
 
 const profileSchema = object({
-  lastname: string().required('Ce champ est requis'),
-  firstname: string().required('Ce champ est requis'),
+  // Optional: the real name is only shared if the user explicitly chooses to
+  lastname: string().trim().default(''),
+  firstname: string().trim().default(''),
+  showRealName: boolean().default(false),
   email: string().email('Email invalide').required('Ce champ est requis'),
   username: string()
     .min(3, "Le nom d'utilisateur doit comporter au moins 3 caractères")
@@ -38,7 +41,8 @@ const profile = reactive<ProfileFormState>({
   lastname: '',
   firstname: '',
   email: '',
-  username: ''
+  username: '',
+  showRealName: false
 });
 
 const avatarInput = ref<HTMLInputElement | null>(null);
@@ -90,15 +94,24 @@ watch(
   (username) => checkUsernameAvailability(username)
 );
 
+// Watches the saved values, not the user object: saving another card reloads the user,
+// which must not reset the changes not saved yet in this one
 watch(
-  currentUser,
-  (user) => {
-    if (!user) return;
+  [
+    () => currentUser.value?.lastname,
+    () => currentUser.value?.firstname,
+    () => currentUser.value?.email,
+    () => currentUser.value?.username,
+    () => currentUser.value?.show_real_name
+  ],
+  ([lastname, firstname, email, username, showRealName]) => {
+    if (!currentUser.value) return;
 
-    profile.lastname = user.lastname ?? '';
-    profile.firstname = user.firstname ?? '';
-    profile.email = user.email ?? '';
-    profile.username = user.username ?? '';
+    profile.showRealName = !!showRealName;
+    profile.lastname = lastname ?? '';
+    profile.firstname = firstname ?? '';
+    profile.email = email ?? '';
+    profile.username = username ?? '';
   },
   { immediate: true }
 );
@@ -139,6 +152,7 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
     lastname: event.data.lastname,
     username: event.data.username,
     email: event.data.email,
+    showRealName: event.data.showRealName,
     avatarFile: avatarFile.value,
     removeAvatar: avatarRemoved.value
   });
@@ -158,6 +172,28 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
       ? { type: 'success', title: 'Profil mis à jour' }
       : { type: 'error', title: 'Impossible de mettre à jour le profil' }
   );
+}
+
+// Visible content
+const hiddenContent = ref<HiddenContent>({});
+const isSubmittingContent = ref(false);
+
+// Compared by value, for the same reason as the profile information
+watch(
+  () => JSON.stringify(currentUser.value?.hidden_content ?? {}),
+  () => {
+    hiddenContent.value = { ...currentUser.value?.hidden_content };
+  },
+  { immediate: true }
+);
+
+async function handleContentSubmit() {
+  isSubmittingContent.value = true;
+  const error = await authStore.updateHiddenContent(hiddenContent.value);
+  isSubmittingContent.value = false;
+
+  if (error) toast.error(error);
+  else toast.success('Préférences de contenu mises à jour');
 }
 
 // Mot de passe
@@ -264,6 +300,23 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
             <UInput v-model="profile.lastname" class="w-full" />
           </UFormField>
 
+          <div class="flex flex-col gap-3 md:col-span-2">
+            <USwitch
+              v-model="profile.showRealName"
+              label="Afficher mon nom et prénom publiquement"
+              description="Ils apparaîtront à la place de votre pseudonyme auprès des autres membres, par exemple sur vos commentaires publics."
+            />
+
+            <p class="flex items-start gap-2 text-xs text-gray-300">
+              <UIcon name="lucide:info" class="mt-px size-4 shrink-0" aria-hidden="true" />
+              <span>
+                Votre adresse e-mail n'est jamais rendue publique. Vos nom et prénom, facultatifs,
+                ne le sont qu'avec votre accord : tant que l'option ci-dessus est désactivée, les
+                autres membres ne voient que votre pseudonyme.
+              </span>
+            </p>
+          </div>
+
           <UFormField label="Adresse e-mail" name="email">
             <UInput v-model="profile.email" type="email" class="w-full" />
           </UFormField>
@@ -290,6 +343,28 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
           </UButton>
         </div>
       </UForm>
+    </div>
+
+    <div class="border-border bg-surface-elevated rounded-xl border p-6">
+      <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <h2 class="text-lg font-bold">Contenus affichés</h2>
+        <p class="text-sm text-gray-300">
+          Masquez les types d'œuvres ou les langues qui ne vous intéressent pas
+        </p>
+      </div>
+
+      <form class="space-y-6" @submit.prevent="handleContentSubmit">
+        <FormContentPreferences v-model="hiddenContent" />
+
+        <p class="text-xs text-gray-300">
+          Les œuvres masquées n'apparaissent plus dans le catalogue ni dans la recherche, mais
+          restent dans vos listes.
+        </p>
+
+        <div class="flex justify-end">
+          <UButton type="submit" :loading="isSubmittingContent">Sauvegarder</UButton>
+        </div>
+      </form>
     </div>
 
     <div class="border-border bg-surface-elevated rounded-xl border p-6">

@@ -15,6 +15,10 @@ RSpec.describe Api::V1::Users::SessionsController do
     before { post '/api/v1/users/sign_in', params: { user: params } }
 
     it_behaves_like 'created status'
+
+    it 'returns the private fields of the signed in user' do
+      expect(json_response['email']).to eq(user.email)
+    end
   end
 
   describe '#DELETE /api/v1/users/sign_out' do
@@ -33,7 +37,7 @@ RSpec.describe Api::V1::Users::SessionsController do
 
   describe '#GET /api/v1/users/me' do
     context 'when user is authenticated' do
-      let(:user) { create(:user) }
+      let(:user) { create(:user, hidden_content: { movie: ['ko'] }) }
 
       before do
         sign_in(user)
@@ -44,6 +48,14 @@ RSpec.describe Api::V1::Users::SessionsController do
 
       it 'returns the current user' do
         expect(json_response['email']).to eq(user.email)
+      end
+
+      it 'returns whether the current user publishes their real name' do
+        expect(json_response['show_real_name']).to be(false)
+      end
+
+      it 'returns the content hidden by the current user' do
+        expect(json_response['hidden_content']).to eq({ 'movie' => ['ko'] })
       end
     end
 

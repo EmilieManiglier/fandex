@@ -1,13 +1,21 @@
 # frozen_string_literal: true
 
-# User Serializer
+# User Serializer. The default view is public (e.g. a comment author): the real name is only
+# included when the user chose to publish it. The private view is only for the signed in user themselves
 class UserSerializer < ApplicationSerializer
-  fields :admin,
-        :created_at,
-        :email,
-        :firstname,
-        :lastname,
-        :username
+  fields :username
 
   field :avatar, &:avatar_url
+  field :firstname, if: ->(_field_name, user, _options) { user.show_real_name? }
+  field :lastname, if: ->(_field_name, user, _options) { user.show_real_name? }
+
+  view :private do
+    fields :admin,
+           :created_at,
+           :email,
+           :firstname,
+           :hidden_content,
+           :lastname,
+           :show_real_name
+  end
 end

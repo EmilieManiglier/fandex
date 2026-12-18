@@ -1,4 +1,4 @@
-import type { User } from './user';
+import type { PublicUser } from './user';
 import type { Franchise } from './franchise';
 
 export type Genre = {
@@ -61,7 +61,7 @@ export const progressUnitLabels: Record<ProgressUnit, { singular: string; plural
 } as const;
 
 export type WorkComment = {
-  author: User;
+  author: PublicUser;
   readonly id: number;
   content: string;
   visibility: 'private' | 'public';

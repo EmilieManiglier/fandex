@@ -75,6 +75,20 @@ RSpec.describe Api::V1::WorksController do
       expect(json_response['works'].pluck('title')).to eq(['Batman: The Animated Series'])
     end
 
+    context 'when the current user hides content' do
+      let(:user) { create(:user, hidden_content: { anime: ['other'] }) }
+
+      before do
+        create(:work, title: 'Batman: The Animated Series', work_type: 'anime')
+        sign_in(user)
+        get path, params: { search: 'batman' }
+      end
+
+      it 'does not suggest the hidden works' do
+        expect(json_response['works'].pluck('title')).not_to include('Batman: The Animated Series')
+      end
+    end
+
     it 'ignores an unknown work type' do
       get path, params: { search: 'batman', work_type: 'unknown' }
 
@@ -124,6 +138,17 @@ RSpec.describe Api::V1::WorksController do
 
       it 'does not suggest a blocking filter' do
         expect(json_response['blocking_filter']).to be_nil
+      end
+    end
+
+    context 'when the current user hides content' do
+      before do
+        sign_in(create(:user, hidden_content: { serie: ['other'] }))
+        get path
+      end
+
+      it 'does not count the hidden works' do
+        expect(json_response['work_types']).to eq({ 'movie' => 2 })
       end
     end
 
@@ -851,6 +876,58 @@ RSpec.describe Api::V1::WorksController do
           it 'ignores the filter' do
             expect(json_response['works'].pluck('slug')).to include(listed_work.slug)
           end
+        end
+      end
+    end
+
+    describe 'hidden content' do
+      let!(:korean_movie) { create(:work, work_type: 'movie', original_language: 'ko') }
+      let!(:korean_serie) { create(:work, work_type: 'serie', original_language: 'ko') }
+      let(:hidden_content) { { movie: ['ko'] } }
+      let(:slugs) { json_response['works'].pluck('slug') }
+
+      context 'when the current user hides content' do
+        before do
+          sign_in(create(:user, hidden_content: hidden_content))
+          get '/api/v1/works', params: { limit: 100 }
+        end
+
+        it 'does not return the hidden works' do
+          expect(slugs).not_to include(korean_movie.slug)
+        end
+
+        it 'returns the same language for another work type' do
+          expect(slugs).to include(korean_serie.slug)
+        end
+      end
+
+      context 'when an admin asks for all the content' do
+        before do
+          sign_in(create(:user, :admin, hidden_content: hidden_content))
+          get '/api/v1/works', params: { limit: 100, all_content: true }
+        end
+
+        it 'returns the hidden works' do
+          expect(slugs).to include(korean_movie.slug)
+        end
+      end
+
+      context 'when a user who is not admin asks for all the content' do
+        before do
+          sign_in(create(:user, hidden_content: hidden_content))
+          get '/api/v1/works', params: { limit: 100, all_content: true }
+        end
+
+        it 'still hides the works' do
+          expect(slugs).not_to include(korean_movie.slug)
+        end
+      end
+
+      context 'when anonymous' do
+        before { get '/api/v1/works', params: { limit: 100 } }
+
+        it 'returns every work' do
+          expect(slugs).to include(korean_movie.slug, korean_serie.slug)
         end
       end
     end

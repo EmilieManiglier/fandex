@@ -6,6 +6,7 @@ module Api
       # RegistrationsController
       class RegistrationsController < Devise::RegistrationsController
         include ApiConcern
+        include RendersPrivateUser
 
         before_action :configure_permitted_parameters, if: :devise_controller?
 
@@ -52,12 +53,14 @@ module Api
           [
             :firstname,
             :lastname,
+            :show_real_name,
             :username,
             :email,
             :avatar_image,
             :current_password,
             :password,
-            :password_confirmation
+            :password_confirmation,
+            { hidden_content: Work.work_types.keys.index_with { [] } }
           ]
         end
       end

@@ -24,7 +24,7 @@ const [
   useApiFetch<Work>(`/works/${slug.value}`),
   useApiFetch<GenreWithId[]>('/genres', { query: { view: 'admin' } }),
   useApiFetch<PaginatedFranchises>('/franchises', { query: { limit: 1000 } }),
-  useApiFetch<PaginatedWorks>('/works', { query: { limit: 1000 } })
+  useApiFetch<PaginatedWorks>('/works', { query: { limit: 1000, all_content: true } })
 ]);
 
 if (workError.value || !workData.value) {

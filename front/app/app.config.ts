@@ -123,6 +123,11 @@ export default defineAppConfig({
         base: 'rounded-lg bg-surface-light! text-gray-300 p-3! ring-border-strong! focus-visible:ring-primary!'
       }
     },
+    switch: {
+      slots: {
+        base: 'data-[state=unchecked]:bg-border-strong'
+      }
+    },
     selectMenu: {
       slots: {
         base: 'rounded-lg! p-3! bg-surface-light! w-full ring-border-strong! focus-visible:ring-primary!',

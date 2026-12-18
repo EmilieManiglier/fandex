@@ -26,6 +26,16 @@ class User < ApplicationRecord
                        length: { minimum: 3, maximum: 30 }
   validate :avatar_image_content_type
   validate :avatar_image_size
+  validate :hidden_content_format
+  validate :some_content_visible
+
+  # Keeps only the work types with hidden languages, without duplicates, so that the query stays minimal
+  normalizes :hidden_content, with: lambda { |hidden_content|
+    hidden_content.to_h
+                  .transform_keys(&:to_s)
+                  .transform_values { |languages| Array.wrap(languages).map(&:to_s).uniq.sort }
+                  .reject { |_work_type, languages| languages.empty? }
+  }
 
   after_create :create_default_lists
 
@@ -40,8 +50,9 @@ class User < ApplicationRecord
     avatar
   end
 
+  # Public fields only, so that rendering a user never discloses their email by mistake:
+  # the private view must be asked for explicitly (see RendersPrivateUser)
   def to_json(_arg = nil)
-    # Tell Devise to use our custom user serializer
     UserSerializer.render(self)
   end
 
@@ -59,6 +70,22 @@ class User < ApplicationRecord
     List::DEFAULT_LISTS.each do |slug, name|
       lists.create!(name: name, slug: slug, is_auto_list: true, is_public: false)
     end
+  end
+
+  def hidden_content_format
+    valid = hidden_content.all? do |work_type, languages|
+      Work.work_types.key?(work_type) && (languages - Work::CONTENT_LANGUAGES).empty?
+    end
+
+    errors.add(:hidden_content, 'contient un type ou une langue inconnus') unless valid
+  end
+
+  def some_content_visible
+    all_hidden = Work.work_types.keys.all? do |work_type|
+      (Work::CONTENT_LANGUAGES - hidden_content.fetch(work_type, [])).empty?
+    end
+
+    errors.add(:hidden_content, 'doit laisser au moins un contenu visible') if all_hidden
   end
 
   def avatar_image_content_type

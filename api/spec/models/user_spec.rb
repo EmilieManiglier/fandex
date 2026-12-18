@@ -62,6 +62,52 @@ RSpec.describe User do
     end
   end
 
+  it 'never discloses the email when rendered without an explicit view' do
+    expect(JSON.parse(create(:user).to_json)).not_to have_key('email')
+  end
+
+  it 'keeps the real name private by default' do
+    expect(valid_user.show_real_name).to be(false)
+  end
+
+  describe 'hidden_content' do
+    let(:user) { valid_user }
+
+    it 'is empty by default' do
+      expect(user.hidden_content).to eq({})
+    end
+
+    it 'drops the work types without hidden language' do
+      user.hidden_content = { movie: ['ko'], serie: [] }
+      expect(user.hidden_content).to eq({ 'movie' => ['ko'] })
+    end
+
+    it 'removes duplicated languages' do
+      user.hidden_content = { 'movie' => ['ko', 'ja', 'ko'] }
+      expect(user.hidden_content).to eq({ 'movie' => ['ja', 'ko'] })
+    end
+
+    it 'is valid with known work types and languages' do
+      user.hidden_content = { 'movie' => ['ko'], 'manhwa' => Work::CONTENT_LANGUAGES }
+      expect(user).to be_valid
+    end
+
+    it 'is invalid with an unknown work type' do
+      user.hidden_content = { 'book' => ['fr'] }
+      expect(user).not_to be_valid
+    end
+
+    it 'is invalid with an unknown language' do
+      user.hidden_content = { 'movie' => ['de'] }
+      expect(user).not_to be_valid
+    end
+
+    it 'is invalid when every content is hidden' do
+      user.hidden_content = Work.work_types.keys.index_with { Work::CONTENT_LANGUAGES }
+      expect(user).not_to be_valid
+    end
+  end
+
   describe 'avatar_image' do
     it 'is valid when attached with an image under 2MB' do
       user = valid_user
