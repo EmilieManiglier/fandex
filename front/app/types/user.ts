@@ -16,3 +16,6 @@ export type User = {
   lastname: string;
   username: string;
 };
+
+// Fields of another user exposed by the API (e.g. a comment author)
+export type PublicUser = Pick<User, 'username' | 'avatar'>;

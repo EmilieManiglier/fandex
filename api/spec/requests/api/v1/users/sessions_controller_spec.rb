@@ -33,7 +33,7 @@ RSpec.describe Api::V1::Users::SessionsController do
 
   describe '#GET /api/v1/users/me' do
     context 'when user is authenticated' do
-      let(:user) { create(:user) }
+      let(:user) { create(:user, hidden_content: { movie: ['ko'] }) }
 
       before do
         sign_in(user)
@@ -44,6 +44,10 @@ RSpec.describe Api::V1::Users::SessionsController do
 
       it 'returns the current user' do
         expect(json_response['email']).to eq(user.email)
+      end
+
+      it 'returns the content hidden by the current user' do
+        expect(json_response['hidden_content']).to eq({ 'movie' => ['ko'] })
       end
     end
 

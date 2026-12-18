@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { CONTENT_LANGUAGES } from '~/constants/contentPreferences';
 import type { WorkFacets } from '~/types/catalogue';
 import { workTypeLabelPlurals, workTypes, type WorkType } from '~/types/work';
 import ActiveFilterChips from './ActiveFilterChips.vue';
@@ -26,9 +25,8 @@ const { $viewport } = useNuxtApp();
 
 const { currentUser } = storeToRefs(useAuthStore());
 
-// A work type is hidden when the user hides all its languages from their profile
 const isHiddenByPreferences = (type: WorkType) =>
-  (currentUser.value?.hidden_content[type]?.length ?? 0) >= CONTENT_LANGUAGES.length;
+  !!currentUser.value && isWorkTypeHidden(currentUser.value.hidden_content, type);
 
 const isMobile = computed(() => $viewport.isLessThan('desktop'));
 const panelOpen = ref(false);
@@ -57,6 +55,28 @@ const typeTabs = computed(() => {
     }))
   ];
 });
+
+type TypeTab = (typeof typeTabs.value)[number];
+
+// Tooltip of a work type hidden by the preferences: opened on hover, focus, or tap (no hover on touch screens)
+const openTooltip = ref<string | null>(null);
+
+const hiddenTypeMessage = (label: string) =>
+  `Vous avez masqué les ${label.toLowerCase()}. Réactivez-les depuis votre profil, dans « Mes informations ».`;
+
+const hiddenTypeDescriptionId = (type: WorkType | null) => `hidden-work-type-${type}`;
+
+// The selected tab stays enabled, so that the user can see what is selected
+const isTabDisabled = (tab: TypeTab) => tab.count === 0 && workType.value !== tab.value;
+
+function selectTab(tab: TypeTab) {
+  if (!isTabDisabled(tab)) {
+    setWorkType(tab.value);
+    return;
+  }
+
+  if (tab.hidden) openTooltip.value = tab.label;
+}
 
 const sortItems = computed(() =>
   sortOptions.value.map((option) => ({ label: option.label, value: option.value }))
@@ -89,31 +109,40 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
         <UTooltip
           v-for="tab in typeTabs"
           :key="tab.label"
+          :open="openTooltip === tab.label"
           :disabled="!tab.hidden"
-          :text="`Vous avez masqué les ${tab.label.toLowerCase()}. Réactivez-les depuis votre profil, dans « Mes informations ».`"
+          :text="hiddenTypeMessage(tab.label)"
           :delay-duration="0"
+          disable-closing-trigger
           :content="{ side: 'top' }"
+          @update:open="openTooltip = $event ? tab.label : null"
         >
-          <span class="flex shrink-0">
-            <button
-              type="button"
-              class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9"
-              :class="
-                workType === tab.value
-                  ? 'bg-primary-strong font-bold text-white'
-                  : 'hover:bg-surface-light text-gray-300'
-              "
-              :aria-pressed="workType === tab.value"
-              :disabled="tab.count === 0 && workType !== tab.value"
-              @click="setWorkType(tab.value)"
-            >
-              {{ tab.label }}
-              <span v-if="tab.count !== null" class="text-xs tabular-nums opacity-70">
-                {{ tab.count }}
-              </span>
-            </button>
-          </span>
+          <!-- aria-disabled rather than disabled: the tab stays focusable, so the tooltip opens on focus -->
+          <button
+            type="button"
+            class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent lg:min-h-9"
+            :class="
+              workType === tab.value
+                ? 'bg-primary-strong font-bold text-white'
+                : 'hover:bg-surface-light text-gray-300'
+            "
+            :aria-pressed="workType === tab.value"
+            :aria-disabled="isTabDisabled(tab) || undefined"
+            :aria-describedby="tab.hidden ? hiddenTypeDescriptionId(tab.value) : undefined"
+            @click="selectTab(tab)"
+          >
+            {{ tab.label }}
+            <span v-if="tab.count !== null" class="text-xs tabular-nums opacity-70">
+              {{ tab.count }}
+            </span>
+          </button>
         </UTooltip>
+
+        <template v-for="tab in typeTabs" :key="`description-${tab.label}`">
+          <span v-if="tab.hidden" :id="hiddenTypeDescriptionId(tab.value)" class="sr-only">
+            {{ hiddenTypeMessage(tab.label) }}
+          </span>
+        </template>
       </div>
 
       <USelect

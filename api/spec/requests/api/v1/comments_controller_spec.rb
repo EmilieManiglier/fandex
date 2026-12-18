@@ -30,6 +30,10 @@ RSpec.describe Api::V1::CommentsController do
       it 'returns only the current user comments' do
         expect(json_response.pluck('id')).to eq([own_comment.id])
       end
+
+      it 'only exposes the public fields of the author' do
+        expect(json_response.first['author'].keys).to contain_exactly('username', 'avatar')
+      end
     end
 
     describe 'POST /api/v1/works/:work_id/comments' do

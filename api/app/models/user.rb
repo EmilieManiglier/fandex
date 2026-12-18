@@ -52,7 +52,7 @@ class User < ApplicationRecord
 
   def to_json(_arg = nil)
     # Tell Devise to use our custom user serializer
-    UserSerializer.render(self)
+    UserSerializer.render(self, view: :private)
   end
 
   def status

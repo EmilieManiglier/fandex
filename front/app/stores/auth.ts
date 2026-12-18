@@ -93,7 +93,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function updateHiddenContent(hiddenContent: HiddenContent) {
+  // Returns the error message of the API, or null when saved
+  async function updateHiddenContent(hiddenContent: HiddenContent): Promise<string | null> {
     const apiFetch = useApiFetchRaw();
 
     try {
@@ -102,9 +103,13 @@ export const useAuthStore = defineStore('auth', () => {
         body: { user: { hidden_content: hiddenContent } }
       });
       await getCurrentUser();
-      return true;
-    } catch {
-      return false;
+      return null;
+    } catch (error) {
+      const errors = (error as { data?: { errors?: Record<string, string[]> } }).data?.errors;
+      const message = errors?.hidden_content?.[0];
+      return message
+        ? `Préférences de contenu : ${message}`
+        : 'Impossible d’enregistrer vos préférences de contenu';
     }
   }
 

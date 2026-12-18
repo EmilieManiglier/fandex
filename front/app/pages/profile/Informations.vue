@@ -91,15 +91,22 @@ watch(
   (username) => checkUsernameAvailability(username)
 );
 
+// Watches the saved values, not the user object: saving another card reloads the user,
+// which must not reset the changes not saved yet in this one
 watch(
-  currentUser,
-  (user) => {
-    if (!user) return;
+  [
+    () => currentUser.value?.lastname,
+    () => currentUser.value?.firstname,
+    () => currentUser.value?.email,
+    () => currentUser.value?.username
+  ],
+  ([lastname, firstname, email, username]) => {
+    if (!currentUser.value) return;
 
-    profile.lastname = user.lastname ?? '';
-    profile.firstname = user.firstname ?? '';
-    profile.email = user.email ?? '';
-    profile.username = user.username ?? '';
+    profile.lastname = lastname ?? '';
+    profile.firstname = firstname ?? '';
+    profile.email = email ?? '';
+    profile.username = username ?? '';
   },
   { immediate: true }
 );
@@ -165,21 +172,22 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
 const hiddenContent = ref<HiddenContent>({});
 const isSubmittingContent = ref(false);
 
+// Compared by value, for the same reason as the profile information
 watch(
-  () => currentUser.value?.hidden_content,
-  (savedHiddenContent) => {
-    hiddenContent.value = { ...savedHiddenContent };
+  () => JSON.stringify(currentUser.value?.hidden_content ?? {}),
+  () => {
+    hiddenContent.value = { ...currentUser.value?.hidden_content };
   },
   { immediate: true }
 );
 
 async function handleContentSubmit() {
   isSubmittingContent.value = true;
-  const success = await authStore.updateHiddenContent(hiddenContent.value);
+  const error = await authStore.updateHiddenContent(hiddenContent.value);
   isSubmittingContent.value = false;
 
-  if (success) toast.success('Préférences de contenu mises à jour');
-  else toast.error('Impossible de mettre à jour vos préférences de contenu');
+  if (error) toast.error(error);
+  else toast.success('Préférences de contenu mises à jour');
 }
 
 // Mot de passe

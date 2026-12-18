@@ -10,7 +10,7 @@ module Api
         def show
           return render401 unless current_user
 
-          render json: UserSerializer.render(current_user), status: :ok
+          render json: UserSerializer.render(current_user, view: :private), status: :ok
         end
 
         def destroy

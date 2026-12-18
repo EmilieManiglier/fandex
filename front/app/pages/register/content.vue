@@ -27,11 +27,11 @@ const isSubmitting = ref(false);
 
 async function handleSubmit() {
   isSubmitting.value = true;
-  const success = await authStore.updateHiddenContent(hiddenContent.value);
+  const error = await authStore.updateHiddenContent(hiddenContent.value);
   isSubmitting.value = false;
 
-  if (!success) {
-    toast.error('Impossible d’enregistrer vos préférences de contenu');
+  if (error) {
+    toast.error(error);
     return;
   }
 

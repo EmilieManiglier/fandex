@@ -12,8 +12,7 @@ const ALL_LANGUAGES = CONTENT_LANGUAGES.map((language) => language.value);
 const hiddenLanguagesOf = (workType: WorkType): ContentLanguage[] =>
   hiddenContent.value[workType] ?? [];
 
-const isTypeVisible = (workType: WorkType) =>
-  hiddenLanguagesOf(workType).length < ALL_LANGUAGES.length;
+const isTypeVisible = (workType: WorkType) => !isWorkTypeHidden(hiddenContent.value, workType);
 
 const isLanguageVisible = (workType: WorkType, language: ContentLanguage) =>
   !hiddenLanguagesOf(workType).includes(language);
@@ -37,10 +36,6 @@ const withLanguageToggled = (workType: WorkType, language: ContentLanguage) =>
       ? [...hiddenLanguagesOf(workType), language]
       : hiddenLanguagesOf(workType).filter((hidden) => hidden !== language)
   );
-
-// At least one content must stay visible, otherwise the catalogue would be empty
-const hidesEverything = (content: HiddenContent) =>
-  WORK_TYPES.every((workType) => (content[workType]?.length ?? 0) >= ALL_LANGUAGES.length);
 
 const canHideType = (workType: WorkType) => !hidesEverything(withTypeVisible(workType, false));
 
