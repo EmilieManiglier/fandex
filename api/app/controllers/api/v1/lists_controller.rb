@@ -5,7 +5,7 @@ module Api
     # ListsController handles CRUD operations for user lists
     class ListsController < ApiController
       before_action :require_authentication
-      before_action :set_list, only: [:show, :update, :destroy, :add_work, :remove_work]
+      before_action :set_list, only: [:show, :update, :destroy, :add_work, :remove_work, :move_work, :copy_work]
 
       ALLOWED_VIEWS = ['with_preview', 'with_work_slugs'].freeze
 
@@ -76,7 +76,31 @@ module Api
         head :no_content
       end
 
+      # POST /api/v1/lists/:slug/works/:work_slug/move
+      # Moves the work to the lists given in list_slugs, and removes it from this list
+      def move_work
+        transfer_work(keep_in_list: false)
+      end
+
+      # POST /api/v1/lists/:slug/works/:work_slug/copy
+      # Adds the work to the lists given in list_slugs, and keeps it in this list
+      def copy_work
+        transfer_work(keep_in_list: true)
+      end
+
       private
+
+      def transfer_work(keep_in_list:)
+        work = Work.find_by!(slug: params.expect(:work_slug))
+        ListWorkTransfer.new(
+          list: @list, work: work, target_slugs: params.expect(list_slugs: []), keep_in_list: keep_in_list
+        ).call
+
+        @list.reload
+        render_list(status: :ok)
+      rescue ListWorkTransfer::Error => e
+        render422(e.message)
+      end
 
       def require_authentication
         render401 unless current_user

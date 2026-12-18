@@ -38,6 +38,12 @@ RSpec.shared_examples 'not_found status' do
   end
 end
 
+RSpec.shared_examples 'bad_request status' do
+  it 'returns bad_request http status code' do
+    expect(response).to have_http_status(:bad_request)
+  end
+end
+
 RSpec.shared_examples 'unprocessable_entity status' do
   it 'returns unprocessable_entity http status code' do
     expect(response).to have_http_status(:unprocessable_content)

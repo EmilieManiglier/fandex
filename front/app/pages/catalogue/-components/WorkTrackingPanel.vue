@@ -5,7 +5,6 @@ import { progressUnitByWorkType, type Work } from '~/types/work';
 
 import Progress from './Progress.vue';
 import SeasonsProgress from './SeasonsProgress.vue';
-import AddToListModal from './AddToListModal.vue';
 
 // Everything the user does on a work: progression, favorites, lists and administration
 const props = defineProps<{ work: Work }>();
@@ -18,7 +17,7 @@ const { isInFavorites, toggleFavorite } = useFavorites();
 
 const isFavoriteLoading = ref(false);
 const isFavorite = computed(() => isInFavorites(props.work.slug));
-const showListModal = ref(false);
+const { openAddToList } = useAddToListModal();
 
 // A season page also lists its sibling seasons: only a main work is tracked season by season
 const isTrackedBySeasons = computed(
@@ -33,7 +32,7 @@ const tooltipContent = { align: 'center', side: 'top', sideOffset: 8 } as const;
 function openListModal() {
   if (!currentUser.value) return;
 
-  showListModal.value = true;
+  openAddToList(props.work);
 }
 
 async function handleFavoriteClick() {
@@ -107,7 +106,5 @@ async function handleFavoriteClick() {
         Administrer
       </UButton>
     </div>
-
-    <AddToListModal v-if="currentUser" v-model:open="showListModal" :work="work" />
   </aside>
 </template>

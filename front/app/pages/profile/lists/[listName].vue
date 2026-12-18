@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { toast } from '@yusufceng1z/ding-vue';
 import AddWorkToListModal from '../-components/AddWorkToListModal.vue';
+import TransferWorkModal from '../-components/TransferWorkModal.vue';
+import type { WorkTransferMode } from '~/composables/useWorkList';
 import ListForm from '../-components/ListForm.vue';
 import ActiveFilterChips from '~/components/catalogue/ActiveFilterChips.vue';
 import CatalogueToolbar from '~/components/catalogue/CatalogueToolbar.vue';
@@ -40,7 +42,44 @@ const [{ data: list, refresh: refreshList }] = await Promise.all([
 ]);
 const listModalOpen = ref(false);
 const deleteModalOpen = ref(false);
+// A single modal removes any work of the page, another one moves it
 const workToRemove = ref<Work | null>(null);
+const removeModalOpen = ref(false);
+const workToTransfer = ref<Work | null>(null);
+const transferMode = ref<WorkTransferMode>('move');
+const transferModalOpen = ref(false);
+
+function openTransferWorkModal(work: Work, mode: WorkTransferMode) {
+  workToTransfer.value = work;
+  transferMode.value = mode;
+  transferModalOpen.value = true;
+}
+
+// Actions of a work in the list, grouped in the menu of its card after the favorite
+function workActions(work: Work): DropdownMenuItem[][] {
+  return [
+    [
+      {
+        label: 'Déplacer vers…',
+        icon: 'lucide:folder-input',
+        onSelect: () => openTransferWorkModal(work, 'move')
+      },
+      {
+        label: 'Copier vers…',
+        icon: 'lucide:copy-plus',
+        onSelect: () => openTransferWorkModal(work, 'copy')
+      }
+    ],
+    [
+      {
+        label: 'Retirer de la liste',
+        icon: 'lucide:list-x',
+        color: 'error',
+        onSelect: () => openRemoveWorkModal(work)
+      }
+    ]
+  ];
+}
 
 const listName = computed(() => list.value?.name || routeListName);
 const isFavoritesList = computed(
@@ -113,6 +152,7 @@ const listMenuItems = computed<DropdownMenuItem[]>(() => [
 
 function openRemoveWorkModal(work: Work) {
   workToRemove.value = work;
+  removeModalOpen.value = true;
 }
 
 async function handleDeleteList() {
@@ -162,7 +202,7 @@ async function handleDeleteList() {
               color="neutral"
               variant="outline"
               icon="lucide:ellipsis-vertical"
-              class="size-11 justify-center lg:size-9"
+              class="size-11 justify-center"
               aria-label="Gérer la liste"
             />
           </UDropdownMenu>
@@ -226,28 +266,32 @@ async function handleDeleteList() {
         v-else
         class="my-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,13rem)]"
       >
-        <WorkCard v-for="work in filteredWorks" :key="work.slug" :work="work" fluid>
-          <template #action-bottom>
-            <ConfirmModal
-              :open="workToRemove?.slug === work.slug"
-              title="Retirer cette œuvre de la liste ?"
-              confirm-label="Retirer"
-              @update:open="(value) => !value && (workToRemove = null)"
-              @confirm="handleRemoveWork(work)"
-            >
-              <UButton
-                color="neutral"
-                variant="ghost"
-                icon="lucide:x"
-                :ui="{ base: 'p-2 mt-2 text-xs text-gray-300' }"
-                @click="openRemoveWorkModal(work)"
-              >
-                Retirer
-              </UButton>
-            </ConfirmModal>
-          </template>
-        </WorkCard>
+        <WorkCard
+          v-for="work in filteredWorks"
+          :key="work.slug"
+          :work="work"
+          :actions="workActions(work)"
+          fluid
+        />
       </div>
+
+      <ConfirmModal
+        v-model:open="removeModalOpen"
+        title="Retirer cette œuvre de la liste ?"
+        :description="
+          workToRemove ? `${workToRemove.title} sera retirée de « ${listName} ».` : undefined
+        "
+        confirm-label="Retirer"
+        @confirm="workToRemove && handleRemoveWork(workToRemove)"
+      />
+
+      <TransferWorkModal
+        v-model:open="transferModalOpen"
+        :list="list"
+        :work="workToTransfer"
+        :mode="transferMode"
+        @transferred="refreshWorks"
+      />
 
       <UPagination
         v-if="worksData?.meta && worksData.meta.count > worksData.meta.limit"

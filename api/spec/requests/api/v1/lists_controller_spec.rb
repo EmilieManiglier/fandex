@@ -467,5 +467,141 @@ RSpec.describe Api::V1::ListsController do
         it_behaves_like 'not_found status'
       end
     end
+
+    describe 'POST /api/v1/lists/:slug/works/:work_slug/move' do
+      let!(:list) { create(:list, user: user) }
+      let!(:first_target) { create(:list, user: user) }
+      let!(:second_target) { create(:list, user: user) }
+      let!(:work) { create(:work) }
+      let(:path) { "/api/v1/lists/#{list.slug}/works/#{work.slug}/move" }
+
+      before { list.works << work }
+
+      context 'when moving the work to other lists' do
+        before { post path, params: { list_slugs: [first_target.slug, second_target.slug] }, as: :json }
+
+        it_behaves_like 'successful status'
+
+        it 'removes the work from the list' do
+          expect(list.reload.works).not_to include(work)
+        end
+
+        it 'adds the work to every target list' do
+          expect([first_target, second_target].map { |target| target.works.include?(work) }).to all(be(true))
+        end
+
+        it 'returns the list without the work' do
+          expect(json_response['works_count']).to eq(0)
+        end
+      end
+
+      context 'when a target list already holds the work' do
+        before do
+          first_target.works << work
+          post path, params: { list_slugs: [first_target.slug] }, as: :json
+        end
+
+        it 'keeps the work once in the target list' do
+          expect(first_target.reload.list_works_count).to eq(1)
+        end
+      end
+
+      context 'when moving the work from "À voir" to "Vu"' do
+        let(:to_watch) { user.lists.find_by!(slug: List::TO_WATCH_SLUG) }
+        let(:watched) { user.lists.find_by!(slug: List::WATCHED_SLUG) }
+
+        before do
+          to_watch.works << work
+          post "/api/v1/lists/#{to_watch.slug}/works/#{work.slug}/move",
+               params: { list_slugs: [watched.slug] }, as: :json
+        end
+
+        it 'keeps the counter of the source list right' do
+          expect(to_watch.reload.list_works_count).to eq(0)
+        end
+      end
+
+      context 'when moving the work to both "À voir" and "Vu"' do
+        before { post path, params: { list_slugs: [List::TO_WATCH_SLUG, List::WATCHED_SLUG] }, as: :json }
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'keeps the work in the list' do
+          expect(list.reload.works).to include(work)
+        end
+      end
+
+      context 'when a target list belongs to another user' do
+        before { post path, params: { list_slugs: [create(:list).slug] }, as: :json }
+
+        it_behaves_like 'unprocessable_entity status'
+      end
+
+      context 'when the targets include the list itself' do
+        before { post path, params: { list_slugs: [list.slug] }, as: :json }
+
+        it_behaves_like 'unprocessable_entity status'
+      end
+
+      context 'without target list' do
+        before { post path, params: { list_slugs: [] }, as: :json }
+
+        it_behaves_like 'bad_request status'
+      end
+
+      context 'when the work is not in the list' do
+        before do
+          post "/api/v1/lists/#{first_target.slug}/works/#{work.slug}/move",
+               params: { list_slugs: [second_target.slug] }, as: :json
+        end
+
+        it_behaves_like 'not_found status'
+      end
+    end
+
+    describe 'POST /api/v1/lists/:slug/works/:work_slug/copy' do
+      let!(:list) { create(:list, user: user) }
+      let!(:target) { create(:list, user: user) }
+      let!(:work) { create(:work) }
+
+      before { list.works << work }
+
+      context 'when copying the work to another list' do
+        before do
+          post "/api/v1/lists/#{list.slug}/works/#{work.slug}/copy",
+               params: { list_slugs: [target.slug] }, as: :json
+        end
+
+        it_behaves_like 'successful status'
+
+        it 'keeps the work in the list' do
+          expect(list.reload.works).to include(work)
+        end
+
+        it 'adds the work to the target list' do
+          expect(target.works).to include(work)
+        end
+
+        it 'returns the list with the work' do
+          expect(json_response['works_count']).to eq(1)
+        end
+      end
+
+      context 'when copying the work from "À voir" to "Vu"' do
+        let(:to_watch) { user.lists.find_by!(slug: List::TO_WATCH_SLUG) }
+
+        before do
+          to_watch.works << work
+          post "/api/v1/lists/#{to_watch.slug}/works/#{work.slug}/copy",
+               params: { list_slugs: [List::WATCHED_SLUG] }, as: :json
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'keeps the work in "À voir"' do
+          expect(to_watch.reload.works).to include(work)
+        end
+      end
+    end
   end
 end
