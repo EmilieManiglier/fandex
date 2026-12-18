@@ -34,8 +34,10 @@ const { optionLabel } = useCatalogueFilterOptions();
 
 const currentPage = computed({
   get: () => Number(route.query.page) || 1,
-  set: (value) => {
-    router.push({ query: { ...route.query, page: value > 1 ? value : undefined } });
+  set: async (value) => {
+    await router.push({ query: { ...route.query, page: value > 1 ? value : undefined } });
+    // Nuxt keeps the scroll position when only the query changes: go back to the top of the list
+    window.scrollTo({ top: 0 });
   }
 });
 
