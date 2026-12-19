@@ -1,3 +1,5 @@
+import { SENTRY_RELEASE } from './sentry.release';
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   app: {
@@ -66,7 +68,7 @@ export default defineNuxtConfig({
   },
   // Source maps are uploaded at build time only when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are set
   sentry: {
-    release: { name: process.env.SENTRY_RELEASE || process.env.CF_PAGES_COMMIT_SHA },
+    release: { name: SENTRY_RELEASE },
     telemetry: false
   },
   image: {

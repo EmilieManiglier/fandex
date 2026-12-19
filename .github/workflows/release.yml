@@ -1,4 +1,4 @@
-name: Release
+name: Deploy to production
 
 on:
   workflow_dispatch:
@@ -100,6 +100,7 @@ jobs:
 
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
           echo "next=$next" >> "$GITHUB_OUTPUT"
+          echo "sentry_release=fandex@${next#v}" >> "$GITHUB_OUTPUT"
           echo "Next version: $next (previous: ${previous:-none})"
 
       - name: Generate release notes
@@ -114,7 +115,8 @@ jobs:
             "$REPO_URL/compare/$base...$NEXT" > "$RUNNER_TEMP/release-notes.md"
           cat "$RUNNER_TEMP/release-notes.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Fast-forward main and push tag
+      # The deployed apps read their version from these files to tag their Sentry events with the release
+      - name: Bump version on staging
         env:
           NEXT: ${{ steps.version.outputs.next }}
         run: |
@@ -122,6 +124,17 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
+          echo "${NEXT#v}" > api/VERSION
+          (cd front && npm pkg set version="${NEXT#v}")
+          git add api/VERSION front/package.json
+          git commit -m "chore: release $NEXT"
+          git push origin HEAD:staging
+
+      - name: Fast-forward main and push tag
+        env:
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          set -euo pipefail
           git checkout -B main origin/main
           git merge --ff-only origin/staging
           git tag -a "$NEXT" -m "Release $NEXT"
@@ -133,3 +146,16 @@ jobs:
         run: |
           gh release create "$NEXT" --verify-tag --latest \
             --title "$NEXT" --notes-file "$RUNNER_TEMP/release-notes.md"
+
+      # Lets Sentry resolve issues "in the next release" and link the commits of the release
+      - name: Create Sentry release
+        uses: getsentry/action-release@v3
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+        with:
+          release: ${{ steps.version.outputs.sentry_release }}
+          projects: ${{ vars.SENTRY_PROJECTS }}
+          environment: Production
+          set_commits: auto
+          ignore_missing: true

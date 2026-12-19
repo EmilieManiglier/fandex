@@ -111,10 +111,9 @@ module Api
       end
 
       def ordered_list_works
-        Work.includes(:poster_image_attachment, :banner_image_attachment)
+        Work.with_serialized_associations
             .joins(:list_works)
             .where(list_works: { list_id: @list.id })
-            .includes(:genres)
             .order('list_works.created_at DESC')
       end
 

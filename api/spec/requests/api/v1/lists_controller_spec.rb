@@ -381,6 +381,25 @@ RSpec.describe Api::V1::ListsController do
         end
       end
 
+      context 'when the list already holds several works' do
+        let(:rich_text_queries) do
+          queries = []
+          callback = lambda { |*, payload|
+            queries << payload[:sql] if payload[:sql].include?('FROM "action_text_rich_texts"')
+          }
+          ActiveSupport::Notifications.subscribed(callback, 'sql.active_record') do
+            post "/api/v1/lists/#{list.slug}/works", params: { work_slug: work.slug }
+          end
+          queries
+        end
+
+        before { list.works << create_list(:work, 3) }
+
+        it 'preloads the synopses in a single query' do
+          expect(rich_text_queries.size).to eq(1)
+        end
+      end
+
       context 'when adding a work with the work slugs view' do
         before do
           post "/api/v1/lists/#{list.slug}/works", params: { work_slug: work.slug, view: 'with_work_slugs' }

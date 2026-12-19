@@ -3,6 +3,9 @@
 Sentry.init do |config|
   config.dsn = ENV.fetch('SENTRY_DSN', '')
   config.environment = ENV.fetch('SENTRY_ENV', '')
+  # Must match the release created in Sentry by the "Deploy to production" workflow
+  # (package@version enables semver ordering)
+  config.release = "fandex@#{Rails.root.join('VERSION').read.strip}"
   config.server_name = "#{ENV.fetch('WORKER', nil).present? ? '[worker]' : '[back]'} #{config.server_name}"
   config.breadcrumbs_logger = [:active_support_logger, :http_logger]
   # We don't need Sentry logs in our rails logs
