@@ -48,6 +48,22 @@ RSpec.describe Api::V1::Users::RegistrationsController do
     it 'leaves the email unconfirmed' do
       expect(User.find_by(username: username)).not_to be_confirmed
     end
+
+    context 'with a username longer than 30 characters' do
+      let(:username) { 'a' * 31 }
+
+      it 'has a username error' do
+        expect(json_response['errors']).to have_key('username')
+      end
+    end
+
+    context 'with a username made of emoji only' do
+      let(:username) { '🐳🌊✨' }
+
+      it 'has a username error' do
+        expect(json_response['errors']).to have_key('username')
+      end
+    end
   end
 
   describe '#POST /api/v1/users/sign_up with a registered email' do
@@ -127,6 +143,14 @@ RSpec.describe Api::V1::Users::RegistrationsController do
       it 'updates user information' do
         user.reload
         expect(user.username).to eq('Updated username')
+      end
+    end
+
+    context 'with a username ending with a space' do
+      let(:params) { { username: 'Updated username ' } }
+
+      it 'has a username error' do
+        expect(json_response['errors']).to have_key('username')
       end
     end
 
@@ -288,6 +312,33 @@ RSpec.describe Api::V1::Users::RegistrationsController do
 
       it 'attaches the avatar image' do
         expect(user.avatar_image).to be_attached
+      end
+    end
+
+    context 'with a DiceBear avatar chosen' do
+      let(:params) { { avatar_options: { eyes_variant: 'variant02', background_color: 'f59e0b' } } }
+
+      it_behaves_like 'no_content status'
+
+      it 'stores the avatar options without requiring the current password' do
+        expect(user.avatar_options).to eq({ 'eyes_variant' => 'variant02', 'background_color' => 'f59e0b' })
+      end
+    end
+
+    context 'with an unknown DiceBear avatar' do
+      let(:params) { { avatar_options: { eyes_variant: 'variant42', background_color: 'f59e0b' } } }
+
+      it 'has an avatar options error' do
+        expect(json_response['errors']).to have_key('avatar_options')
+      end
+    end
+
+    context 'with the DiceBear avatar removed' do
+      let(:user) { create(:user, avatar_options: { eyes_variant: 'variant02', background_color: 'f59e0b' }) }
+      let(:params) { { avatar_options: nil } }
+
+      it 'removes the avatar options' do
+        expect(user.avatar_options).to be_nil
       end
     end
   end

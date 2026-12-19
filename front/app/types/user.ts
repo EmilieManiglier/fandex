@@ -6,10 +6,18 @@ export type ContentLanguage = 'en' | 'fr' | 'ko' | 'ja' | 'other';
 // Language groups the user does not want to see, by work type. A work type absent from it is fully visible
 export type HiddenContent = Partial<Record<WorkType, ContentLanguage[]>>;
 
+// DiceBear "initial-face" avatar chosen by the user, the initial being the one of the username
+export type AvatarOptions = {
+  eyes_variant: string;
+  background_color: string;
+};
+
 export type User = {
   readonly email: string;
   readonly admin: boolean;
   avatar: string | null;
+  // Set when the avatar is a DiceBear one, null when it is an uploaded image or none
+  avatar_options: AvatarOptions | null;
   readonly created_at: string;
   firstname: string | null;
   hidden_content: HiddenContent;

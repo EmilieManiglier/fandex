@@ -4,7 +4,7 @@ import { boolean, object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { Form, FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
-import type { HiddenContent, User } from '~/types/user';
+import type { AvatarOptions, HiddenContent, User } from '~/types/user';
 
 definePageMeta({ path: '/profil/mes-informations', layout: 'profile-layout' });
 
@@ -15,8 +15,6 @@ useSeoMeta({
   ogDescription: 'Gérez vos informations personnelles sur Fandex.'
 });
 
-const MAX_AVATAR_SIZE = 2 * 1024 * 1024; // 2MB
-
 const authStore = useAuthStore();
 const { currentUser, userFullname } = storeToRefs(authStore);
 
@@ -26,13 +24,7 @@ const profileSchema = object({
   firstname: string().trim().default(''),
   showRealName: boolean().default(false),
   email: string().email('Email invalide').required('Ce champ est requis'),
-  username: string()
-    .min(3, "Le nom d'utilisateur doit comporter au moins 3 caractères")
-    .max(30, "Le nom d'utilisateur ne peut pas dépasser 30 caractères")
-    .required('Ce champ est requis')
-    .test('no-leading-trailing-spaces', 'Ne doit pas commencer ou finir par un espace', (value) =>
-      value ? value === value.trim() : true
-    )
+  username: usernameSchema
 });
 
 type ProfileFormState = InferType<typeof profileSchema>;
@@ -45,31 +37,60 @@ const profile = reactive<ProfileFormState>({
   showRealName: false
 });
 
-const avatarInput = ref<HTMLInputElement | null>(null);
-const avatarFile = ref<File | null>(null);
-const avatarPreview = ref<string | null>(null);
+const {
+  input: avatarInput,
+  file: avatarFile,
+  preview: avatarPreview,
+  open: openAvatarPicker,
+  select: selectAvatarImage,
+  clear: clearAvatarImage
+} = useAvatarUpload();
 const avatarRemoved = ref(false);
+// DiceBear avatar chosen and not saved yet
+const avatarOptions = ref<AvatarOptions | null>(null);
+// The DiceBear avatar shows the initial of the username being edited
+const avatarSeed = computed(() => profile.username.trim() || currentUser.value?.username || '');
 
 const avatarSrc = computed(() => {
   if (avatarPreview.value) return avatarPreview.value;
+  if (avatarOptions.value) return dicebearAvatarUrl(avatarSeed.value, avatarOptions.value);
   if (avatarRemoved.value) return undefined;
   return currentUser.value?.avatar ?? undefined;
 });
+
+const isAvatarPickerOpen = ref(false);
+const pickedAvatarOptions = ref<AvatarOptions | null>(null);
+
+function openAvatarGenerator() {
+  const savedOptions =
+    avatarFile.value || avatarRemoved.value ? null : currentUser.value?.avatar_options;
+  pickedAvatarOptions.value = avatarOptions.value ?? savedOptions ?? null;
+  isAvatarPickerOpen.value = true;
+}
+
+function applyAvatarOptions() {
+  avatarOptions.value = pickedAvatarOptions.value;
+  clearAvatarImage();
+  avatarRemoved.value = false;
+  isAvatarPickerOpen.value = false;
+}
+
 const isSubmittingProfile = ref(false);
 const usernameError = ref<string | null>(null);
 const checkingUsername = ref(false);
 
-const usernameIcon = computed(() => {
-  if (checkingUsername.value || profile.username.trim().length < 3) return undefined;
-
-  return usernameError.value ? 'material-symbols:close-rounded' : 'material-symbols:check-rounded';
-});
+const usernameIcon = computed(() =>
+  usernameFieldIcon(profile.username, {
+    checking: checkingUsername.value,
+    taken: !!usernameError.value
+  })
+);
 
 const checkUsernameAvailability = useDebounceFn(async (username: string) => {
   const value = username.trim();
 
   // The username currently owned by the user is always valid
-  if (value.length < 3 || value === currentUser.value?.username) {
+  if ([...value].length < 3 || value === currentUser.value?.username) {
     usernameError.value = null;
     return;
   }
@@ -116,29 +137,17 @@ watch(
   { immediate: true }
 );
 
-function openAvatarPicker() {
-  avatarInput.value?.click();
-}
-
 function handleAvatarChange(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0];
-  if (!file) return;
+  if (!selectAvatarImage(event)) return;
 
-  if (file.size > MAX_AVATAR_SIZE) {
-    toast.error('Image trop volumineuse (2Mo maximum)');
-    return;
-  }
-
-  avatarFile.value = file;
-  avatarPreview.value = URL.createObjectURL(file);
   avatarRemoved.value = false;
+  avatarOptions.value = null;
 }
 
 function removeAvatar() {
-  avatarFile.value = null;
-  avatarPreview.value = null;
+  clearAvatarImage();
+  avatarOptions.value = null;
   avatarRemoved.value = true;
-  if (avatarInput.value) avatarInput.value.value = '';
 }
 
 async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
@@ -155,16 +164,16 @@ async function handleProfileSubmit(event: FormSubmitEvent<ProfileFormState>) {
     email: event.data.email,
     showRealName: event.data.showRealName,
     avatarFile: avatarFile.value,
+    avatarOptions: avatarOptions.value,
     removeAvatar: avatarRemoved.value
   });
 
   isSubmittingProfile.value = false;
 
   if (success) {
-    avatarFile.value = null;
-    avatarPreview.value = null;
+    clearAvatarImage();
+    avatarOptions.value = null;
     avatarRemoved.value = false;
-    if (avatarInput.value) avatarInput.value.value = '';
   }
 
   toast.update(
@@ -286,6 +295,8 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
             <UAvatar
               :src="avatarSrc"
               :alt="currentUser?.username ?? ''"
+              :text="nameInitials(currentUser?.username ?? '')"
+              :as="{ img: 'img' }"
               :ui="{ root: 'size-16 text-2xl uppercase' }"
             />
             <span
@@ -295,8 +306,18 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
             </span>
           </div>
 
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
             <UButton type="button" @click="openAvatarPicker">Télécharger une image</UButton>
+            <UButton
+              type="button"
+              color="neutral"
+              variant="outline"
+              icon="lucide:smile"
+              class="p-3"
+              @click="openAvatarGenerator"
+            >
+              Choisir un avatar
+            </UButton>
             <UButton v-if="!!avatarSrc" type="button" color="neutral" @click="removeAvatar">
               Supprimer
             </UButton>
@@ -311,9 +332,30 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
           />
 
           <p class="basis-full text-xs text-gray-300">
-            JPG, JPEG, PNG ou WEBP recommandés. Taille max 2Mo.
+            JPG, JPEG, PNG ou WEBP recommandés. Taille max 2Mo. Vous pouvez aussi choisir un avatar
+            illustré à votre initiale.
           </p>
         </div>
+
+        <UModal
+          v-model:open="isAvatarPickerOpen"
+          title="Choisissez votre avatar"
+          description="Un avatar à votre initiale, que vous pouvez personnaliser."
+        >
+          <template #body>
+            <FormAvatarPicker v-model="pickedAvatarOptions" :seed="avatarSeed" />
+          </template>
+          <template #footer>
+            <div class="flex w-full justify-end gap-3">
+              <UButton color="neutral" variant="ghost" @click="isAvatarPickerOpen = false">
+                Annuler
+              </UButton>
+              <UButton :disabled="!pickedAvatarOptions" @click="applyAvatarOptions">
+                Utiliser cet avatar
+              </UButton>
+            </div>
+          </template>
+        </UModal>
 
         <div class="grid gap-6 md:grid-cols-2">
           <UFormField label="Prénom" name="firstname">
@@ -351,8 +393,8 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
               class="w-full"
               :loading="checkingUsername"
               trailing
-              :trailing-icon="usernameIcon"
-              :ui="{ trailingIcon: usernameError ? 'text-error' : 'text-success' }"
+              :trailing-icon="usernameIcon?.icon"
+              :ui="{ trailingIcon: usernameIcon?.class }"
             />
           </UFormField>
 

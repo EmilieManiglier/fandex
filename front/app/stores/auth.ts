@@ -1,7 +1,16 @@
 import { toast } from '@yusufceng1z/ding-vue';
 import { defineStore } from 'pinia';
 import { ROUTES } from '~/constants/routeNames';
-import type { HiddenContent, User } from '~/types/user';
+import type { AvatarOptions, HiddenContent, User } from '~/types/user';
+
+// An image goes as multipart, DiceBear options as JSON
+function avatarBody(avatar: AvatarOptions | File) {
+  if (!(avatar instanceof File)) return { user: { avatar_options: avatar } };
+
+  const formData = new FormData();
+  formData.append('user[avatar_image]', avatar);
+  return formData;
+}
 
 export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref<User | null>(null);
@@ -9,13 +18,17 @@ export const useAuthStore = defineStore('auth', () => {
   const userFullname = computed(() => (currentUser.value ? displayName(currentUser.value) : ''));
 
   async function getCurrentUser() {
-    const { data } = await useApiFetch<User | null>('/users/me');
+    if (import.meta.server) {
+      const { data } = await useApiFetch<User | null>('/users/me');
+      currentUser.value = data.value ?? null;
+      return;
+    }
 
-    // Token is invalid or user is not authenticated
-    if (!data.value) currentUser.value = null;
-
-    // User is authenticated, set the user data in the store
-    currentUser.value = data.value as User;
+    try {
+      currentUser.value = await useApiFetchRaw()<User>('/users/me');
+    } catch {
+      currentUser.value = null;
+    }
   }
 
   function setCurrentUser(userData: User | null) {
@@ -29,6 +42,8 @@ export const useAuthStore = defineStore('auth', () => {
     email: string;
     showRealName: boolean;
     avatarFile?: File | null;
+    // DiceBear avatar newly chosen, replacing the uploaded image if any
+    avatarOptions?: AvatarOptions | null;
     removeAvatar?: boolean;
   }) {
     const apiFetch = useApiFetchRaw();
@@ -53,7 +68,8 @@ export const useAuthStore = defineStore('auth', () => {
           email: profileData.email,
           show_real_name: profileData.showRealName,
           // An empty string tells ActiveStorage to purge the attachment
-          ...(profileData.removeAvatar ? { avatar_image: '' } : {})
+          ...(profileData.removeAvatar ? { avatar_image: '', avatar_options: null } : {}),
+          ...(profileData.avatarOptions ? { avatar_options: profileData.avatarOptions } : {})
         }
       };
     }
@@ -111,7 +127,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // Keeps the current email: the code sent to the new one can no longer be used
+  async function updateAvatar(avatar: AvatarOptions | File): Promise<boolean> {
+    try {
+      await useApiFetchRaw()('/users/profile', { method: 'PUT', body: avatarBody(avatar) });
+      await getCurrentUser();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function cancelEmailChange() {
     try {
       await useApiFetchRaw()('/users/confirmation', { method: 'DELETE' });
@@ -122,7 +147,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // Called from a click: $fetch, as useFetch must only be used during setup
   async function logout() {
     try {
       await useApiFetchRaw()('/users/sign_out', { method: 'DELETE' });
@@ -141,6 +165,7 @@ export const useAuthStore = defineStore('auth', () => {
     updateProfile,
     updatePassword,
     updateHiddenContent,
+    updateAvatar,
     cancelEmailChange,
     userFullname
   };

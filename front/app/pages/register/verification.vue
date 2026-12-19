@@ -13,6 +13,7 @@ useSeoMeta({
 definePageMeta({
   path: ROUTES.registerVerification,
   layout: 'auth',
+  hidePosters: true,
   // Only reachable after a sign up, or a sign in refused because the email is not confirmed
   middleware: () => {
     if (!usePendingConfirmationEmail().value) return navigateTo(ROUTES.login);

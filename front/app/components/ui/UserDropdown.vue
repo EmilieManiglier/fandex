@@ -24,7 +24,7 @@ watch(
       class="focus-visible:outline-primary rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
       aria-label="Ouvrir le menu compte"
     >
-      <UserAvatar :user="currentUser" />
+      <UserAvatar :user="currentUser" small />
     </button>
 
     <template #content>

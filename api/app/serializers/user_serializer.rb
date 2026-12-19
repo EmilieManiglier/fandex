@@ -21,5 +21,8 @@ class UserSerializer < ApplicationSerializer
            :unconfirmed_email,
            # Lets the front app wait for the delay between two codes
            :confirmation_sent_at
+
+    # null rather than the empty string default, so that the front app can tell an object from no avatar
+    field :avatar_options, default: nil
   end
 end

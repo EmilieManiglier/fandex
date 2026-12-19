@@ -34,6 +34,66 @@ RSpec.describe User do
       user.username = 'unique_username'
       expect(user).not_to be_valid
     end
+
+    it 'is valid with 30 characters' do
+      user = valid_user
+      user.username = 'a' * 30
+      expect(user).to be_valid
+    end
+
+    it 'is invalid with more than 30 characters' do
+      user = valid_user
+      user.username = 'a' * 31
+      expect(user).not_to be_valid
+    end
+
+    it 'is invalid with less than 3 characters' do
+      user = valid_user
+      user.username = 'ab'
+      expect(user).not_to be_valid
+    end
+
+    it 'is invalid when made of spaces only' do
+      user = valid_user
+      user.username = '     '
+      expect(user).not_to be_valid
+    end
+
+    it 'is invalid when starting with a space' do
+      user = valid_user
+      user.username = ' user_test'
+      expect(user).not_to be_valid
+    end
+
+    it 'is invalid when ending with a non-breaking space' do
+      user = valid_user
+      user.username = "user_test\u00A0"
+      expect(user).not_to be_valid
+    end
+
+    it 'is valid with spaces inside' do
+      user = valid_user
+      user.username = 'user test'
+      expect(user).to be_valid
+    end
+
+    it 'is invalid when made of emoji only' do
+      user = valid_user
+      user.username = '🐳🌊✨'
+      expect(user).not_to be_valid
+    end
+
+    it 'is valid with emoji next to letters' do
+      user = valid_user
+      user.username = 'Waza 🐝'
+      expect(user).to be_valid
+    end
+
+    it 'is valid with non-latin letters' do
+      user = valid_user
+      user.username = 'タルタリヤ'
+      expect(user).to be_valid
+    end
   end
 
   describe 'default lists' do
@@ -317,6 +377,87 @@ RSpec.describe User do
         io: StringIO.new('a' * (described_class::MAX_AVATAR_SIZE + 1)), filename: 'avatar.jpg', content_type: 'image/jpeg'
       )
       expect(user).not_to be_valid
+    end
+  end
+
+  describe 'avatar_options' do
+    let(:avatar_options) { { eyes_variant: 'variant03', background_color: '7C3AED' } }
+
+    it 'is valid with a known eyes variant and background color' do
+      user = valid_user
+      user.avatar_options = avatar_options
+      expect(user).to be_valid
+    end
+
+    it 'drops unknown options and downcases the values' do
+      user = valid_user
+      user.avatar_options = avatar_options.merge(seed: 'other')
+      expect(user.avatar_options).to eq(
+        { 'eyes_variant' => 'variant03', 'background_color' => '7c3aed' }
+      )
+    end
+
+    it 'stores empty options as no DiceBear avatar' do
+      user = valid_user
+      user.avatar_options = {}
+      expect(user.avatar_options).to be_nil
+    end
+
+    it 'is invalid with an unknown eyes variant' do
+      user = valid_user
+      user.avatar_options = avatar_options.merge(eyes_variant: 'variant09')
+      expect(user).not_to be_valid
+    end
+
+    it 'is invalid with a background color which is not an hexadecimal color' do
+      user = valid_user
+      user.avatar_options = avatar_options.merge(background_color: 'red')
+      expect(user).not_to be_valid
+    end
+
+    it 'is invalid when an option is missing' do
+      user = valid_user
+      user.avatar_options = avatar_options.except(:background_color)
+      expect(user).not_to be_valid
+    end
+  end
+
+  describe '#avatar_url' do
+    let(:avatar_options) { { eyes_variant: 'variant03', background_color: '7c3aed' } }
+    let(:user) { create(:user, username: 'Waza Bee', avatar_options: avatar_options) }
+
+    it 'builds the DiceBear avatar URL from the options and the username' do
+      expect(user.avatar_url).to eq(
+        "#{ENV.fetch('WEB_BASE_URL')}/avatars/initial-face.svg" \
+        '?backgroundColor=7c3aed&eyesVariant=variant03&seed=Waza+Bee'
+      )
+    end
+
+    it 'prefers the uploaded image' do
+      user.avatar_image.attach(io: StringIO.new('avatar'), filename: 'avatar.png', content_type: 'image/png')
+      expect(user.avatar_url).to include('/rails/active_storage/blobs/')
+    end
+
+    it 'falls back on the legacy avatar' do
+      user.update!(avatar_options: nil, avatar: 'https://example.com/avatar.png')
+      expect(user.avatar_url).to eq('https://example.com/avatar.png')
+    end
+  end
+
+  describe 'single avatar' do
+    let(:avatar_options) { { eyes_variant: 'variant03', background_color: '7c3aed' } }
+    let(:image) { { io: StringIO.new('avatar'), filename: 'avatar.png', content_type: 'image/png' } }
+
+    it 'removes the DiceBear avatar when an image is uploaded' do
+      user = create(:user, avatar_options: avatar_options)
+      user.update!(avatar_image: image)
+      expect(user.reload.avatar_options).to be_nil
+    end
+
+    it 'removes the uploaded image when a DiceBear avatar is chosen' do
+      user = create(:user, avatar_image: image)
+      user.update!(avatar_options: avatar_options)
+      expect(user.reload.avatar_image).not_to be_attached
     end
   end
 end

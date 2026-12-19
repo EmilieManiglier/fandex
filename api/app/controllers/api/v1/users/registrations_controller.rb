@@ -75,6 +75,9 @@ module Api
             :username,
             :email,
             :avatar_image,
+            # Scalar too, so that sending null removes the DiceBear avatar
+            :avatar_options,
+            { avatar_options: User::AVATAR_OPTION_KEYS },
             :current_password,
             :password,
             :password_confirmation,

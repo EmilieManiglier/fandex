@@ -80,6 +80,10 @@ RSpec.describe Api::V1::Users::SessionsController do
       it 'returns the content hidden by the current user' do
         expect(json_response['hidden_content']).to eq({ 'movie' => ['ko'] })
       end
+
+      it 'returns null avatar options when no DiceBear avatar is chosen' do
+        expect(json_response['avatar_options']).to be_nil
+      end
     end
 
     context 'when user is not authenticated' do

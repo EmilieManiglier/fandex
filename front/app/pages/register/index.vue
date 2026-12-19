@@ -21,7 +21,7 @@ const usernameError = ref<string | null>(null);
 const checkingUsername = ref(false);
 
 const checkUsernameAvailability = useDebounceFn(async (username: string) => {
-  if (!username || username.length < 3) {
+  if (!username || [...username].length < 3) {
     usernameError.value = null;
     return;
   }
@@ -42,16 +42,7 @@ const checkUsernameAvailability = useDebounceFn(async (username: string) => {
 }, 700);
 
 const schema = object({
-  username: string()
-    .min(3, "Le nom d'utilisateur doit comporter au moins 3 caractères")
-    .max(30, "Le nom d'utilisateur ne peut pas dépasser 30 caractères")
-    .required('Ce champ est requis')
-    .test('not-only-spaces', "Nom d'utilisateur invalide", (value) =>
-      value ? value.trim().length > 0 : true
-    )
-    .test('no-leading-trailing-spaces', 'Ne doit pas commencer ou finir par un espace', (value) =>
-      value ? value === value.trim() : true
-    ),
+  username: usernameSchema,
   email: string().email('Email invalide').required('Ce champ est requis'),
   password: string().required('Ce champ est requis'),
   passwordConfirmation: string()
@@ -85,6 +76,13 @@ const registerForm = reactive({
   password: '',
   passwordConfirmation: ''
 });
+
+const usernameIcon = computed(() =>
+  usernameFieldIcon(registerForm.username, {
+    checking: checkingUsername.value,
+    taken: !!usernameError.value
+  })
+);
 
 watch(
   () => registerForm.username,
@@ -167,11 +165,8 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
           autocomplete="username"
           :loading="checkingUsername"
           trailing
-          :trailing-icon="
-            registerForm.username.length && !usernameError && !checkingUsername
-              ? 'material-symbols:check-rounded'
-              : undefined
-          "
+          :trailing-icon="usernameIcon?.icon"
+          :ui="{ trailingIcon: usernameIcon?.class }"
         />
       </UFormField>
 
