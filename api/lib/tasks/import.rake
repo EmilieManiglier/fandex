@@ -57,6 +57,20 @@ namespace :import do
       puts "#{linked_count} movie(s) linked to a franchise"
     end
 
+    desc 'Fill the runtimes TMDB was not asked for yet: rails import:tmdb:runtimes[limit] (or TMDB_RUNTIMES_LIMIT)'
+    task :runtimes, [:limit] => :environment do |_task, args|
+      limit = args[:limit].presence || ENV.fetch('TMDB_RUNTIMES_LIMIT', nil).presence
+      abort 'The limit must be a positive integer' if limit && !limit.match?(/\A[1-9]\d*\z/)
+
+      # Shares the lock of the sync: both request TMDB, and new works must be imported before their runtime
+      File.open(Rails.root.join('tmp/tmdb-sync.lock'), File::RDWR | File::CREAT, 0o600) do |lock|
+        abort 'A TMDB sync is already running' unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+
+        filled_count = TmdbRuntimeSyncJob.perform_now(limit: limit&.to_i)
+        puts "#{filled_count} runtime(s) filled"
+      end
+    end
+
     desc 'Update existing works from TMDB'
     task update: :environment do
       tmdb_works = Work.where(source: 'tmdb').where.not(tmdb_id: nil)

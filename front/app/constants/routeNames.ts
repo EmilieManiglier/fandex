@@ -19,6 +19,7 @@ export const ROUTES = {
   profileIndex: '/profil',
   profileFavorites: '/profil/mes-favoris',
   profileLists: '/profil/mes-listes',
+  profileStatistics: '/profil/mes-statistiques',
   profileSettings: '/profil/mes-informations',
 
   // Admin

@@ -58,6 +58,7 @@ Rails.application.routes.draw do
         resource :watch_date, only: [:update, :destroy], controller: :work_watch_dates
         resources :comments, only: [:index, :create, :update, :destroy]
       end
+      resource :watch_stats, only: :show
       resources :seasons, only: [:index, :show]
       resources :sessions, only: [:index]
       resources :terms, only: [:index]

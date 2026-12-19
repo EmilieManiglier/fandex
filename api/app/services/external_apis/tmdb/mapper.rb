@@ -75,8 +75,40 @@ module ExternalApis
         }
       end
 
+      # Runtimes are only in the TMDB detail responses, never in the discover ones: they are mapped apart so that
+      # a sync from the discover endpoint does not erase them. Each returns minutes, nil when unknown.
+
+      # @param tmdb_movie [Hash] TMDB movie details
+      def self.movie_runtime(tmdb_movie)
+        positive_minutes(tmdb_movie['runtime'])
+      end
+
+      # Average episode runtime of a TV show. TMDB stopped filling episode_run_time for most shows:
+      # the runtime of the last (or next) aired episode is used instead.
+      # @param tmdb_tv [Hash] TMDB TV show details
+      def self.tv_runtime(tmdb_tv)
+        average_minutes(tmdb_tv['episode_run_time']) ||
+          positive_minutes(tmdb_tv.dig('last_episode_to_air', 'runtime')) ||
+          positive_minutes(tmdb_tv.dig('next_episode_to_air', 'runtime'))
+      end
+
+      # Average episode runtime of a TV season
+      # @param tmdb_season [Hash] TMDB season details, with its episodes
+      def self.season_runtime(tmdb_season)
+        average_minutes((tmdb_season['episodes'] || []).pluck('runtime'))
+      end
+
       class << self
         private
+
+        def positive_minutes(value)
+          value if value.is_a?(Integer) && value.positive?
+        end
+
+        def average_minutes(values)
+          minutes = Array(values).filter_map { |value| positive_minutes(value) }
+          (minutes.sum.to_f / minutes.size).round if minutes.any?
+        end
 
         def extract_alternative_titles(data, type)
           original_key = type == :movie ? 'original_title' : 'original_name'

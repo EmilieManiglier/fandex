@@ -61,4 +61,56 @@ RSpec.describe Rake::Task, :aggregate_failures do
 
     expect(TmdbSyncJob).not_to have_received(:perform_now)
   end
+
+  describe 'import:tmdb:runtimes' do
+    subject(:run_runtimes) { Rake::Task['import:tmdb:runtimes'].invoke(limit) }
+
+    let(:limit) { nil }
+
+    before { allow(TmdbRuntimeSyncJob).to receive(:perform_now).and_return(3) }
+
+    it 'fills every missing runtime without limit' do
+      run_runtimes
+
+      expect(TmdbRuntimeSyncJob).to have_received(:perform_now).with(limit: nil)
+    end
+
+    context 'with a limit' do
+      let(:limit) { '500' }
+
+      it 'passes the limit to the job' do
+        run_runtimes
+
+        expect(TmdbRuntimeSyncJob).to have_received(:perform_now).with(limit: 500)
+      end
+    end
+
+    context 'with a limit from the environment' do
+      before { allow(ENV).to receive(:fetch).with('TMDB_RUNTIMES_LIMIT', nil).and_return('2000') }
+
+      it 'passes the limit to the job' do
+        run_runtimes
+
+        expect(TmdbRuntimeSyncJob).to have_received(:perform_now).with(limit: 2000)
+      end
+    end
+
+    context 'with an invalid limit' do
+      let(:limit) { '0' }
+
+      it 'aborts before requesting TMDB' do
+        expect { run_runtimes }.to raise_error(SystemExit)
+      end
+    end
+
+    context 'while a TMDB sync holds the server lock' do
+      it 'refuses to start' do
+        File.open(Rails.root.join('tmp/tmdb-sync.lock'), File::RDWR | File::CREAT, 0o600) do |lock|
+          lock.flock(File::LOCK_EX | File::LOCK_NB)
+
+          expect { run_runtimes }.to raise_error(SystemExit)
+        end
+      end
+    end
+  end
 end
