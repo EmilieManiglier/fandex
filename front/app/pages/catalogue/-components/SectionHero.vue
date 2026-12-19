@@ -67,7 +67,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     />
 
     <div
-      class="app-container relative z-1 grid grid-cols-1 items-start gap-x-8 gap-y-6 pt-72 md:min-h-155 md:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_20rem]"
+      class="app-container relative z-1 grid grid-cols-1 items-start gap-x-8 gap-y-6 pt-72 md:min-h-155 md:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_20rem] xl:grid-rows-[auto_auto_1fr]"
     >
       <div
         class="border-border h-50 w-35 shrink-0 overflow-hidden rounded-2xl border md:row-span-3 md:h-64 md:w-48 lg:h-80 lg:w-52 xl:row-span-2"
@@ -104,7 +104,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 
       <WorkTrackingPanel
         :work="work"
-        class="md:col-start-2 xl:col-start-3 xl:row-span-2 xl:row-start-1"
+        class="md:col-start-2 xl:col-start-3 xl:row-span-3 xl:row-start-1"
       />
 
       <div class="flex min-w-0 flex-col items-start gap-6 md:col-start-2 md:gap-8">
@@ -161,6 +161,13 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
             </div>
           </div>
         </div>
+      </div>
+
+      <div
+        v-if="$slots.default"
+        class="min-w-0 md:col-span-2 xl:col-start-1 xl:row-start-3 xl:mt-6"
+      >
+        <slot />
       </div>
     </div>
   </section>

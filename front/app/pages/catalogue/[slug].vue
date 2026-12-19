@@ -78,21 +78,21 @@ useSeoMeta({
     </UButton>
   </div>
 
-  <SectionHero :work="work" @rating-changed="refreshWork()" />
+  <SectionHero :work="work" @rating-changed="refreshWork()">
+    <section aria-labelledby="work-synopsis-title">
+      <p class="subtext mb-1">L'histoire</p>
+      <h2 id="work-synopsis-title" class="heading-2 mb-6 font-bold">Synopsis</h2>
 
-  <section class="app-container">
-    <p class="subtext mb-1">L'histoire</p>
-    <h2 class="heading-2 mb-6 font-bold">Synopsis</h2>
-
-    <SanitizedHtml
-      v-if="work.synopsis"
-      :content="work.synopsis"
-      class="mb-4 max-w-5xl leading-relaxed text-gray-300"
-    />
-    <p v-else class="mb-4 max-w-3xl leading-relaxed text-gray-300">
-      Aucun synopsis disponible pour ce contenu
-    </p>
-  </section>
+      <SanitizedHtml
+        v-if="work.synopsis"
+        :content="work.synopsis"
+        class="mb-4 max-w-5xl leading-relaxed text-gray-300"
+      />
+      <p v-else class="mb-4 max-w-3xl leading-relaxed text-gray-300">
+        Aucun synopsis disponible pour ce contenu
+      </p>
+    </section>
+  </SectionHero>
 
   <section v-if="showSeasons" class="app-container pb-12">
     <p class="subtext border-border mb-1 border-t pt-12">Continuité de l’œuvre</p>

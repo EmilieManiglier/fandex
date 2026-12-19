@@ -5404,6 +5404,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "fandex-front@workspace:."
   dependencies:
+    "@internationalized/date": "npm:^3.12.4"
     "@nuxt/image": "npm:^2.2.1"
     "@nuxt/ui": "npm:^4.13.1"
     "@pinia/nuxt": "npm:^1.0.3"

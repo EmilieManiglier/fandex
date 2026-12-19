@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -290,6 +290,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_100000) do
     t.index ["work_id"], name: "index_work_ratings_on_work_id"
   end
 
+  create_table "work_watch_dates", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "work_id", null: false
+    t.integer "year", null: false
+    t.integer "month"
+    t.integer "day"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "work_id"], name: "index_work_watch_dates_on_user_id_and_work_id", unique: true
+    t.index ["work_id"], name: "index_work_watch_dates_on_work_id"
+  end
+
   create_table "works", force: :cascade do |t|
     t.string "alternative_titles", default: [], array: true
     t.string "banner"
@@ -353,6 +365,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_100000) do
   add_foreign_key "work_progresses", "works"
   add_foreign_key "work_ratings", "users"
   add_foreign_key "work_ratings", "works"
+  add_foreign_key "work_watch_dates", "users"
+  add_foreign_key "work_watch_dates", "works"
   add_foreign_key "works", "franchises"
   add_foreign_key "works", "works", column: "parent_work_id"
 end

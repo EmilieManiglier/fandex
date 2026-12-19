@@ -31,6 +31,7 @@ export type Work = {
   work_type: WorkType;
   user_rating?: number | null;
   user_progress?: WorkProgress | null;
+  user_watch_date?: WorkWatchDate | null;
   // Works list only, for the signed in user: next season to follow of a main work they started
   next_season?: NextSeason | null;
 };
@@ -52,6 +53,13 @@ export type WorkProgress = {
   // Only on a main work with seasons, whose progression sums the progressions of its seasons
   completed_seasons?: number;
   seasons_count?: number;
+};
+
+// Date on which the current user watched or read a work, only the year is always known
+export type WorkWatchDate = {
+  year: number;
+  month: number | null;
+  day: number | null;
 };
 
 // Movies have no progression

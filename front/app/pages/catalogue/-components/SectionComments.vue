@@ -114,7 +114,7 @@ async function handleDeleteComment(comment: WorkComment) {
         :loading="isCommentSaving"
         :disabled="isCommentSaving"
       >
-        Publier
+        Envoyer
       </UButton>
     </form>
 

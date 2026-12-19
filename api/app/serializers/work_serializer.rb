@@ -49,6 +49,10 @@ class WorkSerializer < ApplicationSerializer
       WorkProgress.summary_for(user: options[:current_user], work: work)
     end
 
+    field :user_watch_date, default: nil do |work, options|
+      WorkWatchDate.summary_for(user: options[:current_user], work: work)
+    end
+
     field :seasons do |work|
       WorkSerializer.render_as_json(work.season_group.seasons.with_serialized_associations.order(:season_number))
     end
