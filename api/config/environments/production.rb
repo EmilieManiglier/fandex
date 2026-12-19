@@ -115,5 +115,7 @@ Rails.application.configure do
   config.active_record.strict_loading_by_default = true
   config.active_record.action_on_strict_loading_violation = :log
 
-  Rails.application.routes.default_url_options[:host] = ENV.fetch('WEB_BASE_URL', nil)
+  # Route URLs (ActiveStorage blobs included) point to the API, whose host differs from the front app one
+  Rails.application.routes.default_url_options[:host] =
+    ENV['API_BASE_URL'].presence || ENV.fetch('RENDER_EXTERNAL_URL', nil)
 end

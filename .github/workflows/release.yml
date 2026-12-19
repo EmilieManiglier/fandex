@@ -42,6 +42,17 @@ jobs:
           fetch-depth: 0
           ref: staging
 
+      # Fails before anything is pushed: the Sentry release is created at the very end
+      - name: Check Sentry configuration
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECTS: ${{ vars.SENTRY_PROJECTS }}
+        run: |
+          : "${SENTRY_AUTH_TOKEN:?Missing SENTRY_AUTH_TOKEN repository secret}"
+          : "${SENTRY_ORG:?Missing SENTRY_ORG repository variable}"
+          : "${SENTRY_PROJECTS:?Missing SENTRY_PROJECTS repository variable}"
+
       - name: Check that staging has new commits
         id: range
         run: |
