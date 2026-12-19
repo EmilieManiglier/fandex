@@ -5,6 +5,11 @@ on:
     - cron: '17 3 1 * *'
   workflow_dispatch:
     inputs:
+      skip_import:
+        description: 'Skip the import: only fill the missing runtimes (import options are then ignored)'
+        required: true
+        default: false
+        type: boolean
       media_types:
         description: 'Types: movie,serie,anime (comma-separated)'
         required: true
@@ -83,6 +88,7 @@ jobs:
           TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
 
       - name: Run TMDB import
+        if: ${{ !inputs.skip_import }}
         env:
           TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
           TMDB_SYNC_MEDIA_TYPES: ${{ inputs.media_types || 'movie,serie,anime' }}
@@ -98,9 +104,10 @@ jobs:
 
       # Runs even when the import failed: the runtimes of the works already imported do not depend on it.
       # Resumable: a run stopped by the limit or the timeout goes on from where it stopped on the next one.
+      # Without import, it gets almost the whole job time.
       - name: Fill TMDB runtimes
         if: ${{ !cancelled() && steps.configuration.outcome == 'success' }}
-        timeout-minutes: 150
+        timeout-minutes: ${{ inputs.skip_import && 330 || 150 }}
         env:
           TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
           TMDB_RUNTIMES_LIMIT: ${{ inputs.runtimes_limit || '20000' }}
