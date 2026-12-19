@@ -270,6 +270,31 @@ RSpec.describe Work do
       end
     end
 
+    context 'when the specials are created before the first season' do
+      before { build(:work_rating, user: user, work: main_work, score: 7.0).save!(validate: false) }
+
+      it 'keeps the rating away from the specials' do
+        expect(create_season(0).work_ratings).to be_empty
+      end
+
+      it 'moves the rating to the first season' do
+        create_season(0)
+
+        expect(create_season(1).work_ratings.find_by(user: user).score).to eq(7.0)
+      end
+    end
+
+    context 'when the season is created along with others' do
+      before { create(:work_rating, user: user, work: main_work, score: 7.0) }
+
+      it 'leaves the actions to move once every season exists' do
+        season = create(:work, work_type: 'serie', parent_work: main_work, season_number: 1,
+                               skip_main_work_actions_transfer: true)
+
+        expect(season.work_ratings).to be_empty
+      end
+    end
+
     context 'when a second season is created' do
       before do
         create_season(1)

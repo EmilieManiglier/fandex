@@ -147,9 +147,20 @@ class WorkImporter < ApplicationService
     results[:errors] << { tmdb_id: tmdb_tv['id'], title: tmdb_tv['name'], error: e.message }
   end
 
+  # Seasons imported together share the progression the main work had: the actions of the main work move
+  # once they all exist, even when the import stops halfway
   def import_seasons_for_work(work, client)
     return unless work.tmdb_id
 
+    first_seasons = !work.seasons.exists?(season_number: 1..)
+    save_seasons(work, client)
+  rescue ExternalApis::Tmdb::TmdbError => e
+    Rails.logger.error "[WorkImporter] Error importing seasons for #{work.title}: #{e.message}"
+  ensure
+    MainWorkActionsTransfer.call(work) if first_seasons
+  end
+
+  def save_seasons(work, client)
     tv_details = client.tv_details(work.tmdb_id)
     sleep(TMDB_REQUEST_DELAY)
     (tv_details['seasons'] || []).each do |season_data|
@@ -161,11 +172,9 @@ class WorkImporter < ApplicationService
       if existing_season
         existing_season.update!(season_attrs.except(:parent_work_id, :source))
       else
-        Work.create!(season_attrs)
+        Work.create!(season_attrs.merge(skip_main_work_actions_transfer: true))
       end
     end
-  rescue ExternalApis::Tmdb::TmdbError => e
-    Rails.logger.error "[WorkImporter] Error importing seasons for #{work.title}: #{e.message}"
   end
 
   def import_from_anilist

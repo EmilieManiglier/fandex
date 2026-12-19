@@ -561,6 +561,22 @@ RSpec.describe Api::V1::ListsController do
         end
       end
 
+      context 'when removing a season that became the only one of its main work' do
+        let(:main_work) { create(:work, work_type: 'serie') }
+        let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+        before do
+          second_season = create(:work, work_type: 'serie', parent_work: main_work, season_number: 2)
+          list.works << season
+          second_season.destroy!
+          delete "/api/v1/lists/#{list.slug}/works/#{season.slug}"
+        end
+
+        it 'removes the season' do
+          expect(list.reload.works).to be_empty
+        end
+      end
+
       context 'when removing a season from a default list' do
         let(:main_work) { create(:work, work_type: 'serie') }
         let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }

@@ -77,12 +77,9 @@ async function handleRatingChange(score: number) {
             }}
           </p>
           <ClientOnly v-else>
-            <UInputRating
+            <StarRating
               v-if="currentUser"
-              color="warning"
-              empty-icon="i-ph-star"
-              icon="i-ph-star-fill"
-              hoverable
+              label="Ma note"
               :length="10"
               :step="0.5"
               :disabled="isRatingLoading"

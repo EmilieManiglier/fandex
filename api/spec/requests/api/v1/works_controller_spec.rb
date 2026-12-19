@@ -496,6 +496,27 @@ RSpec.describe Api::V1::WorksController do
           end
         end
 
+        context 'when a list holds a season' do
+          let(:season) do
+            main_work = create(:work, work_type: 'serie')
+            create(:work, work_type: 'serie', parent_work: main_work, season_number: 1)
+            create(:work, work_type: 'serie', parent_work: main_work, season_number: 2)
+          end
+
+          before do
+            list = create(:list, user: user)
+            user.work_ratings.create!(work: season, score: 5.0)
+            [high_rating_work, season, low_rating_work].each { |work| list.works << work }
+            sign_in(user)
+            get '/api/v1/works', params: { list: list.slug, user_rating: 'desc', limit: 100 }
+          end
+
+          it 'orders the season by its own rating' do
+            expect(json_response['works'].pluck('slug')).to eq([high_rating_work.slug, season.slug,
+                                                                low_rating_work.slug])
+          end
+        end
+
         context 'when anonymous' do
           before { get '/api/v1/works', params: { user_rating: 'desc', limit: 100 } }
 

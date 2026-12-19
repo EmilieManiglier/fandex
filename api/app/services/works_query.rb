@@ -144,16 +144,21 @@ class WorksQuery
     works.joins("INNER JOIN (#{user_scores_sql}) user_ratings ON user_ratings.work_id = works.id")
   end
 
-  # Score of the user for each main work rated: the average of the user season ratings,
-  # or else the rating of the main work itself (same rules as Work#user_scores)
+  # Score of the user for each work rated. A main work takes the average of the user season ratings, or else
+  # its own rating (same rules as Work#user_scores). A season, which custom lists may hold, takes its own rating.
   def user_scores_sql
+    ratings = WorkRating.joins(:work).where(user_id: user.id)
     main_work_id = 'COALESCE(works.parent_work_id, works.id)'
 
-    WorkRating.joins(:work).where(user_id: user.id).group(Arel.sql(main_work_id)).select(
+    main_work_scores = ratings.group(Arel.sql(main_work_id)).select(
       Arel.sql("#{main_work_id} AS work_id"),
       Arel.sql('COALESCE(AVG(work_ratings.score) FILTER (WHERE works.parent_work_id IS NOT NULL), ' \
                'AVG(work_ratings.score) FILTER (WHERE works.parent_work_id IS NULL)) AS score')
-    ).to_sql
+    )
+    season_scores = ratings.where.not(works: { parent_work_id: nil })
+                           .select(Arel.sql('works.id AS work_id, work_ratings.score AS score'))
+
+    "#{main_work_scores.to_sql} UNION ALL #{season_scores.to_sql}"
   end
 
   def user_rating_sort?

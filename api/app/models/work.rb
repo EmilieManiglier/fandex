@@ -152,7 +152,10 @@ class Work < ApplicationRecord
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
 
   before_save :refresh_search_columns, if: :search_columns_outdated?
-  after_create :take_over_main_work_actions, if: :only_season?
+  # Set when several seasons are created together, so that the actions move once they all exist
+  attr_accessor :skip_main_work_actions_transfer
+
+  after_create :take_over_main_work_actions, if: :first_regular_season?, unless: :skip_main_work_actions_transfer
   after_save :recalculate_global_rating!, if: -> { saved_change_to_tmdb_rating? || saved_change_to_anilist_rating? }
 
   def season_group
@@ -246,9 +249,15 @@ class Work < ApplicationRecord
 
   private
 
+  # Specials (season 0) are not a first season: TMDB lists them before season 1
+  def first_regular_season?
+    parent_work_id? && season_number.to_i.positive? &&
+      Work.where(parent_work_id: parent_work_id, season_number: 1..).count == 1
+  end
+
   # A main work that gets its first season is from then on rated and tracked through it
   def take_over_main_work_actions
-    MainWorkActionsTransfer.call(self)
+    MainWorkActionsTransfer.call(parent_work)
   end
 
   def season_average_scores(ratings)

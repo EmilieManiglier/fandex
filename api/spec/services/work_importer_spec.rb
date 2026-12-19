@@ -199,4 +199,46 @@ RSpec.describe WorkImporter do
       expect(importer.call[:imported]).to eq(1)
     end
   end
+
+  describe 'seasons imported together' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:importer) { described_class.new(source: :tmdb, media_type: :tv, include_specials: true) }
+    let(:user) { create(:user) }
+    let(:main_work) { create(:work, work_type: 'serie', tmdb_id: 42) }
+    let(:tmdb_seasons) do
+      [0, 1, 2].map { |number| { 'season_number' => number, 'episode_count' => 10 } }
+    end
+
+    def season(number)
+      main_work.seasons.find_by!(season_number: number)
+    end
+
+    def progress_of(number)
+      season(number).work_progresses.find_by(user: user)&.current_unit
+    end
+
+    before do
+      allow(client).to receive(:tv_details).with(42).and_return({ 'seasons' => tmdb_seasons })
+      allow(importer).to receive(:sleep)
+      build(:work_rating, user: user, work: main_work, score: 8.0).save!(validate: false)
+      create(:work_progress, user: user, work: main_work, current_unit: 15)
+      importer.send(:import_seasons_for_work, main_work, client)
+    end
+
+    it 'moves the main work rating to the first season rather than to the specials' do
+      expect(season(1).work_ratings.find_by(user: user).score).to eq(8.0)
+    end
+
+    it 'fills the first season with the main work progression' do
+      expect(progress_of(1)).to eq(10)
+    end
+
+    it 'gives what is left of the progression to the next season' do
+      expect(progress_of(2)).to eq(5)
+    end
+
+    it 'leaves the specials untracked' do
+      expect(progress_of(0)).to be_nil
+    end
+  end
 end

@@ -69,8 +69,9 @@ module Api
 
       # DELETE /api/v1/lists/:slug/works/:work_slug
       def remove_work
-        work = listed_work
-        list_work = @list.list_works.find_by!(work: work)
+        work = Work.find_by!(slug: params.expect(:work_slug))
+        # A season added to a custom list stays removable once it becomes the only season of its main work
+        list_work = @list.list_works.find_by(work: work) || @list.list_works.find_by!(work: work.listed_in(@list))
 
         list_work.destroy
         head :no_content
