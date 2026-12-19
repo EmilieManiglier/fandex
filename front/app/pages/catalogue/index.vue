@@ -23,7 +23,7 @@ await ready;
 </script>
 
 <template>
-  <section class="xs:px-12 mx-auto max-w-7xl p-6 pt-32">
+  <section class="app-container pt-32">
     <p class="text-secondary mb-3 text-sm font-bold text-pretty uppercase">
       Explorez votre univers
     </p>

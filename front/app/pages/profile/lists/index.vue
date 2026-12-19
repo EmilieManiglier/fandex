@@ -42,7 +42,7 @@ function handleOpenCreateListModal() {
 </script>
 
 <template>
-  <div class="mb-24 max-lg:p-4">
+  <div class="mb-24 max-lg:py-4">
     <div class="mt-10 mb-6 flex items-center justify-between gap-4">
       <h2 class="heading-3 font-bold">Mes listes</h2>
       <UModal v-model:open="listModalOpen">

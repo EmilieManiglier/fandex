@@ -35,7 +35,7 @@ const previewLists = computed(() => lists.value.slice(0, 3));
 </script>
 
 <template>
-  <section class="max-lg:p-4 lg:mb-12">
+  <section class="max-lg:py-4 lg:mb-12">
     <div class="mb-5 flex items-center justify-between gap-4">
       <h2 class="heading-3 font-bold">Mes favoris</h2>
       <UButton
@@ -62,7 +62,7 @@ const previewLists = computed(() => lists.value.slice(0, 3));
     </div>
   </section>
 
-  <section class="max-lg:p-4">
+  <section class="max-lg:py-4">
     <div class="mb-5 flex items-center justify-between gap-4">
       <h2 class="heading-3 font-bold">Mes listes</h2>
       <UButton variant="link" trailing-icon="lucide:arrow-right" :to="ROUTES.profileLists">

@@ -265,7 +265,7 @@ async function handlePasswordSubmit(event: FormSubmitEvent<PasswordFormState>) {
 </script>
 
 <template>
-  <div class="space-y-6 max-lg:p-4">
+  <div class="space-y-6 max-lg:py-4">
     <h1 class="text-2xl font-bold">Paramètres du profil</h1>
 
     <div class="border-border bg-surface-elevated rounded-xl border p-6">

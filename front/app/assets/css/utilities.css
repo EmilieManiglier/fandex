@@ -1,13 +1,19 @@
 /* LAYOUT */
 @utility app-container {
-  padding: 1rem;
+  --app-container-padding: 1rem;
+
+  padding-block: var(--app-container-padding);
+  padding-inline: max(
+    var(--app-container-padding),
+    calc((100% - var(--app-container-max-width, 1800px)) / 2 + var(--app-container-padding))
+  );
 
   @media (width >= 1024px) {
-    padding: 4rem;
+    --app-container-padding: 4rem;
   }
 
   @media (width >= 1660px) {
-    padding: 8rem;
+    --app-container-padding: 8rem;
   }
 }
 

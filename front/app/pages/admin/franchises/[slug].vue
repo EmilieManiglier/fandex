@@ -58,7 +58,7 @@ function handleMerge(updatedFranchise: FranchiseDetails) {
 </script>
 
 <template>
-  <section class="app-container pt-32 lg:mx-auto lg:max-w-7xl">
+  <section class="app-container pt-32">
     <UBreadcrumb :items="breadcrumbs" separator-icon="stash:chevron-right-duotone" class="mb-12" />
     <h1 class="mb-2 text-3xl font-bold">Modifier : {{ franchise?.name }}</h1>
     <p v-if="tmdbCollectionIds.length" class="subtext mb-8">

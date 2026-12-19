@@ -13,7 +13,7 @@ const defaultLists = [
 <template>
   <section class="bg-[linear-gradient(105deg,#2e2252_0%,#29234e_52%,#115e59_100%)] text-white">
     <div
-      class="app-container mx-auto flex max-w-450 flex-col items-center gap-12 py-16 lg:flex-row lg:justify-between"
+      class="app-container flex flex-col items-center gap-12 py-16 lg:flex-row lg:justify-between"
     >
       <div class="flex max-w-xl flex-col gap-4 max-lg:items-center max-lg:text-center">
         <p class="text-sm font-bold uppercase">

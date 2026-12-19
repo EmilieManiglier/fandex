@@ -168,7 +168,7 @@ async function handleDeleteList() {
 </script>
 
 <template>
-  <div class="max-lg:p-4">
+  <div class="max-lg:py-4">
     <header v-if="list" class="mb-6">
       <div class="flex items-start justify-between gap-3">
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">

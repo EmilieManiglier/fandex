@@ -53,11 +53,13 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 
 <template>
   <section class="hero">
-    <UBreadcrumb
-      :items="breadcrumbs"
-      class="catalogue-breadcrumb absolute top-30 left-4 z-20 lg:left-16"
-      separator-icon="stash:chevron-right-duotone"
-    />
+    <div class="app-container absolute inset-x-0 top-30 z-20 py-0!">
+      <UBreadcrumb
+        :items="breadcrumbs"
+        class="catalogue-breadcrumb"
+        separator-icon="stash:chevron-right-duotone"
+      />
+    </div>
 
     <div v-if="!work.banner" class="hero-banner bg-brand-gradient" />
     <div

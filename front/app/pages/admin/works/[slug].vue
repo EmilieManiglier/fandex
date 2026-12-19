@@ -51,7 +51,7 @@ async function handleSuccess(updatedWork: Work) {
 </script>
 
 <template>
-  <section class="app-container pt-32 lg:mx-auto lg:max-w-7xl">
+  <section class="app-container pt-32">
     <div class="mb-12 flex flex-wrap items-center justify-between gap-6">
       <UBreadcrumb :items="breadcrumbs" separator-icon="stash:chevron-right-duotone" />
 

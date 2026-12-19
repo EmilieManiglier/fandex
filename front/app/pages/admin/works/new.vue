@@ -34,7 +34,7 @@ async function handleSuccess() {
 </script>
 
 <template>
-  <section class="app-container pt-32 lg:mx-auto lg:max-w-7xl">
+  <section class="app-container pt-32">
     <div class="mb-8">
       <UBreadcrumb
         :items="breadcrumbs"

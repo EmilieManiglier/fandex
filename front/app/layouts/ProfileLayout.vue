@@ -88,8 +88,10 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
       </div>
     </section>
 
-    <div class="lg:flex">
-      <section class="max-lg:bg-surface-light shrink-0 px-4 py-6 lg:pr-0 lg:pl-8">
+    <div class="app-container pt-0! lg:flex lg:gap-8 lg:pt-8!">
+      <section
+        class="max-lg:bg-surface-light shrink-0 max-lg:mx-[calc(var(--app-container-padding)*-1)] max-lg:px-(--app-container-padding) max-lg:py-6"
+      >
         <nav class="lg:border-border lg:w-58 lg:rounded-xl lg:border lg:p-4 2xl:w-80">
           <span class="mb-2 hidden text-xs font-bold tracking-wider uppercase lg:block">
             Espace personnel
@@ -116,11 +118,11 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
         </nav>
       </section>
 
-      <div class="grow lg:p-6 xl:px-12 2xl:max-w-7xl">
+      <div class="min-w-0 grow">
         <UBreadcrumb
           :items="breadcrumbs"
           separator-icon="stash:chevron-right-duotone"
-          class="w-fit max-lg:mx-4 max-lg:mt-6 lg:mb-6"
+          class="mb-6 w-fit max-lg:mt-6"
         />
 
         <slot />
