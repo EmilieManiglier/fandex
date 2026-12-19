@@ -4,6 +4,11 @@ export default defineAppConfig({
       // Global loading icon for all components that support it
       loading: 'mingcute:loading-3-fill'
     },
+    calendar: {
+      slots: {
+        cellTrigger: 'data-disabled:pointer-events-none'
+      }
+    },
     avatar: {
       slots: {
         root: 'bg-primary-strong! border-2 border-primary-300 min-w-12 min-h-12 uppercase',

@@ -1173,7 +1173,8 @@ RSpec.describe Api::V1::WorksController do
 
       let(:nullable_fields) do
         ['chapter_count', 'episode_count', 'global_rating', 'original_language', 'parent_work_id', 'release_year',
-         'season_number', 'status', 'synopsis', 'poster', 'banner', 'user_rating', 'parent_work', 'franchise']
+         'season_number', 'status', 'synopsis', 'poster', 'banner', 'user_rating', 'user_watch_date', 'parent_work',
+         'franchise']
       end
 
       before { get "/api/v1/works/#{work.slug}" }
@@ -1269,6 +1270,32 @@ RSpec.describe Api::V1::WorksController do
         expect(json_response['user_progress']).to include(
           'current_unit' => 10, 'total' => 10, 'completed_seasons' => 1, 'seasons_count' => 1
         )
+      end
+    end
+
+    context 'when the current user has a watch date for the work' do
+      include_context 'with authenticated user'
+
+      before do
+        create(:work_watch_date, user: user, work: work, year: 2019, month: 7)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the user watch date' do
+        expect(json_response['user_watch_date']).to eq('year' => 2019, 'month' => 7, 'day' => nil)
+      end
+    end
+
+    context 'when another user has a watch date for the work' do
+      include_context 'with authenticated user'
+
+      before do
+        create(:work_watch_date, work: work)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns no user watch date' do
+        expect(json_response['user_watch_date']).to be_nil
       end
     end
 

@@ -5,8 +5,9 @@ import { progressUnitByWorkType, type Work } from '~/types/work';
 
 import Progress from './Progress.vue';
 import SeasonsProgress from './SeasonsProgress.vue';
+import WatchDate from './WatchDate.vue';
 
-// Everything the user does on a work: progression, favorites, lists and administration
+// Everything the user does on a work: progression, watch date, favorites, lists and administration
 const props = defineProps<{ work: Work }>();
 
 const authStore = useAuthStore();
@@ -36,7 +37,7 @@ const isTrackedBySeasons = computed(
   () => !props.work.parent_work && props.work.seasons?.length > 1
 );
 
-// Movies have no progression: the actions are then the only content of the panel
+// Movies have no progression, only a watch date
 const hasProgress = computed(() => !!progressUnitByWorkType[props.work.work_type]);
 
 const tooltipContent = { align: 'center', side: 'top', sideOffset: 8 } as const;
@@ -69,13 +70,14 @@ async function handleFavoriteClick() {
     class="bg-surface-elevated border-border flex w-full flex-col gap-5 rounded-2xl border p-5"
     aria-labelledby="work-tracking-title"
   >
+    <h2 id="work-tracking-title" class="text-lg font-bold">Mon suivi</h2>
     <template v-if="hasProgress">
-      <h2 id="work-tracking-title" class="text-lg font-bold">Mon suivi</h2>
       <SeasonsProgress v-if="isTrackedBySeasons" :work="work" />
       <Progress v-else :work="singleSeason ?? work" />
     </template>
+    <WatchDate :work="work" />
 
-    <div class="flex flex-wrap gap-4" :class="{ 'border-border border-t pt-5': hasProgress }">
+    <div class="border-border flex flex-wrap gap-4 border-t pt-5">
       <UTooltip
         text="Connectez-vous pour ajouter ce contenu dans vos favoris"
         :delay-duration="0"
