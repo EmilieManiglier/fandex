@@ -18,6 +18,7 @@ class WorksQuery
 
   SORTABLE_COLUMNS = ['title', 'work_type', 'status', 'global_rating', 'release_date'].freeze
   EXPLICIT_SORT_PARAMS = [:sort_by, :user_rating, :rating, :with_top_rating].freeze
+  USER_RATINGS = Arel::Table.new(:user_ratings)
   # Date the work was added to the list, only sortable within a list
   ADDED_AT_SORT = 'added_at'
 
@@ -73,7 +74,7 @@ class WorksQuery
 
   def base_scope
     works = list ? list_works_scope : catalogue_scope
-    works = works.joins(:work_ratings).where(work_ratings: { user_id: user.id }) if user_rating_sort?
+    works = join_user_scores(works) if user_rating_sort?
     works = works.with_rating if params[:rating].present?
 
     Work::FILTERABLE_SCOPES.reduce(works) do |scope, (param_key, scope_name)|
@@ -92,7 +93,7 @@ class WorksQuery
 
   # Columns selected along with the works, so that the distinct results can be ordered by them
   def extra_columns
-    [('work_ratings.score' if user_rating_sort?), ('list_works.created_at AS added_at' if list)].compact
+    [('user_ratings.score' if user_rating_sort?), ('list_works.created_at AS added_at' if list)].compact
   end
 
   def filter_search(works)
@@ -139,6 +140,27 @@ class WorksQuery
     user.present? && list.nil? && ActiveModel::Type::Boolean.new.cast(params[:hide_listed])
   end
 
+  def join_user_scores(works)
+    works.joins("INNER JOIN (#{user_scores_sql}) user_ratings ON user_ratings.work_id = works.id")
+  end
+
+  # Score of the user for each work rated. A main work takes the average of the user season ratings, or else
+  # its own rating (same rules as Work#user_scores). A season, which custom lists may hold, takes its own rating.
+  def user_scores_sql
+    ratings = WorkRating.joins(:work).where(user_id: user.id)
+    main_work_id = 'COALESCE(works.parent_work_id, works.id)'
+
+    main_work_scores = ratings.group(Arel.sql(main_work_id)).select(
+      Arel.sql("#{main_work_id} AS work_id"),
+      Arel.sql('COALESCE(AVG(work_ratings.score) FILTER (WHERE works.parent_work_id IS NOT NULL), ' \
+               'AVG(work_ratings.score) FILTER (WHERE works.parent_work_id IS NULL)) AS score')
+    )
+    season_scores = ratings.where.not(works: { parent_work_id: nil })
+                           .select(Arel.sql('works.id AS work_id, work_ratings.score AS score'))
+
+    "#{main_work_scores.to_sql} UNION ALL #{season_scores.to_sql}"
+  end
+
   def user_rating_sort?
     params[:user_rating].present? && user.present?
   end
@@ -155,7 +177,7 @@ class WorksQuery
 
   def order
     if params[:sort_by].present? then sort_by_column
-    elsif user_rating_sort? then { work_ratings: { score: direction(params[:user_rating]) } }
+    elsif user_rating_sort? then USER_RATINGS[:score].public_send(direction(params[:user_rating]))
     elsif params[:rating].present? then { global_rating: direction(params[:rating]) }
     elsif params[:with_top_rating].present? then { global_rating: :desc }
     else fallback_order

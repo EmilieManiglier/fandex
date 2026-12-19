@@ -57,7 +57,7 @@ module Api
 
       # POST /api/v1/lists/:slug/works
       def add_work
-        work = Work.find_by!(slug: params.expect(:work_slug))
+        work = listed_work
         list_work = @list.list_works.build(work: work)
 
         if list_work.save
@@ -70,7 +70,8 @@ module Api
       # DELETE /api/v1/lists/:slug/works/:work_slug
       def remove_work
         work = Work.find_by!(slug: params.expect(:work_slug))
-        list_work = @list.list_works.find_by!(work: work)
+        # A season added to a custom list stays removable once it becomes the only season of its main work
+        list_work = @list.list_works.find_by(work: work) || @list.list_works.find_by!(work: work.listed_in(@list))
 
         list_work.destroy
         head :no_content
@@ -91,7 +92,7 @@ module Api
       private
 
       def transfer_work(keep_in_list:)
-        work = Work.find_by!(slug: params.expect(:work_slug))
+        work = listed_work
         ListWorkTransfer.new(
           list: @list, work: work, target_slugs: params.expect(list_slugs: []), keep_in_list: keep_in_list
         ).call
@@ -100,6 +101,11 @@ module Api
         render_list(status: :ok)
       rescue ListWorkTransfer::Error => e
         render422(e.message)
+      end
+
+      # Default lists hold main works only: a season sent to one of them stands for its main work
+      def listed_work
+        Work.find_by!(slug: params.expect(:work_slug)).listed_in(@list)
       end
 
       def require_authentication

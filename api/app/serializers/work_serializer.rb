@@ -25,6 +25,11 @@ class WorkSerializer < ApplicationSerializer
 
   field :banner, default: nil, &:banner_url
 
+  # Given by the works list for the signed in user (see WorkProgress.next_seasons_for)
+  field :next_season, default: nil do |work, options|
+    options[:next_seasons]&.[](work.id)
+  end
+
   field :genres do |work|
     work.genres.map do |genre|
       {
@@ -37,7 +42,7 @@ class WorkSerializer < ApplicationSerializer
 
   view :show do
     field :user_rating, default: nil do |work, options|
-      options[:current_user]&.work_ratings&.find_by(work: work)&.score
+      work.user_score(options[:current_user])
     end
 
     field :user_progress, default: nil do |work, options|

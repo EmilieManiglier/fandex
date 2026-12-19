@@ -160,4 +160,52 @@ RSpec.describe WorkProgress do
       expect(described_class.summary_for(user: user, work: work)).to be_nil
     end
   end
+
+  describe '.next_seasons_for' do
+    subject(:next_seasons) { described_class.next_seasons_for(user: user, works: [main_work]) }
+
+    let(:user) { create(:user) }
+    let(:main_work) { create(:work, work_type: 'serie') }
+    let!(:first_season) do
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 1, episode_count: 10)
+    end
+    let!(:second_season) do
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 2, episode_count: 8)
+    end
+
+    it 'gives no season when the user has not started the work' do
+      expect(next_seasons).to eq({})
+    end
+
+    it 'gives the season after the completed ones, to watch' do
+      create(:work_progress, user: user, work: first_season, current_unit: 10)
+
+      expect(next_seasons[main_work.id]).to eq(season_number: 2, slug: second_season.slug, status: 'to_watch')
+    end
+
+    it 'gives the season in progress' do
+      create(:work_progress, user: user, work: first_season, current_unit: 4)
+
+      expect(next_seasons[main_work.id]).to include(season_number: 1, status: 'watching')
+    end
+
+    it 'gives no season when every season is completed' do
+      create(:work_progress, user: user, work: first_season, current_unit: 10)
+      create(:work_progress, user: user, work: second_season, current_unit: 8)
+
+      expect(next_seasons).to eq({})
+    end
+
+    it 'leaves out a season not aired yet' do
+      create(:work_progress, user: user, work: first_season, current_unit: 10)
+      create(:work_progress, user: user, work: second_season, current_unit: 8)
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 3, episode_count: 0)
+
+      expect(next_seasons).to eq({})
+    end
+
+    it 'gives no season without user' do
+      expect(described_class.next_seasons_for(user: nil, works: [main_work])).to eq({})
+    end
+  end
 end

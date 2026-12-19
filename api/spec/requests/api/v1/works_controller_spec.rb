@@ -437,6 +437,24 @@ RSpec.describe Api::V1::WorksController do
         end
       end
 
+      describe 'next season to follow' do
+        let(:user) { create(:user) }
+        let!(:main_work) { create(:work, work_type: 'serie') }
+        let(:returned_work) { json_response['works'].find { |work| work['slug'] == main_work.slug } }
+
+        before do
+          first_season = create(:work, work_type: 'serie', parent_work: main_work, season_number: 1, episode_count: 5)
+          create(:work, work_type: 'serie', parent_work: main_work, season_number: 2, episode_count: 5)
+          create(:work_progress, user: user, work: first_season, current_unit: 5)
+          sign_in(user)
+          get '/api/v1/works', params: { limit: 100 }
+        end
+
+        it 'gives the next season of the works the user started' do
+          expect(returned_work['next_season']).to include('season_number' => 2, 'status' => 'to_watch')
+        end
+      end
+
       describe 'user_rating' do
         let(:user) { create(:user) }
         let!(:high_rating_work) { create(:work) }
@@ -457,6 +475,45 @@ RSpec.describe Api::V1::WorksController do
 
           it 'returns only works rated by the current user, ordered by their score' do
             expect(json_response['works'].pluck('slug')).to eq([high_rating_work.slug, low_rating_work.slug])
+          end
+        end
+
+        context 'when a main work is rated season by season' do
+          let!(:main_work) { create(:work, work_type: 'serie') }
+
+          before do
+            [4.0, 8.0].each_with_index do |score, index|
+              season = create(:work, work_type: 'serie', parent_work: main_work, season_number: index + 1)
+              user.work_ratings.create!(work: season, score: score)
+            end
+            sign_in(user)
+            get '/api/v1/works', params: { user_rating: 'desc', limit: 100 }
+          end
+
+          it 'orders it by the average of the user season ratings' do
+            expect(json_response['works'].pluck('slug')).to eq([high_rating_work.slug, main_work.slug,
+                                                                low_rating_work.slug])
+          end
+        end
+
+        context 'when a list holds a season' do
+          let(:season) do
+            main_work = create(:work, work_type: 'serie')
+            create(:work, work_type: 'serie', parent_work: main_work, season_number: 1)
+            create(:work, work_type: 'serie', parent_work: main_work, season_number: 2)
+          end
+
+          before do
+            list = create(:list, user: user)
+            user.work_ratings.create!(work: season, score: 5.0)
+            [high_rating_work, season, low_rating_work].each { |work| list.works << work }
+            sign_in(user)
+            get '/api/v1/works', params: { list: list.slug, user_rating: 'desc', limit: 100 }
+          end
+
+          it 'orders the season by its own rating' do
+            expect(json_response['works'].pluck('slug')).to eq([high_rating_work.slug, season.slug,
+                                                                low_rating_work.slug])
           end
         end
 

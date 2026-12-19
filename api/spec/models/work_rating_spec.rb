@@ -18,6 +18,19 @@ RSpec.describe WorkRating do
     it 'requires a score below 10' do
       expect(build(:work_rating, score: 10.5)).not_to be_valid
     end
+
+    it 'cannot rate a main work with seasons, rated season by season' do
+      main_work = create(:work, work_type: 'serie')
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 1)
+
+      expect(build(:work_rating, work: main_work)).not_to be_valid
+    end
+
+    it 'can rate a season' do
+      season = create(:work, work_type: 'serie', parent_work: create(:work, work_type: 'serie'), season_number: 1)
+
+      expect(build(:work_rating, work: season)).to be_valid
+    end
   end
 
   describe 'global rating recalculation' do
@@ -45,6 +58,15 @@ RSpec.describe WorkRating do
       rating.destroy!
 
       expect(work.reload.global_rating).to eq(8.0)
+    end
+
+    it 'recalculates the global rating of the main work when a season is rated' do
+      main_work = create(:work, work_type: 'serie', tmdb_rating: nil, global_rating: nil)
+      season = create(:work, work_type: 'serie', parent_work: main_work, season_number: 1)
+
+      create(:work_rating, work: season, score: 6.5)
+
+      expect(main_work.reload.global_rating).to eq(6.5)
     end
   end
 end

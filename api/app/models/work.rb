@@ -152,6 +152,10 @@ class Work < ApplicationRecord
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
 
   before_save :refresh_search_columns, if: :search_columns_outdated?
+  # Set when several seasons are created together, so that the actions move once they all exist
+  attr_accessor :skip_main_work_actions_transfer
+
+  after_create :take_over_main_work_actions, if: :first_regular_season?, unless: :skip_main_work_actions_transfer
   after_save :recalculate_global_rating!, if: -> { saved_change_to_tmdb_rating? || saved_change_to_anilist_rating? }
 
   def season_group
@@ -171,7 +175,7 @@ class Work < ApplicationRecord
     progress_unit.present?
   end
 
-  # A main work with seasons is tracked season by season: its own number of episodes is often unknown
+  # A main work with seasons is tracked and rated season by season: its own number of episodes is often unknown
   def tracked_by_seasons?
     parent_work_id.nil? && seasons.exists?
   end
@@ -194,9 +198,37 @@ class Work < ApplicationRecord
     ['franchise']
   end
 
+  # A season that is the only one of its main work stands for it: they are rated, tracked and listed as one.
+  # Queried rather than read from the association, which may have been loaded before this season was created.
+  def only_season?
+    parent_work_id? && Work.where(parent_work_id: parent_work_id).count == 1
+  end
+
+  # The work to add to the list in place of this one: default lists (favorites, "À voir", "Vu") hold main works
+  # only, and the only season of a main work is listed as its main work
+  def listed_in(list)
+    parent_work_id? && (list.is_auto_list? || only_season?) ? parent_work : self
+  end
+
+  # Score given by each user, as { user_id => score }. A main work with seasons takes the average of the user
+  # season ratings, or else the rating the user gave to the main work before it was rated season by season.
+  def user_scores
+    own_scores = work_ratings.pluck(:user_id, :score).to_h
+    return own_scores unless tracked_by_seasons?
+
+    own_scores.merge(season_average_scores(WorkRating.all))
+  end
+
+  # Score of the user, with the same rules as user_scores
+  def user_score(user)
+    return nil unless user
+    return user.work_ratings.find_by(work: self)&.score unless tracked_by_seasons?
+
+    season_average_scores(user.work_ratings)[user.id] || user.work_ratings.find_by(work: self)&.score
+  end
+
   def recalculate_global_rating!
-    scores = work_ratings.pluck(:score)
-    scores.concat([tmdb_rating, anilist_rating].compact)
+    scores = user_scores.values.concat([tmdb_rating, anilist_rating].compact)
 
     update!(global_rating: scores.present? ? (scores.sum / scores.size).round(1) : nil)
   end
@@ -216,6 +248,24 @@ class Work < ApplicationRecord
   end
 
   private
+
+  # Specials (season 0) are not a first season: TMDB lists them before season 1
+  def first_regular_season?
+    parent_work_id? && season_number.to_i.positive? &&
+      Work.where(parent_work_id: parent_work_id, season_number: 1..).count == 1
+  end
+
+  # A main work that gets its first season is from then on rated and tracked through it
+  def take_over_main_work_actions
+    MainWorkActionsTransfer.call(parent_work)
+  end
+
+  def season_average_scores(ratings)
+    ratings.where(work_id: seasons.select(:id))
+           .group(:user_id)
+           .average(:score)
+           .transform_values { |score| score.to_f.round(1) }
+  end
 
   # The synopsis association is only checked when already loaded: assigning `synopsis=` always loads it,
   # so an unloaded association means an unchanged synopsis (avoids one query per save).

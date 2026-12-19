@@ -7,9 +7,12 @@ class ListWork < ApplicationRecord
   belongs_to :work
 
   validates :work_id, uniqueness: { scope: :list_id, message: 'is already in this list' }
+  validate :season_must_suit_the_list, if: -> { work&.parent_work_id? }
 
-  before_create :lock_user_lists, if: -> { list.exclusive_list_slug }
+  before_validation :lock_user_lists, on: :create, if: :list
   after_create :remove_from_exclusive_list
+  # The whole main work replaces the seasons of it already in the list
+  after_create :remove_seasons_of_work, unless: -> { work.parent_work_id? }
 
   PREVIEW_SIZE = 3
   PREVIEW_WORK_INCLUDES = [
@@ -41,9 +44,25 @@ class ListWork < ApplicationRecord
 
   private
 
-  # Serializes concurrent additions to exclusive lists of the same user: without this row lock, two transactions
-  # adding a work to "À voir" and "Vu" could both miss each other's uncommitted insert and keep both memberships.
-  # Taken before the insert and held until commit, so the second transaction sees the first one's row.
+  # A list never holds both a main work and one of its seasons, so that they never appear twice
+  def season_must_suit_the_list
+    if list&.is_auto_list?
+      errors.add(:work, 'cannot be a season in a default list, add its main work instead')
+    elsif work.only_season?
+      errors.add(:work, 'is the only season of its main work, add its main work instead')
+    elsif list && ListWork.exists?(list: list, work_id: work.parent_work_id)
+      errors.add(:work, 'belongs to a main work already in this list')
+    end
+  end
+
+  def remove_seasons_of_work
+    list.list_works.where(work_id: Work.where(parent_work_id: work_id).select(:id)).destroy_all
+  end
+
+  # Serializes concurrent additions to the lists of the same user: without this row lock, two transactions could
+  # both miss each other's uncommitted insert, and keep a work in both "À voir" and "Vu", or a main work and one of
+  # its seasons in the same list. Taken before the validations and held until commit, so that the second
+  # transaction validates against the first one's row.
   def lock_user_lists
     User.where(id: list.user_id).lock.pick(:id)
   end

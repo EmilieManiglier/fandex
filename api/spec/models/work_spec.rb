@@ -179,4 +179,132 @@ RSpec.describe Work do
       expect(season).not_to be_tracked_by_seasons
     end
   end
+
+  describe 'ratings of a main work with seasons' do
+    let(:user) { create(:user) }
+    let(:main_work) { create(:work, work_type: 'serie', tmdb_rating: nil) }
+    let(:first_season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+    let(:second_season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 2) }
+
+    context 'when the user rated the seasons' do
+      before do
+        create(:work_rating, user: user, work: first_season, score: 6.0)
+        create(:work_rating, user: user, work: second_season, score: 9.0)
+      end
+
+      it 'gives the average of the user season ratings as the user score' do
+        expect(main_work.user_score(user)).to eq(7.5)
+      end
+
+      it 'averages the season ratings of each user in the global rating' do
+        create(:work_rating, work: first_season, score: 9.5)
+
+        expect(main_work.reload.global_rating).to eq(8.5)
+      end
+    end
+
+    # Main works rated before having several seasons keep their ratings
+    def insert_main_work_rating(score)
+      build(:work_rating, user: user, work: main_work, score: score).save!(validate: false)
+    end
+
+    context 'when the user only rated the main work before it had seasons' do
+      before do
+        first_season
+        second_season
+        insert_main_work_rating(4.0)
+      end
+
+      it 'keeps that rating as the user score' do
+        expect(main_work.user_score(user)).to eq(4.0)
+      end
+    end
+
+    context 'when the user rated both the main work and its seasons' do
+      before do
+        create(:work_rating, user: user, work: first_season, score: 8.0)
+        insert_main_work_rating(4.0)
+      end
+
+      it 'prefers the season ratings' do
+        expect(main_work.user_score(user)).to eq(8.0)
+      end
+    end
+
+    it 'has no user score without user' do
+      expect(main_work.user_score(nil)).to be_nil
+    end
+  end
+
+  describe 'first season of a main work' do
+    let(:user) { create(:user) }
+    let(:main_work) { create(:work, work_type: 'serie') }
+
+    def create_season(number, episode_count: 10)
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: number, episode_count: episode_count)
+    end
+
+    context 'when the main work was rated' do
+      before { create(:work_rating, user: user, work: main_work, score: 7.0) }
+
+      it 'moves the rating to the first season' do
+        expect(create_season(1).work_ratings.find_by(user: user).score).to eq(7.0)
+      end
+
+      it 'removes the rating of the main work' do
+        create_season(1)
+
+        expect(main_work.work_ratings).to be_empty
+      end
+    end
+
+    context 'when the main work was tracked' do
+      before { create(:work_progress, user: user, work: main_work, current_unit: 4) }
+
+      it 'moves the progression to the first season' do
+        expect(create_season(1).work_progresses.find_by(user: user).current_unit).to eq(4)
+      end
+
+      it 'caps the progression to the number of episodes of the season' do
+        expect(create_season(1, episode_count: 3).work_progresses.find_by(user: user).current_unit).to eq(3)
+      end
+    end
+
+    context 'when the specials are created before the first season' do
+      before { build(:work_rating, user: user, work: main_work, score: 7.0).save!(validate: false) }
+
+      it 'keeps the rating away from the specials' do
+        expect(create_season(0).work_ratings).to be_empty
+      end
+
+      it 'moves the rating to the first season' do
+        create_season(0)
+
+        expect(create_season(1).work_ratings.find_by(user: user).score).to eq(7.0)
+      end
+    end
+
+    context 'when the season is created along with others' do
+      before { create(:work_rating, user: user, work: main_work, score: 7.0) }
+
+      it 'leaves the actions to move once every season exists' do
+        season = create(:work, work_type: 'serie', parent_work: main_work, season_number: 1,
+                               skip_main_work_actions_transfer: true)
+
+        expect(season.work_ratings).to be_empty
+      end
+    end
+
+    context 'when a second season is created' do
+      before do
+        create_season(1)
+        build(:work_rating, user: user, work: main_work, score: 7.0).save!(validate: false)
+        create_season(2)
+      end
+
+      it 'leaves the ratings of the main work' do
+        expect(main_work.work_ratings.find_by(user: user).score).to eq(7.0)
+      end
+    end
+  end
 end

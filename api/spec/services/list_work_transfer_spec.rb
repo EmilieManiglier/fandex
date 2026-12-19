@@ -111,4 +111,30 @@ RSpec.describe ListWorkTransfer do
       expect { copy }.not_to(change { target.reload.list_works_count })
     end
   end
+
+  context 'when moving a season' do
+    # Its main work has another season, so that this one can be in a custom list
+    let(:work) do
+      main_work = create(:work, work_type: 'serie', seasons: [build(:work, work_type: 'serie', season_number: 2)])
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 1)
+    end
+
+    context 'with a default list as target' do
+      let(:target) { user.lists.find_by!(slug: List::WATCHED_SLUG) }
+
+      before { move }
+
+      it 'adds its main work to the default list' do
+        expect(target.works).to contain_exactly(work.parent_work)
+      end
+    end
+
+    context 'with a target list holding its main work' do
+      before { target.works << work.parent_work }
+
+      it 'raises an error' do
+        expect { move }.to raise_error(described_class::Error)
+      end
+    end
+  end
 end

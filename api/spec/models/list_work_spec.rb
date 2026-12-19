@@ -3,6 +3,41 @@
 require 'rails_helper'
 
 RSpec.describe ListWork do
+  describe 'seasons' do
+    let(:main_work) { create(:work, work_type: 'serie') }
+    let!(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+    let(:list) { create(:list) }
+
+    context 'when the main work has several seasons' do
+      before { create(:work, work_type: 'serie', parent_work: main_work, season_number: 2) }
+
+      it 'can be in a custom list' do
+        expect(build(:list_work, list: list, work: season)).to be_valid
+      end
+
+      it 'cannot be in a default list' do
+        expect(build(:list_work, list: list.user.favorites_list, work: season)).not_to be_valid
+      end
+
+      it 'cannot be in a list holding its main work' do
+        list.works << main_work
+
+        expect(build(:list_work, list: list, work: season)).not_to be_valid
+      end
+
+      it 'is replaced by its main work added to the same list' do
+        list.works << season
+        list.works << main_work
+
+        expect(list.reload.works).to contain_exactly(main_work)
+      end
+    end
+
+    it 'cannot be listed when it is the only season of its main work' do
+      expect(build(:list_work, list: list, work: season)).not_to be_valid
+    end
+  end
+
   describe 'exclusive default lists' do
     let(:user) { create(:user) }
     let(:work) { create(:work) }
