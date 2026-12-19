@@ -44,6 +44,9 @@ Rails.application.configure do
 
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [:request_id]
+  # Written at once rather than buffered: a piped STDOUT (e.g. GitHub Actions) is buffered by Ruby,
+  # and the logs not flushed yet are lost when a task is killed (timeout, cancellation)
+  $stdout.sync = true
   config.logger   = ActiveSupport::TaggedLogging.logger($stdout)
 
   # Change to "debug" to log everything (including potentially personally-identifiable information!)
