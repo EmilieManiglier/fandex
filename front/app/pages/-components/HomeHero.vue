@@ -20,7 +20,9 @@ function submitSearch() {
 
 <template>
   <section class="app-container relative mb-24 w-full overflow-x-clip pt-32">
-    <div class="relative flex flex-col items-center justify-between gap-12 lg:flex-row">
+    <div
+      class="relative mx-auto flex max-w-7xl flex-col items-center justify-between gap-12 lg:flex-row"
+    >
       <div
         class="bg-primary-400/20 pointer-events-none absolute -top-84 -right-54 hidden h-162 w-162 rounded-full blur-[5rem] lg:block"
       />
@@ -93,7 +95,7 @@ function submitSearch() {
         </p>
       </div>
 
-      <div class="relative z-1 flex w-full justify-center">
+      <div class="relative z-1 flex w-full justify-center lg:justify-end">
         <HomeTrackingPreview />
       </div>
     </div>

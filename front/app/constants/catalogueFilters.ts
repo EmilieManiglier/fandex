@@ -23,7 +23,7 @@ export const CATALOGUE_FILTERS: CatalogueFilter[] = [
     key: 'status',
     label: 'Statut',
     selection: 'single',
-    pinned: true,
+    pinned: false,
     params: ['status'],
     facet: 'status',
     options: [

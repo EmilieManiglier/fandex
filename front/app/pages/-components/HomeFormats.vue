@@ -5,7 +5,7 @@ import { homeFormats } from './homeContent';
 </script>
 
 <template>
-  <section class="app-container mb-24" aria-labelledby="home-formats-title">
+  <section class="app-container mx-auto mb-24 max-w-450" aria-labelledby="home-formats-title">
     <p class="text-secondary text-balance-center mb-3 text-sm font-bold uppercase">
       Un catalogue, cinq formats
     </p>

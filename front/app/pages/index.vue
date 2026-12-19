@@ -65,7 +65,7 @@ const carouselItems = computed<CarouselItem[]>(() => {
 <template>
   <HomeHero />
 
-  <section class="app-container mb-16" aria-labelledby="home-latest-title">
+  <section class="app-container mx-auto mb-16 max-w-450" aria-labelledby="home-latest-title">
     <p class="text-secondary text-balance-center mb-3 text-sm font-bold uppercase">
       Derniers ajouts au catalogue
     </p>
@@ -80,7 +80,10 @@ const carouselItems = computed<CarouselItem[]>(() => {
     </div>
   </section>
 
-  <section class="app-container relative mb-24" aria-labelledby="home-features-title">
+  <section
+    class="app-container relative mx-auto mb-24 max-w-450"
+    aria-labelledby="home-features-title"
+  >
     <p class="text-secondary text-balance-center mb-3 text-sm font-bold uppercase">
       Découvrir, suivre, organiser, partager, personnaliser
     </p>
