@@ -24,7 +24,16 @@ describe 'api/v1/users/profile', type: :request do
               show_real_name: {
                 type: :boolean, description: 'Publishes the firstname and lastname to the other users'
               },
-              hidden_content: { '$ref' => '#/components/schemas/hidden_content' }
+              hidden_content: { '$ref' => '#/components/schemas/hidden_content' },
+              avatar_options: {
+                type: :object,
+                nullable: true,
+                description: 'DiceBear "initial-face" avatar, null to remove it. Replaces the uploaded avatar image',
+                properties: {
+                  eyes_variant: { type: :string, enum: User::AVATAR_EYES_VARIANTS },
+                  background_color: { type: :string, pattern: '^[0-9a-fA-F]{6}$' }
+                }
+              }
             }
           }
         }
@@ -38,6 +47,12 @@ describe 'api/v1/users/profile', type: :request do
 
       response(204, 'hidden content updated') do
         let(:user) { { user: { hidden_content: { movie: ['ko'], manhwa: ['en', 'fr', 'ko', 'ja', 'other'] } } } }
+
+        run_test!
+      end
+
+      response(204, 'DiceBear avatar chosen') do
+        let(:user) { { user: { avatar_options: { eyes_variant: 'variant05', background_color: '0ea5e9' } } } }
 
         run_test!
       end

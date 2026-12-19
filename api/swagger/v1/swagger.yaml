@@ -18,8 +18,6 @@ components:
           type: string
         email:
           type: string
-        full_name:
-          type: string
       required:
       - email
     invitation:
@@ -29,6 +27,60 @@ components:
           type: string
       required:
       - email
+    hidden_content:
+      type: object
+      description: Hidden language groups (en, fr, ko, ja, other) by work type
+      properties:
+        movie:
+          type: array
+          items:
+            type: string
+            enum:
+            - en
+            - fr
+            - ko
+            - ja
+            - other
+        serie:
+          type: array
+          items:
+            type: string
+            enum:
+            - en
+            - fr
+            - ko
+            - ja
+            - other
+        anime:
+          type: array
+          items:
+            type: string
+            enum:
+            - en
+            - fr
+            - ko
+            - ja
+            - other
+        manga:
+          type: array
+          items:
+            type: string
+            enum:
+            - en
+            - fr
+            - ko
+            - ja
+            - other
+        manhwa:
+          type: array
+          items:
+            type: string
+            enum:
+            - en
+            - fr
+            - ko
+            - ja
+            - other
     update_user:
       type: object
       properties: {}
@@ -64,11 +116,978 @@ components:
   securitySchemes:
     cookie_auth:
       type: apiKey
-      name: fandex_test_session
+      name: _fandex_test_session
       in: cookie
 security:
 - cookie_auth: []
 paths:
+  "/api/v1/external_works":
+    get:
+      summary: search a work on the external APIs (TMDB, AniList) to prefill the admin
+        form
+      tags:
+      - External works
+      parameters:
+      - name: query
+        in: query
+        required: true
+        description: Searched title (2+ characters)
+        schema:
+          type: string
+      - name: work_type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - movie
+          - serie
+          - anime
+          - manga
+          - manhwa
+        description: TMDB for movie, serie and anime, AniList for manga and manhwa
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                        alternative_titles:
+                          type: array
+                          items:
+                            type: string
+                        synopsis:
+                          type: string
+                          nullable: true
+                        poster:
+                          type: string
+                          nullable: true
+                        banner:
+                          type: string
+                          nullable: true
+                        work_type:
+                          type: string
+                        status:
+                          type: string
+                        release_date:
+                          type: string
+                          nullable: true
+                        release_year:
+                          type: integer
+                          nullable: true
+                        original_language:
+                          type: string
+                          nullable: true
+                        chapter_count:
+                          type: integer
+                          nullable: true
+                        tmdb_id:
+                          type: integer
+                          nullable: true
+                        tmdb_rating:
+                          type: number
+                          nullable: true
+                        anilist_id:
+                          type: integer
+                          nullable: true
+                        anilist_rating:
+                          type: number
+                          nullable: true
+                        source:
+                          type: string
+                          enum:
+                          - tmdb
+                          - anilist
+                        genre_ids:
+                          type: array
+                          items:
+                            type: integer
+                        custom_genres:
+                          type: array
+                          items:
+                            type: string
+                        existing_work_slug:
+                          type: string
+                          nullable: true
+                      required:
+                      - title
+                      - work_type
+                      - source
+                      - genre_ids
+                      - custom_genres
+                required:
+                - results
+        '422':
+          description: invalid work type
+        '401':
+          description: not an admin
+        '502':
+          description: external API unavailable
+  "/api/v1/franchises":
+    get:
+      summary: list franchises
+      tags:
+      - Franchises
+      parameters:
+      - name: search
+        in: query
+        required: false
+        description: Searched name
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  franchises:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                        name:
+                          type: string
+                        description:
+                          type: string
+                          nullable: true
+                        poster:
+                          type: string
+                          nullable: true
+                        banner:
+                          type: string
+                          nullable: true
+                        works_count:
+                          type: integer
+                      required:
+                      - id
+                      - slug
+                      - name
+                      - works_count
+                  meta:
+                    type: object
+                required:
+                - franchises
+                - meta
+    post:
+      summary: create a franchise
+      tags:
+      - Franchises
+      parameters: []
+      responses:
+        '201':
+          description: created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  slug:
+                    type: string
+                  name:
+                    type: string
+                  description:
+                    type: string
+                    nullable: true
+                  poster:
+                    type: string
+                    nullable: true
+                  banner:
+                    type: string
+                    nullable: true
+                  works_count:
+                    type: integer
+                  external_ids:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        source:
+                          type: string
+                          enum:
+                          - tmdb
+                          - anilist
+                        external_id:
+                          type: integer
+                      required:
+                      - source
+                      - external_id
+                  works:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        work_type:
+                          type: string
+                        poster:
+                          type: string
+                          nullable: true
+                        release_date:
+                          type: string
+                          nullable: true
+                        release_year:
+                          oneOf:
+                          - type: integer
+                          - type: string
+                        alternative_titles:
+                          type: array
+                          items:
+                            type: string
+                      required:
+                      - id
+                      - slug
+                      - title
+                      - work_type
+                required:
+                - id
+                - slug
+                - name
+                - works_count
+                - external_ids
+                - works
+        '401':
+          description: not an admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                description:
+                  type: string
+              required:
+              - name
+  "/api/v1/franchises/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: Franchise slug
+      required: true
+      schema:
+        type: string
+    get:
+      summary: show a franchise with its main works
+      tags:
+      - Franchises
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  slug:
+                    type: string
+                  name:
+                    type: string
+                  description:
+                    type: string
+                    nullable: true
+                  poster:
+                    type: string
+                    nullable: true
+                  banner:
+                    type: string
+                    nullable: true
+                  works_count:
+                    type: integer
+                  external_ids:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        source:
+                          type: string
+                          enum:
+                          - tmdb
+                          - anilist
+                        external_id:
+                          type: integer
+                      required:
+                      - source
+                      - external_id
+                  works:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        work_type:
+                          type: string
+                        poster:
+                          type: string
+                          nullable: true
+                        release_date:
+                          type: string
+                          nullable: true
+                        release_year:
+                          oneOf:
+                          - type: integer
+                          - type: string
+                        alternative_titles:
+                          type: array
+                          items:
+                            type: string
+                      required:
+                      - id
+                      - slug
+                      - title
+                      - work_type
+                required:
+                - id
+                - slug
+                - name
+                - works_count
+                - external_ids
+                - works
+        '404':
+          description: not found
+    put:
+      summary: update a franchise
+      tags:
+      - Franchises
+      parameters: []
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  slug:
+                    type: string
+                  name:
+                    type: string
+                  description:
+                    type: string
+                    nullable: true
+                  poster:
+                    type: string
+                    nullable: true
+                  banner:
+                    type: string
+                    nullable: true
+                  works_count:
+                    type: integer
+                  external_ids:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        source:
+                          type: string
+                          enum:
+                          - tmdb
+                          - anilist
+                        external_id:
+                          type: integer
+                      required:
+                      - source
+                      - external_id
+                  works:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        work_type:
+                          type: string
+                        poster:
+                          type: string
+                          nullable: true
+                        release_date:
+                          type: string
+                          nullable: true
+                        release_year:
+                          oneOf:
+                          - type: integer
+                          - type: string
+                        alternative_titles:
+                          type: array
+                          items:
+                            type: string
+                      required:
+                      - id
+                      - slug
+                      - title
+                      - work_type
+                required:
+                - id
+                - slug
+                - name
+                - works_count
+                - external_ids
+                - works
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                description:
+                  type: string
+    delete:
+      summary: delete a franchise, its works are kept
+      tags:
+      - Franchises
+      responses:
+        '204':
+          description: no content
+  "/api/v1/franchises/{id}/works":
+    parameters:
+    - name: id
+      in: path
+      description: Franchise slug
+      required: true
+      schema:
+        type: string
+    post:
+      summary: link works to a franchise (seasons are ignored)
+      tags:
+      - Franchises
+      parameters: []
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  slug:
+                    type: string
+                  name:
+                    type: string
+                  description:
+                    type: string
+                    nullable: true
+                  poster:
+                    type: string
+                    nullable: true
+                  banner:
+                    type: string
+                    nullable: true
+                  works_count:
+                    type: integer
+                  external_ids:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        source:
+                          type: string
+                          enum:
+                          - tmdb
+                          - anilist
+                        external_id:
+                          type: integer
+                      required:
+                      - source
+                      - external_id
+                  works:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        work_type:
+                          type: string
+                        poster:
+                          type: string
+                          nullable: true
+                        release_date:
+                          type: string
+                          nullable: true
+                        release_year:
+                          oneOf:
+                          - type: integer
+                          - type: string
+                        alternative_titles:
+                          type: array
+                          items:
+                            type: string
+                      required:
+                      - id
+                      - slug
+                      - title
+                      - work_type
+                required:
+                - id
+                - slug
+                - name
+                - works_count
+                - external_ids
+                - works
+        '401':
+          description: not an admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                work_ids:
+                  type: array
+                  items:
+                    type: integer
+              required:
+              - work_ids
+  "/api/v1/franchises/{id}/works/{work_slug}":
+    parameters:
+    - name: id
+      in: path
+      description: Franchise slug
+      required: true
+      schema:
+        type: string
+    - name: work_slug
+      in: path
+      description: Work slug
+      required: true
+      schema:
+        type: string
+    delete:
+      summary: unlink a work from a franchise
+      tags:
+      - Franchises
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  slug:
+                    type: string
+                  name:
+                    type: string
+                  description:
+                    type: string
+                    nullable: true
+                  poster:
+                    type: string
+                    nullable: true
+                  banner:
+                    type: string
+                    nullable: true
+                  works_count:
+                    type: integer
+                  external_ids:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        source:
+                          type: string
+                          enum:
+                          - tmdb
+                          - anilist
+                        external_id:
+                          type: integer
+                      required:
+                      - source
+                      - external_id
+                  works:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        work_type:
+                          type: string
+                        poster:
+                          type: string
+                          nullable: true
+                        release_date:
+                          type: string
+                          nullable: true
+                        release_year:
+                          oneOf:
+                          - type: integer
+                          - type: string
+                        alternative_titles:
+                          type: array
+                          items:
+                            type: string
+                      required:
+                      - id
+                      - slug
+                      - title
+                      - work_type
+                required:
+                - id
+                - slug
+                - name
+                - works_count
+                - external_ids
+                - works
+        '404':
+          description: work not in the franchise
+  "/api/v1/franchises/{id}/merge":
+    parameters:
+    - name: id
+      in: path
+      description: Slug of the franchise that is kept
+      required: true
+      schema:
+        type: string
+    post:
+      summary: 'merge another franchise into this one: its works and external ids
+        are moved, then it is deleted'
+      tags:
+      - Franchises
+      parameters: []
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  slug:
+                    type: string
+                  name:
+                    type: string
+                  description:
+                    type: string
+                    nullable: true
+                  poster:
+                    type: string
+                    nullable: true
+                  banner:
+                    type: string
+                    nullable: true
+                  works_count:
+                    type: integer
+                  external_ids:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        source:
+                          type: string
+                          enum:
+                          - tmdb
+                          - anilist
+                        external_id:
+                          type: integer
+                      required:
+                      - source
+                      - external_id
+                  works:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        work_type:
+                          type: string
+                        poster:
+                          type: string
+                          nullable: true
+                        release_date:
+                          type: string
+                          nullable: true
+                        release_year:
+                          oneOf:
+                          - type: integer
+                          - type: string
+                        alternative_titles:
+                          type: array
+                          items:
+                            type: string
+                      required:
+                      - id
+                      - slug
+                      - title
+                      - work_type
+                required:
+                - id
+                - slug
+                - name
+                - works_count
+                - external_ids
+                - works
+        '422':
+          description: merge with itself
+        '404':
+          description: unknown source franchise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source_slug:
+                  type: string
+                  description: Slug of the franchise that is deleted
+              required:
+              - source_slug
+  "/api/v1/lists/{slug}/works":
+    parameters:
+    - name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: add a work to a list of the current user
+      tags:
+      - Lists
+      description: 'A custom list may hold seasons. A season sent to a default list
+        (favorites, "À voir", "Vu"), or the only season of a main work, is replaced
+        by its main work. A list never holds both a main work and one of its seasons:
+        the main work replaces its seasons.'
+      parameters:
+      - name: view
+        in: query
+        required: false
+        enum:
+        - with_work_slugs
+        description: "Returns the slugs of the list works instead of the works:\n
+          * `with_work_slugs` \n "
+        schema:
+          type: string
+      responses:
+        '201':
+          description: only season added as its main work
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slug:
+                    type: string
+                  work_slugs:
+                    type: array
+                    items:
+                      type: string
+                required:
+                - slug
+                - work_slugs
+        '422':
+          description: work already in the list
+        '404':
+          description: work not found
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                work_slug:
+                  type: string
+              required:
+              - work_slug
+  "/api/v1/lists/{slug}/works/{work_slug}/move":
+    parameters:
+    - name: slug
+      in: path
+      description: Slug of the list holding the work
+      required: true
+      schema:
+        type: string
+    - name: work_slug
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: move a work to other lists of the current user
+      tags:
+      - Lists
+      description: Adds the work to every given list and removes it from this one,
+        all at once.
+      parameters:
+      - name: view
+        in: query
+        required: false
+        enum:
+        - with_work_slugs
+        description: "Returns the slugs of the list works instead of the works:\n
+          * `with_work_slugs` \n "
+        schema:
+          type: string
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slug:
+                    type: string
+                  works_count:
+                    type: integer
+                  work_slugs:
+                    type: array
+                    items:
+                      type: string
+                required:
+                - slug
+                - works_count
+                - work_slugs
+        '422':
+          description: a target list is not another list of the current user
+        '404':
+          description: work not in the list
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                list_slugs:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - list_slugs
+  "/api/v1/lists/{slug}/works/{work_slug}/copy":
+    parameters:
+    - name: slug
+      in: path
+      description: Slug of the list holding the work
+      required: true
+      schema:
+        type: string
+    - name: work_slug
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: copy a work to other lists of the current user
+      tags:
+      - Lists
+      description: 'Adds the work to every given list, all at once, and keeps it in
+        this one. A copy between "À voir" and "Vu" is refused: a work cannot be in
+        both.'
+      parameters:
+      - name: view
+        in: query
+        required: false
+        enum:
+        - with_work_slugs
+        description: "Returns the slugs of the list works instead of the works:\n
+          * `with_work_slugs` \n "
+        schema:
+          type: string
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slug:
+                    type: string
+                  works_count:
+                    type: integer
+                  work_slugs:
+                    type: array
+                    items:
+                      type: string
+                required:
+                - slug
+                - works_count
+                - work_slugs
+        '422':
+          description: a target list is not another list of the current user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                list_slugs:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - list_slugs
   "/api/v1/terms":
     get:
       summary: last terms version
@@ -96,6 +1115,69 @@ paths:
                 properties:
                   status:
                     type: string
+  "/api/v1/users/confirmation":
+    post:
+      summary: send a new confirmation code
+      tags:
+      - Users
+      description: Always returns 202, whether the email is registered or not, not
+        to disclose registered emails
+      parameters: []
+      responses:
+        '202':
+          description: accepted
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email:
+                      type: string
+                  required:
+                  - email
+    put:
+      summary: confirm the email with the code
+      tags:
+      - Users
+      description: 'Confirms the email with the code sent by email, then signs the
+        user in. A signed in user confirms the new email chosen on their profile:
+        the email is then optional'
+      parameters: []
+      responses:
+        '200':
+          description: successful
+        '422':
+          description: unprocessable entity, without the email of an unconfirmed user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email:
+                      type: string
+                    confirmation_code:
+                      type: string
+                      example: '123456'
+                  required:
+                  - email
+                  - confirmation_code
+    delete:
+      summary: cancel the email change of the signed in user
+      tags:
+      - Users
+      responses:
+        '204':
+          description: no content
+        '401':
+          description: unauthorized
   "/api/v1/users/invitations":
     put:
       summary: accept invitation
@@ -116,6 +1198,8 @@ paths:
       summary: send reset password token
       tags:
       - Users
+      description: Always returns 201, whether the email is registered or not, not
+        to disclose registered emails
       parameters: []
       responses:
         '201':
@@ -170,7 +1254,7 @@ paths:
       parameters: []
       responses:
         '204':
-          description: successful
+          description: DiceBear avatar chosen
       requestBody:
         content:
           application/json:
@@ -188,6 +1272,32 @@ paths:
                       type: string
                     current_password:
                       type: string
+                    show_real_name:
+                      type: boolean
+                      description: Publishes the firstname and lastname to the other
+                        users
+                    hidden_content:
+                      "$ref": "#/components/schemas/hidden_content"
+                    avatar_options:
+                      type: object
+                      nullable: true
+                      description: DiceBear "initial-face" avatar, null to remove
+                        it. Replaces the uploaded avatar image
+                      properties:
+                        eyes_variant:
+                          type: string
+                          enum:
+                          - variant01
+                          - variant02
+                          - variant03
+                          - variant04
+                          - variant05
+                          - variant06
+                          - variant07
+                          - variant08
+                        background_color:
+                          type: string
+                          pattern: "^[0-9a-fA-F]{6}$"
   "/api/v1/users/sign_in":
     post:
       summary: log in
@@ -197,6 +1307,9 @@ paths:
       responses:
         '201':
           description: successful
+        '401':
+          description: unauthorized, with the `unconfirmed` reason when the email
+            is not confirmed yet
       requestBody:
         content:
           application/json:
@@ -213,6 +1326,669 @@ paths:
                   required:
                   - email
                   - password
+  "/api/v1/users/sign_up":
+    post:
+      summary: sign up
+      tags:
+      - Users
+      description: 'Returns 201 whether the email is registered or not, not to disclose
+        registered emails: the owner of an existing account is told by email. The
+        user confirms their email before signing in'
+      parameters: []
+      responses:
+        '201':
+          description: successful
+        '422':
+          description: unprocessable entity, never because of the email being registered
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email:
+                      type: string
+                    username:
+                      type: string
+                    password:
+                      type: string
+                    password_confirmation:
+                      type: string
+                  required:
+                  - email
+                  - username
+                  - password
+                  - password_confirmation
+  "/api/v1/watch_stats":
+    get:
+      summary: time the current user spent watching or reading works, by work type
+      tags:
+      - Watch stats
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_minutes:
+                    type: integer
+                  estimated_minutes:
+                    type: integer
+                    description: Part of the time estimated
+                  by_type:
+                    type: object
+                    properties:
+                      movie:
+                        type: object
+                        properties:
+                          minutes:
+                            type: integer
+                            description: Time spent on the works of this type, estimates
+                              included
+                          estimated_minutes:
+                            type: integer
+                            description: Part of the time estimated, from the runtime
+                              of the main work or the standard runtime
+                          units_count:
+                            type: integer
+                            description: Movies, episodes or chapters counted
+                          works_count:
+                            type: integer
+                          uncounted_works_count:
+                            type: integer
+                            description: Works with an unknown number of episodes
+                              or chapters, left out of the time
+                        required:
+                        - minutes
+                        - estimated_minutes
+                        - units_count
+                        - works_count
+                        - uncounted_works_count
+                      serie:
+                        type: object
+                        properties:
+                          minutes:
+                            type: integer
+                            description: Time spent on the works of this type, estimates
+                              included
+                          estimated_minutes:
+                            type: integer
+                            description: Part of the time estimated, from the runtime
+                              of the main work or the standard runtime
+                          units_count:
+                            type: integer
+                            description: Movies, episodes or chapters counted
+                          works_count:
+                            type: integer
+                          uncounted_works_count:
+                            type: integer
+                            description: Works with an unknown number of episodes
+                              or chapters, left out of the time
+                        required:
+                        - minutes
+                        - estimated_minutes
+                        - units_count
+                        - works_count
+                        - uncounted_works_count
+                      anime:
+                        type: object
+                        properties:
+                          minutes:
+                            type: integer
+                            description: Time spent on the works of this type, estimates
+                              included
+                          estimated_minutes:
+                            type: integer
+                            description: Part of the time estimated, from the runtime
+                              of the main work or the standard runtime
+                          units_count:
+                            type: integer
+                            description: Movies, episodes or chapters counted
+                          works_count:
+                            type: integer
+                          uncounted_works_count:
+                            type: integer
+                            description: Works with an unknown number of episodes
+                              or chapters, left out of the time
+                        required:
+                        - minutes
+                        - estimated_minutes
+                        - units_count
+                        - works_count
+                        - uncounted_works_count
+                      manga:
+                        type: object
+                        properties:
+                          minutes:
+                            type: integer
+                            description: Time spent on the works of this type, estimates
+                              included
+                          estimated_minutes:
+                            type: integer
+                            description: Part of the time estimated, from the runtime
+                              of the main work or the standard runtime
+                          units_count:
+                            type: integer
+                            description: Movies, episodes or chapters counted
+                          works_count:
+                            type: integer
+                          uncounted_works_count:
+                            type: integer
+                            description: Works with an unknown number of episodes
+                              or chapters, left out of the time
+                        required:
+                        - minutes
+                        - estimated_minutes
+                        - units_count
+                        - works_count
+                        - uncounted_works_count
+                      manhwa:
+                        type: object
+                        properties:
+                          minutes:
+                            type: integer
+                            description: Time spent on the works of this type, estimates
+                              included
+                          estimated_minutes:
+                            type: integer
+                            description: Part of the time estimated, from the runtime
+                              of the main work or the standard runtime
+                          units_count:
+                            type: integer
+                            description: Movies, episodes or chapters counted
+                          works_count:
+                            type: integer
+                          uncounted_works_count:
+                            type: integer
+                            description: Works with an unknown number of episodes
+                              or chapters, left out of the time
+                        required:
+                        - minutes
+                        - estimated_minutes
+                        - units_count
+                        - works_count
+                        - uncounted_works_count
+                    required:
+                    - movie
+                    - serie
+                    - anime
+                    - manga
+                    - manhwa
+                  default_runtimes:
+                    type: object
+                    description: Standard runtimes in minutes used for the estimates
+                      (movie, episode or chapter)
+                    properties:
+                      movie:
+                        type: integer
+                      serie:
+                        type: integer
+                      anime:
+                        type: integer
+                      manga:
+                        type: integer
+                      manhwa:
+                        type: integer
+                    required:
+                    - movie
+                    - serie
+                    - anime
+                    - manga
+                    - manhwa
+                required:
+                - total_minutes
+                - estimated_minutes
+                - by_type
+                - default_runtimes
+        '401':
+          description: not authenticated
+  "/api/v1/works/{work_id}/progress":
+    parameters:
+    - name: work_id
+      in: path
+      description: Work slug
+      required: true
+      schema:
+        type: string
+    put:
+      summary: create or update the current user progression in a work (series, animes,
+        mangas and manhwas)
+      tags:
+      - Work progresses
+      parameters: []
+      responses:
+        '201':
+          description: created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  current_unit:
+                    type: integer
+                    description: Last episode watched or chapter read
+                  total:
+                    type: integer
+                    nullable: true
+                    description: Number of episodes or chapters, null when unknown
+                  unit:
+                    type: string
+                    enum:
+                    - episode
+                    - chapter
+                  percentage:
+                    type: integer
+                    nullable: true
+                    description: Null when the total is unknown
+                required:
+                - current_unit
+                - total
+                - unit
+                - percentage
+        '200':
+          description: updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  current_unit:
+                    type: integer
+                    description: Last episode watched or chapter read
+                  total:
+                    type: integer
+                    nullable: true
+                    description: Number of episodes or chapters, null when unknown
+                  unit:
+                    type: string
+                    enum:
+                    - episode
+                    - chapter
+                  percentage:
+                    type: integer
+                    nullable: true
+                    description: Null when the total is unknown
+                required:
+                - current_unit
+                - total
+                - unit
+                - percentage
+        '422':
+          description: current unit above the number of chapters
+        '404':
+          description: unknown work
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                current_unit:
+                  type: integer
+                  description: Last episode watched or chapter read
+              required:
+              - current_unit
+    delete:
+      summary: delete the current user progression in a work
+      tags:
+      - Work progresses
+      responses:
+        '204':
+          description: no content
+        '404':
+          description: no progression
+  "/api/v1/works/{work_id}/rating":
+    parameters:
+    - name: work_id
+      in: path
+      description: Work slug
+      required: true
+      schema:
+        type: string
+    post:
+      summary: create or update the current user rating of a work
+      tags:
+      - Work ratings
+      description: 'A main work with seasons is rated season by season: its user rating
+        is the average of the user season ratings.'
+      parameters: []
+      responses:
+        '201':
+          description: created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slug:
+                    type: string
+                  global_rating:
+                    type: number
+                    nullable: true
+                  user_rating:
+                    type: number
+                    nullable: true
+                required:
+                - slug
+                - global_rating
+                - user_rating
+        '422':
+          description: main work with seasons, rated season by season
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                score:
+                  type: number
+                  minimum: 0
+                  maximum: 10
+              required:
+              - score
+  "/api/v1/works/{work_id}/watch_date":
+    parameters:
+    - name: work_id
+      in: path
+      description: Work slug
+      required: true
+      schema:
+        type: string
+    put:
+      summary: create or replace the date on which the current user watched or read
+        a work
+      tags:
+      - Work watch dates
+      parameters: []
+      responses:
+        '201':
+          description: created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  year:
+                    type: integer
+                  month:
+                    type: integer
+                    nullable: true
+                    description: Null when unknown
+                  day:
+                    type: integer
+                    nullable: true
+                    description: Null when unknown
+                required:
+                - year
+                - month
+                - day
+        '200':
+          description: updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  year:
+                    type: integer
+                  month:
+                    type: integer
+                    nullable: true
+                    description: Null when unknown
+                  day:
+                    type: integer
+                    nullable: true
+                    description: Null when unknown
+                required:
+                - year
+                - month
+                - day
+        '422':
+          description: invalid date
+        '401':
+          description: not authenticated
+        '404':
+          description: unknown work
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                year:
+                  type: integer
+                month:
+                  type: integer
+                  nullable: true
+                  description: Optional, 1 to 12
+                day:
+                  type: integer
+                  nullable: true
+                  description: Optional, requires a month
+              required:
+              - year
+    delete:
+      summary: delete the date on which the current user watched or read a work
+      tags:
+      - Work watch dates
+      responses:
+        '204':
+          description: no content
+        '401':
+          description: not authenticated
+        '404':
+          description: no watch date
+  "/api/v1/works":
+    get:
+      summary: list the catalogue works, or the works of a list of the current user
+      tags:
+      - Works
+      description: For a signed in user, next_season gives the next season to follow
+        of the main works they started (a season in progress, or the first one not
+        watched).
+      parameters:
+      - name: list
+        in: query
+        required: false
+        description: Slug of a list
+        schema:
+          type: string
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  works:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        slug:
+                          type: string
+                        next_season:
+                          type: object
+                          nullable: true
+                          properties:
+                            season_number:
+                              type: integer
+                            slug:
+                              type: string
+                            status:
+                              type: string
+                              enum:
+                              - to_watch
+                              - watching
+                          required:
+                          - season_number
+                          - slug
+                          - status
+                      required:
+                      - slug
+                      - next_season
+                  meta:
+                    type: object
+                required:
+                - works
+                - meta
+  "/api/v1/works/languages":
+    get:
+      summary: original languages of the catalogue works
+      tags:
+      - Works
+      description: Codes of the original languages of the main works, offered by the
+        languages filter of the catalogue.
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+  "/api/v1/works/facets":
+    get:
+      summary: works counts for the catalogue filters
+      tags:
+      - Works
+      description: Counts the works matching the filters, and for each filter option
+        the works it would match (each facet ignores its own filter). When nothing
+        matches, suggests the filter to remove.
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: work_type
+        in: query
+        required: false
+        enum:
+        - movie
+        - serie
+        - anime
+        - manga
+        - manhwa
+        schema:
+          type: string
+        description: ":\n * `movie` \n * `serie` \n * `anime` \n * `manga` \n * `manhwa`
+          \n "
+      - name: genres[]
+        in: query
+        items:
+          type: string
+        required: false
+        schema:
+          type: array
+      - name: countries[]
+        in: query
+        items:
+          type: string
+        required: false
+        schema:
+          type: array
+      - name: status
+        in: query
+        required: false
+        enum:
+        - finished
+        - ongoing
+        - cancelled
+        - upcoming
+        schema:
+          type: string
+      - name: min_rating
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: year_from
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: year_to
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: hide_listed
+        in: query
+        required: false
+        description: Hides the works in the lists of the signed in user
+        schema:
+          type: boolean
+      - name: all_content
+        in: query
+        required: false
+        description: 'Admin only: ignores the content hidden by the signed in user'
+        schema:
+          type: boolean
+      - name: list
+        in: query
+        required: false
+        description: 'Slug of a list of the signed in user: counts the works of that
+          list only'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  work_types:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  genres:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  countries:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  status:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  min_rating:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  blocking_filter:
+                    type: object
+                    nullable: true
+                    properties:
+                      filter:
+                        type: string
+                      count:
+                        type: integer
+                required:
+                - total
+                - work_types
+                - genres
+                - countries
+                - status
+                - min_rating
+                - blocking_filter
+        '401':
+          description: list requested while signed out
+        '404':
+          description: list not found
 servers:
 - url: http://{defaultHost}
   variables:

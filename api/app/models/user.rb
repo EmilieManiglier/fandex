@@ -24,12 +24,21 @@ class User < ApplicationRecord
 
   MAX_AVATAR_SIZE = 2.megabytes
 
+  # DiceBear "initial-face" avatars, drawn by the front app server: the mouth is the initial of the seed,
+  # the username here. Must match front/shared/avatar.ts
+  AVATAR_PATH = '/avatars/initial-face.svg'
+  AVATAR_EYES_VARIANTS = (1..8).map { |number| format('variant%02d', number) }.freeze
+  AVATAR_OPTION_KEYS = ['eyes_variant', 'background_color'].freeze
+
   validates :email, presence: true, uniqueness: true, format: { with: /\A[^@\s]+@([^@\s]+\.)+[^@\s]+\z/ }
   validates :username, presence: true,
                        uniqueness: true,
                        length: { minimum: 3, maximum: 30 }
+  # Only when the username changes, so that an account created before these rules can still be saved
+  validate :username_format, if: :will_save_change_to_username?
   validate :avatar_image_content_type
   validate :avatar_image_size
+  validate :avatar_options_format
   validate :hidden_content_format
   validate :some_content_visible
 
@@ -41,15 +50,25 @@ class User < ApplicationRecord
                   .reject { |_work_type, languages| languages.empty? }
   }
 
+  # Keeps the known avatar options only, as strings. Empty options mean no DiceBear avatar.
+  # Anything else than an object is left as is, to be refused by the validation
+  normalizes :avatar_options, with: lambda { |avatar_options|
+    next avatar_options unless avatar_options.respond_to?(:each_pair)
+
+    avatar_options.to_h.transform_keys(&:to_s).slice(*AVATAR_OPTION_KEYS).transform_values { it.to_s.downcase }.presence
+  }
+
+  before_save :keep_single_avatar
   after_create :create_default_lists
 
   def favorites_list
     lists.find_by(slug: List::FAVORITES_SLUG, is_auto_list: true)
   end
 
-  # Returns the avatar URL: uploaded image takes priority over the legacy avatar string
+  # Returns the avatar URL: uploaded image first, then the DiceBear avatar, then the legacy avatar string
   def avatar_url
     return Rails.application.routes.url_helpers.rails_blob_url(avatar_image) if avatar_image.attached?
+    return dicebear_avatar_url if avatar_options.present?
 
     avatar
   end
@@ -108,6 +127,43 @@ class User < ApplicationRecord
     end
 
     errors.add(:hidden_content, 'doit laisser au moins un contenu visible') if all_hidden
+  end
+
+  # DiceBear expects camelCase options
+  def dicebear_avatar_url
+    query = avatar_options.transform_keys { |key| key.camelize(:lower) }.merge('seed' => username)
+    "#{ENV.fetch('WEB_BASE_URL', nil)}#{AVATAR_PATH}?#{query.to_query}"
+  end
+
+  # An uploaded image and a DiceBear avatar exclude each other: the last one chosen is kept
+  def keep_single_avatar
+    if attachment_changes['avatar_image'].is_a?(ActiveStorage::Attached::Changes::CreateOne)
+      self.avatar_options = nil
+    elsif avatar_options_changed? && avatar_options.present? && avatar_image.attached?
+      self.avatar_image = nil
+    end
+  end
+
+  def avatar_options_format
+    return if avatar_options.nil?
+
+    valid = avatar_options.is_a?(Hash) &&
+            avatar_options.keys.sort == AVATAR_OPTION_KEYS.sort &&
+            AVATAR_EYES_VARIANTS.include?(avatar_options['eyes_variant']) &&
+            avatar_options['background_color'].match?(/\A\h{6}\z/)
+
+    errors.add(:avatar_options, 'ne correspondent pas à un avatar disponible') unless valid
+  end
+
+  def username_format
+    return if username.blank?
+
+    # Unicode spaces included (e.g. non-breaking spaces), which String#strip leaves
+    if username.match?(/\A[[:space:]]|[[:space:]]\z/)
+      errors.add(:username, 'ne doit pas commencer ou finir par un espace')
+    end
+    # Rejects usernames made of emoji or symbols only
+    errors.add(:username, 'doit contenir au moins une lettre ou un chiffre') unless username.match?(/[\p{L}\p{N}]/)
   end
 
   def avatar_image_content_type

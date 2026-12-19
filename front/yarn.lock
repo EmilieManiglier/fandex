@@ -460,6 +460,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@dicebear/core@npm:11.2.1":
+  version: 11.2.1
+  resolution: "@dicebear/core@npm:11.2.1"
+  checksum: 10c0/580b86dcf500e5f4d081ca36ae711bbb407fb397d0d5f7c97f7a2c4b59c813d08bb6f8824436daa5425a9fdd3ac1967013f0452a3f23d22b88e0ef4bc353c02d
+  languageName: node
+  linkType: hard
+
+"@dicebear/styles@npm:11.2.0":
+  version: 11.2.0
+  resolution: "@dicebear/styles@npm:11.2.0"
+  checksum: 10c0/5095b512104cd40ae1a2691a9f08e1f72975b52122f8a37bc58e0ff5e17895463c1ed4f93874e7eaf1d5b2863abda349d58438ef9528c497ffa9df6406c6fabc
+  languageName: node
+  linkType: hard
+
 "@dxup/nuxt@npm:^0.5.11":
   version: 0.5.11
   resolution: "@dxup/nuxt@npm:0.5.11"
@@ -5404,6 +5418,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "fandex-front@workspace:."
   dependencies:
+    "@dicebear/core": "npm:11.2.1"
+    "@dicebear/styles": "npm:11.2.0"
     "@internationalized/date": "npm:^3.12.4"
     "@nuxt/image": "npm:^2.2.1"
     "@nuxt/ui": "npm:^4.13.1"

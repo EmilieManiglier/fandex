@@ -141,6 +141,7 @@ async function handleDeleteComment(comment: WorkComment) {
         <div class="mb-6 flex items-center gap-2">
           <UAvatar
             :alt="comment.author ? displayName(comment.author) : undefined"
+            :text="comment.author ? nameInitials(displayName(comment.author)) : undefined"
             :src="comment.author?.avatar ?? undefined"
             size="lg"
             class="uppercase"

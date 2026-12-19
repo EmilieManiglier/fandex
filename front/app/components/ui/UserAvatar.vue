@@ -1,17 +1,28 @@
 <script setup lang="ts">
 import type { User } from '~/types/user';
 
-// Compact: small avatar used as an icon (mobile tab bar)
-const { user, compact = false } = defineProps<{ user: User; compact?: boolean }>();
+const {
+  user,
+  compact = false,
+  small = false
+} = defineProps<{ user: User; compact?: boolean; small?: boolean }>();
+
+const avatarUi = computed(() => {
+  if (compact) return { root: 'size-7 min-w-0 min-h-0 text-xs border' };
+  if (small) return { root: 'size-10 min-w-10 min-h-10' };
+
+  return undefined;
+});
 </script>
 
 <template>
   <div class="relative shrink-0">
     <UAvatar
       :alt="user.username"
+      :text="nameInitials(user.username)"
       :src="user.avatar ?? undefined"
       size="lg"
-      :ui="compact ? { root: 'size-7 min-w-0 min-h-0 text-xs border' } : undefined"
+      :ui="avatarUi"
     />
     <div
       v-if="user.admin"

@@ -63,6 +63,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
         <UAvatar
           :src="currentUser.avatar ?? undefined"
           :alt="userFullname"
+          :text="nameInitials(userFullname)"
           class="shrink-0"
           :ui="{
             root: 'text-4xl size-20'
