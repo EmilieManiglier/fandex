@@ -118,3 +118,13 @@
 @utility flex-center-between {
   @apply flex items-center justify-between;
 }
+
+@utility scroll-fade {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--scroll-fade-start, 0px),
+    #000 calc(100% - var(--scroll-fade-end, 0px)),
+    transparent
+  );
+}

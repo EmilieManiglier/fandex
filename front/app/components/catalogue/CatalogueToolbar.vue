@@ -31,6 +31,9 @@ const isHiddenByPreferences = (type: WorkType) =>
   !scope && !!currentUser.value && isWorkTypeHidden(currentUser.value.hidden_content, type);
 
 const isMobile = computed(() => $viewport.isLessThan('desktop'));
+
+const { fadeStyle: typeTabsFade } = useScrollFade(useTemplateRef('typeTabs'));
+const { fadeStyle: pinnedFiltersFade } = useScrollFade(useTemplateRef('pinnedFiltersRow'));
 const panelOpen = ref(false);
 const panelSection = ref<string | null>(null);
 
@@ -97,7 +100,6 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
 </script>
 
 <template>
-  <!-- The bar spans the whole width of the page: it cancels the padding of the catalogue or profile content -->
   <div
     class="bg-surface border-border sticky top-16.25 z-40 flex flex-col gap-3 border-b py-3 transition-[top] duration-300"
     :class="[
@@ -105,9 +107,11 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
       { 'max-lg:top-0': isHeaderHidden }
     ]"
   >
-    <div class="flex items-center gap-3">
+    <div class="mb-2 flex items-center gap-3">
       <div
-        class="no-scrollbar flex grow gap-1 overflow-x-auto"
+        ref="typeTabs"
+        class="no-scrollbar scroll-fade relative flex grow gap-1 overflow-x-auto"
+        :style="typeTabsFade"
         role="group"
         aria-label="Type d'œuvre"
       >
@@ -122,10 +126,9 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
           :content="{ side: 'top' }"
           @update:open="openTooltip = $event ? tab.label : null"
         >
-          <!-- aria-disabled rather than disabled: the tab stays focusable, so the tooltip opens on focus -->
           <button
             type="button"
-            class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent lg:min-h-9"
+            class="flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
             :class="
               workType === tab.value
                 ? 'bg-primary-strong font-bold text-white'
@@ -196,7 +199,6 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
     </div>
 
     <div class="flex items-center gap-2 lg:hidden">
-      <!-- Within a list, adding a work stays the main action of the page -->
       <UButton
         :color="scope ? 'neutral' : 'primary'"
         :variant="scope ? 'outline' : 'solid'"
@@ -224,7 +226,11 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
         @update:model-value="setSort($event as string)"
       />
 
-      <div class="no-scrollbar flex gap-2 overflow-x-auto">
+      <div
+        ref="pinnedFiltersRow"
+        class="no-scrollbar scroll-fade relative flex gap-2 overflow-x-auto"
+        :style="pinnedFiltersFade"
+      >
         <button
           v-for="filter in pinnedFilters"
           :key="filter.key"

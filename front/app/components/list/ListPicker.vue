@@ -55,6 +55,17 @@ function listLabel(list: List): string {
   return defaultListLabel(list, workType);
 }
 
+const LIST_BUTTON_CLASS =
+  'transition-[background-color,border-color,box-shadow,transform] duration-200 enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
+const SELECTED_LIST_CLASS =
+  'border-primary bg-primary/20 shadow-md shadow-primary/15 hover:bg-primary/25';
+const IDLE_LIST_CLASS =
+  'border-border bg-surface enabled:hover:border-primary/60 enabled:hover:bg-primary/10';
+
+function listButtonClass(list: List): string {
+  return `${LIST_BUTTON_CLASS} ${isSelected(list) ? SELECTED_LIST_CLASS : IDLE_LIST_CLASS}`;
+}
+
 function listDetail(list: List): string {
   const hint = disabledHints[list.slug];
   if (hint) return hint;
@@ -72,35 +83,49 @@ function listDetail(list: List): string {
           v-for="list in defaultLists"
           :key="list.slug"
           type="button"
-          class="group border-border bg-surface flex w-full cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-          :class="
-            isSelected(list)
-              ? 'border-primary bg-primary/25 hover:bg-primary/30'
-              : 'enabled:hover:border-primary/60 enabled:hover:bg-primary/10'
-          "
+          class="group relative flex w-full cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-left"
+          :class="listButtonClass(list)"
           :aria-pressed="isSelected(list)"
           :disabled="isDisabled(list)"
           @click="toggleList(list)"
         >
-          <UIcon
-            :name="defaultListIcons[list.slug] ?? 'lucide:bookmark'"
-            class="size-5 shrink-0 transition-colors"
+          <span
+            class="flex size-9 shrink-0 items-center justify-center rounded-full transition-colors duration-200"
             :class="
               isSelected(list)
-                ? 'text-primary'
-                : 'group-enabled:group-hover:text-primary text-gray-400'
+                ? 'bg-primary-strong text-white'
+                : 'bg-surface-light group-enabled:group-hover:text-primary text-gray-400'
             "
-          />
+          >
+            <UIcon :name="defaultListIcons[list.slug] ?? 'lucide:bookmark'" class="size-5" />
+          </span>
+
           <span class="min-w-0">
-            <span class="block truncate text-sm">{{ listLabel(list) }}</span>
-            <span class="block text-xs text-gray-400">{{ listDetail(list) }}</span>
-            <span v-if="warnings[list.slug]" class="text-warning block text-xs">
-              {{ warnings[list.slug] }}
+            <span class="block truncate text-sm font-semibold">{{ listLabel(list) }}</span>
+            <span
+              class="block text-xs transition-colors duration-200"
+              :class="isSelected(list) ? 'text-gray-300' : 'text-gray-400'"
+            >
+              {{ listDetail(list) }}
             </span>
             <span v-if="warnings[list.slug]" class="text-warning block text-xs">
               {{ warnings[list.slug] }}
             </span>
           </span>
+
+          <Transition
+            enter-active-class="motion-safe:animate-pop"
+            leave-active-class="transition duration-150"
+            leave-to-class="scale-50 opacity-0"
+          >
+            <span
+              v-if="isSelected(list)"
+              class="bg-primary-strong absolute top-2 right-2 flex size-5 items-center justify-center rounded-full text-white"
+              aria-hidden="true"
+            >
+              <UIcon name="lucide:check" class="size-3.5" />
+            </span>
+          </Transition>
         </button>
       </div>
     </template>
@@ -112,21 +137,32 @@ function listDetail(list: List): string {
         v-for="list in customLists"
         :key="list.slug"
         type="button"
-        class="border-border bg-surface flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        :class="isSelected(list) && 'border-primary bg-primary/25 hover:bg-primary/30'"
+        class="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left"
+        :class="listButtonClass(list)"
         :aria-pressed="isSelected(list)"
         :disabled="isDisabled(list)"
         @click="toggleList(list)"
       >
         <span
-          class="border-border flex size-5 shrink-0 items-center justify-center rounded border"
-          :class="isSelected(list) && 'border-primary bg-primary'"
+          class="flex size-5 shrink-0 items-center justify-center rounded border transition-colors duration-200"
+          :class="isSelected(list) ? 'border-primary-strong bg-primary-strong' : 'border-border'"
         >
-          <UIcon v-if="isSelected(list)" name="lucide:check" class="size-3.5 text-white" />
+          <Transition
+            enter-active-class="motion-safe:animate-pop"
+            leave-active-class="transition duration-150"
+            leave-to-class="scale-50 opacity-0"
+          >
+            <UIcon v-if="isSelected(list)" name="lucide:check" class="size-3.5 text-white" />
+          </Transition>
         </span>
         <span class="min-w-0">
-          <span class="block truncate text-sm">{{ list.name }}</span>
-          <span class="block text-xs text-gray-400">{{ listDetail(list) }}</span>
+          <span class="block truncate text-sm font-semibold">{{ list.name }}</span>
+          <span
+            class="block text-xs transition-colors duration-200"
+            :class="isSelected(list) ? 'text-gray-300' : 'text-gray-400'"
+          >
+            {{ listDetail(list) }}
+          </span>
           <span v-if="warnings[list.slug]" class="text-warning block text-xs">
             {{ warnings[list.slug] }}
           </span>

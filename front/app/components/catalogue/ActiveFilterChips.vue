@@ -6,6 +6,7 @@ type Chip = { id: string; label: string; icon?: string; remove: () => void };
 const { search, availableFilters, filters, setFilter, removeSearch, clearAll } =
   useCatalogueFilters();
 const { optionLabel } = useCatalogueFilterOptions();
+const { fadeStyle } = useScrollFade(useTemplateRef('chipsList'));
 
 function filterChips(filter: CatalogueFilter, value: FilterValue): Chip[] {
   if (!isFilterActive(filter, value)) return [];
@@ -55,7 +56,9 @@ const chips = computed<Chip[]>(() => [
 <template>
   <ul
     v-if="chips.length"
-    class="no-scrollbar flex items-center gap-2 max-lg:overflow-x-auto lg:flex-wrap"
+    ref="chipsList"
+    class="no-scrollbar scroll-fade relative flex items-center gap-2 max-lg:overflow-x-auto lg:flex-wrap"
+    :style="fadeStyle"
     aria-label="Filtres actifs"
   >
     <li v-for="chip in chips" :key="chip.id" class="shrink-0">
