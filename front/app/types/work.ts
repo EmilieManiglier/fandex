@@ -31,6 +31,14 @@ export type Work = {
   work_type: WorkType;
   user_rating?: number | null;
   user_progress?: WorkProgress | null;
+  // Works list only, for the signed in user: next season to follow of a main work they started
+  next_season?: NextSeason | null;
+};
+
+export type NextSeason = {
+  season_number: number;
+  slug: string;
+  status: 'to_watch' | 'watching';
 };
 
 export type ProgressUnit = 'episode' | 'chapter';

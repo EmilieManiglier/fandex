@@ -3,7 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 import { toast } from '@yusufceng1z/ding-vue';
 import { ROUTES } from '~/constants/routeNames';
 import type { FranchiseWork } from '~/types/franchise';
-import { workTypeLabels, type Work } from '~/types/work';
+import { progressUnitByWorkType, workTypeLabels, type Work } from '~/types/work';
 
 const {
   work,
@@ -36,6 +36,19 @@ const { isInFavorites, toggleFavorite } = useFavorites();
 
 const { openAddToList } = useAddToListModal();
 
+// Favorites hold main works only: a season card only offers its list actions
+const isSeason = computed(() => 'parent_work_id' in work && !!work.parent_work_id);
+
+// Next season of a main work the user started, e.g. "Saison 2 à voir"
+const nextSeasonLabel = computed(() => {
+  const nextSeason = 'next_season' in work ? work.next_season : null;
+  if (!nextSeason) return null;
+  if (nextSeason.status === 'watching') return `Saison ${nextSeason.season_number} en cours`;
+
+  const isRead = progressUnitByWorkType[work.work_type] === 'chapter';
+  return `Saison ${nextSeason.season_number} ${isRead ? 'à lire' : 'à voir'}`;
+});
+
 const isFavoriteLoading = ref(false);
 const isFavorite = computed(() => isInFavorites(work.slug));
 
@@ -51,13 +64,17 @@ const defaultActions: DropdownMenuItem[][] = [
 
 // The favorite stays the first action, the other ones follow by group (destructive ones last)
 const menuItems = computed<DropdownMenuItem[][]>(() => [
-  [
-    {
-      label: isFavorite.value ? 'Retirer des favoris' : 'Ajouter aux favoris',
-      icon: isFavorite.value ? 'ic:round-favorite' : 'lucide:heart',
-      onSelect: handleFavoriteClick
-    }
-  ],
+  ...(isSeason.value
+    ? []
+    : [
+        [
+          {
+            label: isFavorite.value ? 'Retirer des favoris' : 'Ajouter aux favoris',
+            icon: isFavorite.value ? 'ic:round-favorite' : 'lucide:heart',
+            onSelect: handleFavoriteClick
+          }
+        ]
+      ]),
   ...(actions ?? defaultActions)
 ]);
 
@@ -90,7 +107,7 @@ async function handleFavoriteClick() {
         >
           <!-- Signed out: the heart invites to sign in, the actions menu is for signed in users -->
           <UTooltip
-            v-if="!currentUser"
+            v-if="!currentUser && !isSeason"
             text="Connectez-vous pour ajouter ce contenu dans vos favoris"
             :delay-duration="0"
             :content="{
@@ -150,6 +167,17 @@ async function handleFavoriteClick() {
 
         <p class="mt-2 mb-1 line-clamp-3 text-sm font-semibold">{{ work.title }}</p>
 
+        <UBadge
+          v-if="nextSeasonLabel"
+          color="primary"
+          variant="subtle"
+          size="sm"
+          icon="lucide:clapperboard"
+          class="mb-1"
+        >
+          {{ nextSeasonLabel }}
+        </UBadge>
+
         <div v-if="work.global_rating" class="flex items-center gap-1">
           <UIcon name="i-ph-star-fill" class="text-warning h-3 w-3 shrink-0" />
           <span class="text-warning text-xs">{{ work.global_rating }}</span>
@@ -176,7 +204,7 @@ async function handleFavoriteClick() {
 
       <div v-if="currentUser" class="absolute top-2 right-2 z-30 flex items-center gap-1.5">
         <span
-          v-if="isFavorite"
+          v-if="isFavorite && !isSeason"
           role="img"
           aria-label="En favori"
           title="En favori"

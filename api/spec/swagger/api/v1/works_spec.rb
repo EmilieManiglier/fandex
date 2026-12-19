@@ -10,6 +10,56 @@ RSpec.describe 'api/v1/works', type: :request do
     sign_in(signed_in_user) if signed_in_user
   end
 
+  path '/api/v1/works' do
+    get('list the catalogue works, or the works of a list of the current user') do
+      tags 'Works'
+      description 'For a signed in user, next_season gives the next season to follow of the main works ' \
+                  'they started (a season in progress, or the first one not watched).'
+      produces 'application/json'
+      parameter name: :list, in: :query, type: :string, required: false, description: 'Slug of a list'
+
+      let(:signed_in_user) { create(:user) }
+
+      response(200, 'successful') do
+        let!(:season_progress) do
+          season = create(:work, work_type: 'serie', parent_work: create(:work, work_type: 'serie'),
+                                 season_number: 1, episode_count: 5)
+          create(:work_progress, user: signed_in_user, work: season, current_unit: 2)
+        end
+
+        schema type: :object,
+               properties: {
+                 works: {
+                   type: :array,
+                   items: {
+                     type: :object,
+                     properties: {
+                       slug: { type: :string },
+                       next_season: {
+                         type: :object,
+                         nullable: true,
+                         properties: {
+                           season_number: { type: :integer },
+                           slug: { type: :string },
+                           status: { type: :string, enum: ['to_watch', 'watching'] }
+                         },
+                         required: ['season_number', 'slug', 'status']
+                       }
+                     },
+                     required: ['slug', 'next_season']
+                   }
+                 },
+                 meta: { type: :object }
+               },
+               required: ['works', 'meta']
+
+        run_test! do
+          expect(json_response['works'].pluck('next_season').compact.first['slug']).to eq(season_progress.work.slug)
+        end
+      end
+    end
+  end
+
   path '/api/v1/works/languages' do
     get('original languages of the catalogue works') do
       tags 'Works'

@@ -20,10 +20,13 @@ class ListWorkTransfer
     validate_targets!
 
     ListWork.transaction do
-      targets.each { |target| target.list_works.find_or_create_by!(work: work) }
+      targets.each { |target| target.list_works.find_or_create_by!(work: work.listed_in(target)) }
       # Adding the work to an exclusive default list ("À voir" / "Vu") may have already removed it from the source
       list.list_works.where(work: work).destroy_all unless keep_in_list
     end
+  rescue ActiveRecord::RecordInvalid => e
+    # e.g. a season copied to a list already holding its main work
+    raise Error, e.record.errors.full_messages.to_sentence
   end
 
   private

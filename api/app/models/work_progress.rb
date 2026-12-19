@@ -57,6 +57,43 @@ class WorkProgress < ApplicationRecord
     }
   end
 
+  # Next season to follow of each main work the user started, as { main work id => season }, e.g.
+  # { 12 => { season_number: 2, slug: 'show-saison-2', status: 'to_watch' } }. Started means the user has
+  # a progression in one of its seasons. Specials (season 0) and seasons not aired yet are left out.
+  def self.next_seasons_for(user:, works:)
+    return {} unless user
+
+    seasons = Work.where(parent_work_id: works.map(&:id)).where(season_number: 1..).order(:season_number).to_a
+    current_units = user.work_progresses.where(work: seasons).pluck(:work_id, :current_unit).to_h
+
+    seasons.group_by(&:parent_work_id).filter_map do |main_work_id, main_work_seasons|
+      next_season = next_season_of(main_work_seasons, current_units)
+      [main_work_id, next_season] if next_season
+    end.to_h
+  end
+
+  # Seasons are ordered by number: the first one left is the next to follow
+  def self.next_season_of(seasons, current_units)
+    return nil if seasons.none? { |season| current_units.key?(season.id) }
+
+    season = seasons.find { |candidate| season_left?(candidate, current_units[candidate.id].to_i) }
+    season && next_season_summary(season, current_units[season.id].to_i)
+  end
+
+  # A season without known total is not aired yet, unless the user already started it
+  def self.season_left?(season, current_unit)
+    total = known_total_of(season)
+    total ? current_unit < total : current_unit.positive?
+  end
+
+  def self.next_season_summary(season, current_unit)
+    {
+      season_number: season.season_number,
+      slug: season.slug,
+      status: current_unit.positive? ? 'watching' : 'to_watch'
+    }
+  end
+
   # A total of 0 (e.g. an upcoming series) is unknown, not a work without episodes
   def self.known_total_of(work)
     total = work&.progress_total

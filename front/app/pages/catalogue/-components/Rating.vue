@@ -14,13 +14,24 @@ const apiFetch = useApiFetchRaw();
 
 const isRatingLoading = ref(false);
 
+// A main work with several seasons is rated season by season: its user rating averages the season ratings
+const isRatedBySeasons = computed(() => !props.work.parent_work && props.work.seasons?.length > 1);
+
+// A main work with a single season is rated through that season, without leaving the main page
+const ratedSlug = computed(() => {
+  const [season] = props.work.seasons ?? [];
+  const hasSingleSeason = !props.work.parent_work && season && props.work.seasons.length === 1;
+
+  return hasSingleSeason ? season.slug : props.work.slug;
+});
+
 async function handleRatingChange(score: number) {
-  if (!currentUser.value || !props.work || isRatingLoading.value) return;
+  if (!currentUser.value || isRatedBySeasons.value || isRatingLoading.value) return;
 
   isRatingLoading.value = true;
 
   try {
-    await apiFetch<Work>(`/works/${props.work.slug}/rating`, {
+    await apiFetch<Work>(`/works/${ratedSlug.value}/rating`, {
       method: 'POST',
       body: { score }
     });
@@ -58,7 +69,14 @@ async function handleRatingChange(score: number) {
           <p v-else-if="!currentUser" class="text-sm">
             Connectez-vous pour ajouter ou voir votre note
           </p>
-          <ClientOnly>
+          <p v-if="currentUser && isRatedBySeasons" class="text-sm text-gray-300">
+            {{
+              work.user_rating
+                ? 'Moyenne de vos notes de saisons'
+                : 'Notez chaque saison depuis sa page'
+            }}
+          </p>
+          <ClientOnly v-else>
             <UInputRating
               v-if="currentUser"
               color="warning"

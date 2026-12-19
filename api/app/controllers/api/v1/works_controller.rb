@@ -18,7 +18,9 @@ module Api
         pagy, works = pagy(works, limit: params[:limit] || 20, page: params[:page] || 1)
 
         render json: {
-          works: WorkSerializer.render_as_json(works),
+          works: WorkSerializer.render_as_json(
+            works, next_seasons: WorkProgress.next_seasons_for(user: current_user, works: works)
+          ),
           meta: pagy_meta(pagy)
         }, status: :ok
       end

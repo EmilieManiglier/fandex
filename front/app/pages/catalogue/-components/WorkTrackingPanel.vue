@@ -15,13 +15,25 @@ const isAdmin = computed(() => currentUser.value?.admin ?? false);
 
 const { isInFavorites, toggleFavorite } = useFavorites();
 
+// Favorites hold main works only: on a season page, they apply to its main work
+const favoriteWork = computed(() => props.work.parent_work ?? props.work);
+
 const isFavoriteLoading = ref(false);
-const isFavorite = computed(() => isInFavorites(props.work.slug));
+const isFavorite = computed(() => isInFavorites(favoriteWork.value.slug));
 const { openAddToList } = useAddToListModal();
+
+// A main work with a single season is followed through that season, without leaving the main page.
+// Its progression summary is the one of the season.
+const singleSeason = computed<Work | null>(() => {
+  const [season] = props.work.seasons ?? [];
+  if (props.work.parent_work || !season || props.work.seasons.length > 1) return null;
+
+  return { ...season, user_progress: props.work.user_progress };
+});
 
 // A season page also lists its sibling seasons: only a main work is tracked season by season
 const isTrackedBySeasons = computed(
-  () => !props.work.parent_work && props.work.seasons?.length > 0
+  () => !props.work.parent_work && props.work.seasons?.length > 1
 );
 
 // Movies have no progression: the actions are then the only content of the panel
@@ -32,6 +44,7 @@ const tooltipContent = { align: 'center', side: 'top', sideOffset: 8 } as const;
 function openListModal() {
   if (!currentUser.value) return;
 
+  // On a season page, the modal lets the user pick the season or its whole main work
   openAddToList(props.work);
 }
 
@@ -40,11 +53,11 @@ async function handleFavoriteClick() {
 
   isFavoriteLoading.value = true;
 
-  const success = await toggleFavorite(props.work.slug);
+  const success = await toggleFavorite(favoriteWork.value.slug);
   if (success) {
     toast.success('Favoris mis à jour', {
-      description: `${props.work.title} a été ${isFavorite.value ? 'ajouté à' : 'retiré de'} vos favoris.`,
-      image: props.work.poster ?? undefined
+      description: `${favoriteWork.value.title} a été ${isFavorite.value ? 'ajouté à' : 'retiré de'} vos favoris.`,
+      image: favoriteWork.value.poster ?? undefined
     });
   }
   isFavoriteLoading.value = false;
@@ -59,7 +72,7 @@ async function handleFavoriteClick() {
     <template v-if="hasProgress">
       <h2 id="work-tracking-title" class="text-lg font-bold">Mon suivi</h2>
       <SeasonsProgress v-if="isTrackedBySeasons" :work="work" />
-      <Progress v-else :work="work" />
+      <Progress v-else :work="singleSeason ?? work" />
     </template>
 
     <div class="flex flex-wrap gap-4" :class="{ 'border-border border-t pt-5': hasProgress }">
@@ -94,6 +107,13 @@ async function handleFavoriteClick() {
           Ajouter à une liste
         </UButton>
       </UTooltip>
+
+      <p v-if="work.parent_work" class="w-full text-xs text-gray-300">
+        Les favoris s’appliquent à l’œuvre entière :
+        <NuxtLink :to="`${ROUTES.catalogue}/${work.parent_work.slug}`" class="underline">
+          {{ work.parent_work.title }}
+        </NuxtLink>
+      </p>
 
       <UButton
         v-if="isAdmin"

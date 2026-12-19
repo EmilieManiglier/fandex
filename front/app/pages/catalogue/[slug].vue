@@ -19,6 +19,14 @@ if (!data.value) {
 }
 
 const work = computed(() => data.value!);
+
+// A main work with a single season is followed from its own page: the season page leads back to it
+if (work.value.parent_work && work.value.seasons?.length === 1) {
+  await navigateTo(`${ROUTES.catalogue}/${work.value.parent_work.slug}`, { redirectCode: 301 });
+}
+
+// A single season has nothing more to show than its main work page, where it is rated and tracked
+const showSeasons = computed(() => work.value.seasons?.length > 1);
 const {
   data: comments,
   status: commentsStatus,
@@ -86,7 +94,7 @@ useSeoMeta({
     </p>
   </section>
 
-  <section v-if="work.seasons?.length" class="app-container pb-12">
+  <section v-if="showSeasons" class="app-container pb-12">
     <p class="subtext border-border mb-1 border-t pt-12">Continuité de l’œuvre</p>
     <h2 class="heading-2 mb-2 font-bold">
       Saisons{{ work.parent_work ? ` de ${work.parent_work.title}` : '' }}

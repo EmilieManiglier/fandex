@@ -459,6 +459,64 @@ RSpec.describe Api::V1::ListsController do
 
         it_behaves_like 'not_found status'
       end
+
+      context 'when adding a season to a custom list' do
+        let(:main_work) { create(:work, work_type: 'serie') }
+        let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+        before do
+          create(:work, work_type: 'serie', parent_work: main_work, season_number: 2)
+          post "/api/v1/lists/#{list.slug}/works", params: { work_slug: season.slug }
+        end
+
+        it_behaves_like 'created status'
+
+        it 'adds the season' do
+          expect(list.works).to contain_exactly(season)
+        end
+      end
+
+      context 'when adding a season to a default list' do
+        let(:main_work) { create(:work, work_type: 'serie') }
+        let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+        before do
+          create(:work, work_type: 'serie', parent_work: main_work, season_number: 2)
+          post '/api/v1/lists/favorites/works', params: { work_slug: season.slug }
+        end
+
+        it_behaves_like 'created status'
+
+        it 'adds its main work instead' do
+          expect(user.favorites_list.works).to contain_exactly(main_work)
+        end
+      end
+
+      context 'when adding the only season of a main work' do
+        let(:main_work) { create(:work, work_type: 'serie') }
+        let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+        before do
+          post "/api/v1/lists/#{list.slug}/works", params: { work_slug: season.slug }
+        end
+
+        it 'adds its main work instead' do
+          expect(list.works).to contain_exactly(main_work)
+        end
+      end
+
+      context 'when adding a season to a list holding its main work' do
+        let(:main_work) { create(:work, work_type: 'serie') }
+        let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+        before do
+          create(:work, work_type: 'serie', parent_work: main_work, season_number: 2)
+          list.works << main_work
+          post "/api/v1/lists/#{list.slug}/works", params: { work_slug: season.slug }
+        end
+
+        it_behaves_like 'unprocessable_entity status'
+      end
     end
 
     describe 'DELETE /api/v1/lists/:slug/works/:work_slug' do
@@ -484,6 +542,37 @@ RSpec.describe Api::V1::ListsController do
         end
 
         it_behaves_like 'not_found status'
+      end
+
+      context 'when removing a season from a custom list' do
+        let(:main_work) { create(:work, work_type: 'serie') }
+        let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+        before do
+          create(:work, work_type: 'serie', parent_work: main_work, season_number: 2)
+          list.works << season
+          delete "/api/v1/lists/#{list.slug}/works/#{season.slug}"
+        end
+
+        it_behaves_like 'no_content status'
+
+        it 'removes the season' do
+          expect(list.reload.works).to be_empty
+        end
+      end
+
+      context 'when removing a season from a default list' do
+        let(:main_work) { create(:work, work_type: 'serie') }
+        let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+        before do
+          user.favorites_list.works << main_work
+          delete "/api/v1/lists/favorites/works/#{season.slug}"
+        end
+
+        it 'removes its main work' do
+          expect(user.favorites_list.reload.works).to be_empty
+        end
       end
     end
 

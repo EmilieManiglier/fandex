@@ -311,6 +311,11 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
   return body;
 }
 
+// A main work with seasons is rated season by season, from the page of each season
+const isRatedBySeasons = computed(
+  () => !!props.work && !props.work.parent_work && (props.work.seasons?.length ?? 0) > 0
+);
+
 async function handleSubmit(event: FormSubmitEvent<FormState>) {
   isSubmitting.value = true;
   submitError.value = '';
@@ -327,7 +332,7 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
   try {
     let work = await apiFetch<Work>(endpoint, { method, body });
 
-    if (event.data.user_rating != null) {
+    if (event.data.user_rating != null && !isRatedBySeasons.value) {
       work = await apiFetch<Work>(`/works/${work.slug}/rating`, {
         method: 'POST',
         body: { score: event.data.user_rating }
@@ -576,7 +581,7 @@ async function onDeleteWork() {
 
       <p class="subtext border-border border-t pt-4 md:col-span-2">Notes</p>
 
-      <UFormField label="Ma note" name="user_rating" hint="Entre 0 et 10">
+      <UFormField v-if="!isRatedBySeasons" label="Ma note" name="user_rating" hint="Entre 0 et 10">
         <UInput
           :model-value="form.user_rating ?? undefined"
           type="number"

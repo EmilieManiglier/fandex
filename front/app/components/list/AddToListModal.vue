@@ -20,6 +20,18 @@ const { data: listsData, refresh: refreshLists } = useApiFetch<{ lists: List[] }
   immediate: false
 });
 
+// On a season page, the user picks either the season or its whole main work
+type ListedScope = 'season' | 'work';
+const scope = ref<ListedScope>('season');
+const scopeItems = [
+  { label: 'Cette saison', value: 'season' },
+  { label: 'L’œuvre entière', value: 'work' }
+];
+const listedWork = computed<ListableWork>(() =>
+  scope.value === 'work' && props.work.parent_work ? props.work.parent_work : props.work
+);
+const isSeason = computed(() => !!listedWork.value.parent_work_id);
+
 const lists = ref<List[]>([]);
 const selectedListSlugs = ref<string[]>([]);
 const showListForm = ref(false);
@@ -28,8 +40,8 @@ const isSaving = ref(false);
 watchEffect(() => {
   const allLists = listsData.value?.lists || [];
   lists.value = [...allLists].sort((a, b) => {
-    const aHasWork = a.work_slugs?.includes(props.work.slug) ? 1 : 0;
-    const bHasWork = b.work_slugs?.includes(props.work.slug) ? 1 : 0;
+    const aHasWork = a.work_slugs?.includes(listedWork.value.slug) ? 1 : 0;
+    const bHasWork = b.work_slugs?.includes(listedWork.value.slug) ? 1 : 0;
     return bHasWork - aHasWork;
   });
 });
@@ -47,14 +59,37 @@ watch(
     if (!isOpen) return;
 
     showListForm.value = false;
+    scope.value = 'season';
     selectedListSlugs.value = [];
     await refreshLists();
-    selectedListSlugs.value = lists.value
-      .filter((list) => list.work_slugs?.includes(props.work.slug))
-      .map((list) => list.slug);
+    selectSavedLists();
   },
   { immediate: true }
 );
+
+watch(scope, selectSavedLists);
+
+function selectSavedLists() {
+  selectedListSlugs.value = lists.value
+    .filter((list) => list.work_slugs?.includes(listedWork.value.slug))
+    .map((list) => list.slug);
+}
+
+// A season cannot be in a default list, nor in a list already holding its whole main work
+const disabledHints = computed<Record<string, string>>(() => {
+  if (!isSeason.value) return {};
+
+  const mainWorkSlug = props.work.parent_work?.slug;
+  return Object.fromEntries(
+    lists.value.flatMap((list) => {
+      if (list.is_auto_list) return [[list.slug, 'Réservée à l’œuvre entière']];
+      if (mainWorkSlug && list.work_slugs?.includes(mainWorkSlug)) {
+        return [[list.slug, 'Contient déjà l’œuvre entière']];
+      }
+      return [];
+    })
+  );
+});
 
 // Exclusivity only applies between two default lists: a custom list may reuse the slug of a deleted default list
 function exclusiveListOf(list: List): List | undefined {
@@ -64,11 +99,11 @@ function exclusiveListOf(list: List): List | undefined {
 }
 
 function listLabel(list: List) {
-  return defaultListLabel(list, props.work.work_type);
+  return defaultListLabel(list, listedWork.value.work_type);
 }
 
 function containsWork(list: List) {
-  return list.work_slugs?.includes(props.work.slug) ?? false;
+  return list.work_slugs?.includes(listedWork.value.slug) ?? false;
 }
 
 function isBeingAdded(list: List) {
@@ -90,8 +125,8 @@ async function saveLists() {
     if (wasSelected === isSelected || (!isSelected && isRemovedByApi)) return [];
     return [
       isSelected
-        ? addWorkToList(labelledList, props.work.slug)
-        : removeWorkFromList(labelledList, props.work.slug)
+        ? addWorkToList(labelledList, listedWork.value.slug)
+        : removeWorkFromList(labelledList, listedWork.value.slug)
     ];
   });
 
@@ -134,13 +169,22 @@ async function onCreateList() {
 
         <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6">
           <template v-if="!showListForm">
+            <UTabs
+              v-if="work.parent_work"
+              v-model="scope"
+              :items="scopeItems"
+              :content="false"
+              size="sm"
+              class="mb-4"
+            />
+
             <div
               class="border-border bg-surface mb-5 flex items-center gap-4 rounded-lg border p-3"
             >
               <NuxtImg
-                v-if="work.poster"
-                :src="work.poster"
-                :alt="work.title"
+                v-if="listedWork.poster"
+                :src="listedWork.poster"
+                :alt="listedWork.title"
                 class="h-18 w-13 shrink-0 rounded object-cover"
               />
               <div
@@ -150,15 +194,15 @@ async function onCreateList() {
                 <UIcon name="lucide:image-off" class="size-5 text-gray-400" />
               </div>
               <div class="min-w-0">
-                <p class="truncate font-bold">{{ work.title }}</p>
+                <p class="truncate font-bold">{{ listedWork.title }}</p>
                 <UBadge
-                  v-if="work.work_type"
-                  :color="workTypeColor(work.work_type)"
+                  v-if="listedWork.work_type"
+                  :color="workTypeColor(listedWork.work_type)"
                   variant="subtle"
                   size="sm"
                   class="mt-2"
                 >
-                  {{ workTypeLabels[work.work_type] }}
+                  {{ workTypeLabels[listedWork.work_type] }}
                 </UBadge>
               </div>
             </div>
@@ -166,7 +210,8 @@ async function onCreateList() {
             <ListPicker
               v-model="selectedListSlugs"
               :lists="pickerLists"
-              :work-type="work.work_type"
+              :work-type="listedWork.work_type"
+              :disabled-hints="disabledHints"
             />
 
             <UButton icon="lucide:plus" variant="ghost" class="mt-4" @click="showListForm = true">

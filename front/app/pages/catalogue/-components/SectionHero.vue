@@ -37,6 +37,15 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
           }
         ]
       : []),
+    // A season sits under its main work
+    ...(props.work.parent_work
+      ? [
+          {
+            label: props.work.parent_work.title,
+            to: `${ROUTES.catalogue}/${props.work.parent_work.slug}`
+          }
+        ]
+      : []),
     { label: props.work.title }
   ];
 });
