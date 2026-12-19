@@ -45,4 +45,45 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
       expect(attributes[:status]).to eq('upcoming')
     end
   end
+
+  describe '.movie_runtime' do
+    it 'returns the runtime of the movie' do
+      expect(described_class.movie_runtime('runtime' => 112)).to eq(112)
+    end
+
+    it 'returns nil when TMDB has no runtime' do
+      expect(described_class.movie_runtime('runtime' => 0)).to be_nil
+    end
+  end
+
+  describe '.tv_runtime' do
+    it 'averages the episode runtimes of the show' do
+      expect(described_class.tv_runtime('episode_run_time' => [42, 47])).to eq(45)
+    end
+
+    it 'falls back to the runtime of the last aired episode' do
+      expect(described_class.tv_runtime('episode_run_time' => [], 'last_episode_to_air' => { 'runtime' => 24 }))
+        .to eq(24)
+    end
+
+    it 'falls back to the runtime of the next episode' do
+      expect(described_class.tv_runtime('last_episode_to_air' => nil, 'next_episode_to_air' => { 'runtime' => 50 }))
+        .to eq(50)
+    end
+
+    it 'returns nil when TMDB has no runtime' do
+      expect(described_class.tv_runtime('episode_run_time' => [])).to be_nil
+    end
+  end
+
+  describe '.season_runtime' do
+    it 'averages the known episode runtimes of the season' do
+      episodes = [{ 'runtime' => 23 }, { 'runtime' => nil }, { 'runtime' => 26 }]
+      expect(described_class.season_runtime('episodes' => episodes)).to eq(25)
+    end
+
+    it 'returns nil when no episode has a runtime' do
+      expect(described_class.season_runtime('episodes' => [{ 'runtime' => nil }])).to be_nil
+    end
+  end
 end

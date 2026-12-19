@@ -24,6 +24,7 @@ const menuItems = [
   { label: 'Mon profil', icon: 'lucide:user-round', path: ROUTES.profileIndex },
   { label: 'Mes favoris', icon: 'lucide:heart', path: ROUTES.profileFavorites },
   { label: 'Mes listes', icon: 'lucide:book-marked', path: ROUTES.profileLists },
+  { label: 'Mes statistiques', icon: 'lucide:chart-pie', path: ROUTES.profileStatistics },
   { label: 'Mes informations', icon: 'lucide:settings', path: ROUTES.profileSettings }
 ];
 

@@ -118,6 +118,25 @@ export type WorkStats = {
   by_type: Record<WorkType, number>;
 };
 
+// Time the current user spent on works, returned by GET /watch_stats. Times are in minutes, estimates included:
+// estimated_minutes is the part estimated from the standard runtime of the work type (default_runtimes)
+export type WatchTypeStats = {
+  minutes: number;
+  estimated_minutes: number;
+  // Movies, episodes or chapters counted
+  units_count: number;
+  works_count: number;
+  // Works with an unknown number of episodes or chapters, left out of the time
+  uncounted_works_count: number;
+};
+
+export type WatchStats = {
+  total_minutes: number;
+  estimated_minutes: number;
+  by_type: Record<WorkType, WatchTypeStats>;
+  default_runtimes: Record<WorkType, number>;
+};
+
 export type WorkType = 'movie' | 'serie' | 'anime' | 'manga' | 'manhwa';
 
 export const workTypes = {

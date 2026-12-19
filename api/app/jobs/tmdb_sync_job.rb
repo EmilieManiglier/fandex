@@ -57,6 +57,7 @@ class TmdbSyncJob < ApplicationJob
       current_batch_size = max_pages ? [batch_size.to_i, max_pages.to_i - page_start.to_i + 1].min : batch_size
       options = { full_sync: true, page_start: page_start, batch_size: current_batch_size,
                   minimum_release_date: minimum_release_date }
+      log_batch_start(media_type, page_start, current_batch_size)
       results = run_backfill_batch(media_type, **options)
 
       next_page = results&.dig(:next_page)
@@ -64,6 +65,14 @@ class TmdbSyncJob < ApplicationJob
 
       page_start = next_page
     end
+  end
+
+  # A batch imports its pages for every country before the next one starts: an interrupted full sync resumes
+  # from the first page of the batch it was in
+  def log_batch_start(media_type, page_start, batch_size)
+    last_page = page_start.to_i + batch_size.to_i - 1
+    Rails.logger.info "[TmdbSyncJob] #{media_type} - Pages #{page_start} to #{last_page}, " \
+                      "resume with page_start=#{page_start} if interrupted"
   end
 
   def run_backfill_batch(media_type, **options)

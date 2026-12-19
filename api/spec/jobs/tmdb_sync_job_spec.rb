@@ -19,6 +19,16 @@ RSpec.describe TmdbSyncJob, :aggregate_failures do
     expect(enqueued_jobs).to be_empty
   end
 
+  it 'logs the page to resume from at the start of each backfill batch' do
+    allow(WorkImporter).to receive(:call).and_return(result.merge(next_page: 11), result)
+    allow(Rails.logger).to receive(:info).and_call_original
+
+    described_class.perform_now(media_type: :tv, full_sync: true, max_pages: 12)
+
+    expect(Rails.logger).to have_received(:info)
+      .with('[TmdbSyncJob] tv - Pages 11 to 12, resume with page_start=11 if interrupted')
+  end
+
   it 'imports movies synchronously for a full sync' do
     described_class.perform_now(media_type: :movies, full_sync: true)
 
