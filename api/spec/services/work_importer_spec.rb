@@ -200,6 +200,38 @@ RSpec.describe WorkImporter do
     end
   end
 
+  describe 'title of works without French translation' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:importer) { described_class.new(source: :tmdb, media_type: :movies, pages: 1, with_origin_country: 'KR') }
+    let(:korean_title) { '신병 더 무비: 군병원에 귀신이 산다' }
+
+    before do
+      tmdb_movie = { 'id' => 1_691_865, 'title' => korean_title, 'original_title' => korean_title }
+      allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+      allow(client).to receive_messages(discover_movies: { 'total_pages' => 1, 'results' => [tmdb_movie] },
+                                        movie_details: { 'belongs_to_collection' => nil })
+      allow(client).to receive(:english_title).with(:movie, 1_691_865)
+                                              .and_return('New Recruit: Haunted Military Hospital')
+      allow(importer).to receive(:sleep)
+    end
+
+    it 'imports the work under its English title' do
+      importer.call
+      expect(Work.find_by!(tmdb_id: 1_691_865).title).to eq('New Recruit: Haunted Military Hospital')
+    end
+
+    it 'keeps the original title as alternative title' do
+      importer.call
+      expect(Work.find_by!(tmdb_id: 1_691_865).alternative_titles).to eq([korean_title])
+    end
+
+    it 'imports the work under its original title when TMDB fails to return the English one' do
+      allow(client).to receive(:english_title).and_raise(ExternalApis::Tmdb::TmdbError, 'Rate limit exceeded')
+      importer.call
+      expect(Work.find_by!(tmdb_id: 1_691_865).title).to eq(korean_title)
+    end
+  end
+
   describe 'seasons imported together' do
     let(:client) { instance_double(ExternalApis::Tmdb::Client) }
     let(:importer) { described_class.new(source: :tmdb, media_type: :tv, include_specials: true) }

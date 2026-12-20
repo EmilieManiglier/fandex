@@ -37,12 +37,49 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
   describe '.movie_to_work' do
     it 'marks a movie with a future release date as upcoming' do
       attributes = described_class.movie_to_work(
-        'title' => 'Future movie',
-        'status' => 'Released',
-        'release_date' => (Date.current + 1.day).to_s
+        { 'title' => 'Future movie', 'status' => 'Released', 'release_date' => (Date.current + 1.day).to_s }
       )
 
       expect(attributes[:status]).to eq('upcoming')
+    end
+
+    context 'without French translation of a korean movie' do
+      let(:attributes) do
+        described_class.movie_to_work(
+          { 'title' => '신병 더 무비: 군병원에 귀신이 산다', 'original_title' => '신병 더 무비: 군병원에 귀신이 산다' },
+          english_title: 'New Recruit: Haunted Military Hospital'
+        )
+      end
+
+      it 'uses the English title' do
+        expect(attributes[:title]).to eq('New Recruit: Haunted Military Hospital')
+      end
+
+      it 'keeps the original title as alternative title' do
+        expect(attributes[:alternative_titles]).to eq(['신병 더 무비: 군병원에 귀신이 산다'])
+      end
+    end
+
+    it 'keeps the original title when TMDB has no English title either' do
+      attributes = described_class.movie_to_work({ 'title' => '鬼滅の刃', 'original_title' => '鬼滅の刃' })
+
+      expect(attributes[:title]).to eq('鬼滅の刃')
+    end
+  end
+
+  describe '.english_title_needed?' do
+    it 'is true when no title is in latin script' do
+      expect(described_class.english_title_needed?({ 'name' => '鬼滅の刃', 'original_name' => '鬼滅の刃' }, :tv))
+        .to be(true)
+    end
+
+    it 'is false when the French title is in latin script' do
+      expect(described_class.english_title_needed?({ 'title' => 'Parasite', 'original_title' => '기생충' }, :movie))
+        .to be(false)
+    end
+
+    it 'is false without any title' do
+      expect(described_class.english_title_needed?({}, :movie)).to be(false)
     end
   end
 

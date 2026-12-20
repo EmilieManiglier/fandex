@@ -38,7 +38,7 @@ class ExternalWorkSearch < ApplicationService
   def search_tmdb
     client = ExternalApis::Tmdb::Client.new
     entries = @work_type == 'movie' ? client.search_movies(@query) : client.search_tv(@query)
-    attributes_list = entries.fetch('results', []).first(LIMIT).map { |entry| tmdb_attributes(entry) }
+    attributes_list = entries.fetch('results', []).first(LIMIT).map { |entry| tmdb_attributes(entry, client) }
     genre_ids_by_tmdb_id = Genre.where(tmdb_id: attributes_list.flat_map { |attributes| attributes[:tmdb_genre_ids] })
                                 .pluck(:tmdb_id, :id).to_h
 
@@ -48,13 +48,14 @@ class ExternalWorkSearch < ApplicationService
     end
   end
 
-  def tmdb_attributes(entry)
-    if @work_type == 'movie'
-      ExternalApis::Tmdb::Mapper.movie_to_work(entry)
-    else
-      # The admin chose the work type: it prevails over the anime detection of the mapper
-      ExternalApis::Tmdb::Mapper.tv_to_work(entry, work_type: @work_type).merge(work_type: @work_type)
-    end
+  def tmdb_attributes(entry, client)
+    mapper = ExternalApis::Tmdb::Mapper
+    type = @work_type == 'movie' ? :movie : :tv
+    english_title = (client.english_title(type, entry['id']) if mapper.english_title_needed?(entry, type))
+    return mapper.movie_to_work(entry, english_title: english_title) if type == :movie
+
+    # The admin chose the work type: it prevails over the anime detection of the mapper
+    mapper.tv_to_work(entry, work_type: @work_type, english_title: english_title).merge(work_type: @work_type)
   end
 
   # Searches every supported country: the admin may not know if a title is a manga or a manhwa,

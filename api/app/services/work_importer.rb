@@ -56,7 +56,9 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_movie(tmdb_movie, results, client)
-    attributes = ExternalApis::Tmdb::Mapper.movie_to_work(tmdb_movie).except(:tmdb_collection)
+    english_title = tmdb_english_title(client, :movie, tmdb_movie)
+    attributes = ExternalApis::Tmdb::Mapper.movie_to_work(tmdb_movie, english_title: english_title)
+                                           .except(:tmdb_collection)
     tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
     existing = Work.find_by(tmdb_id: tmdb_movie['id'])
 
@@ -123,7 +125,8 @@ class WorkImporter < ApplicationService
 
   def import_tmdb_tv_show(tmdb_tv, results, client)
     work_type = options[:work_type] || 'serie'
-    attributes = ExternalApis::Tmdb::Mapper.tv_to_work(tmdb_tv, work_type: work_type)
+    english_title = tmdb_english_title(client, :tv, tmdb_tv)
+    attributes = ExternalApis::Tmdb::Mapper.tv_to_work(tmdb_tv, work_type: work_type, english_title: english_title)
     tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
     existing = Work.find_by(tmdb_id: tmdb_tv['id'])
 
@@ -145,6 +148,18 @@ class WorkImporter < ApplicationService
     end
   rescue ActiveRecord::RecordInvalid => e
     results[:errors] << { tmdb_id: tmdb_tv['id'], title: tmdb_tv['name'], error: e.message }
+  end
+
+  # One more request, only for the works without a readable French title
+  def tmdb_english_title(client, type, entry)
+    return unless ExternalApis::Tmdb::Mapper.english_title_needed?(entry, type)
+
+    title = client.english_title(type, entry['id'])
+    sleep(TMDB_REQUEST_DELAY)
+    title
+  rescue ExternalApis::Tmdb::TmdbError, Faraday::Error => e
+    Rails.logger.warn "[WorkImporter] English title of TMDB #{type} #{entry['id']} not fetched: #{e.message}"
+    nil
   end
 
   # Seasons imported together share the progression the main work had: the actions of the main work move
