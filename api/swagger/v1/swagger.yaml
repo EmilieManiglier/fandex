@@ -1248,6 +1248,33 @@ paths:
                     type: string
         '404':
           description: no terms in effect
+  "/api/v1/users":
+    delete:
+      summary: delete the account of the current user and all its data, after checking
+        their password
+      tags:
+      - Users
+      parameters: []
+      responses:
+        '204':
+          description: account deleted
+        '422':
+          description: wrong password
+        '401':
+          description: not authenticated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    current_password:
+                      type: string
+                  required:
+                  - current_password
   "/api/v1/users/confirmation":
     post:
       summary: send a new confirmation code

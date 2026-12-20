@@ -1,0 +1,9 @@
+<% content_for :preheader, t('mailer.account_closed.preheader') %>
+<% content_for :eyebrow, t('mailer.account_closed.eyebrow') %>
+<% content_for :title, t('mailer.account_closed.title') %>
+<% content_for :replyable, true %>
+
+<p style="margin: 0 0 16px; color: #f0f0f3; font-weight: 500;"><%= t('mailer.account_closed.hello', username: @username) %></p>
+<p style="margin: 0 0 16px;"><%= t('mailer.account_closed.text1') %></p>
+<p style="margin: 0 0 16px;"><%= t('mailer.account_closed.text2') %></p>
+<p style="margin: 0; color: #f0f0f3; font-weight: 500;"><%= t('mailer.account_closed.warning') %></p>

@@ -134,6 +134,12 @@ class User < ApplicationRecord
     send_account_notice(:account_deleted, comment)
   end
 
+  # Deleted by the user themselves: the email confirms it, and warns them if someone else did it
+  def close_account!
+    destroy!
+    send_account_notice(:account_closed)
+  end
+
   # The user is told by email that they can sign in again. Reactivating an active account sends nothing
   def reactivate!
     return unless suspended?

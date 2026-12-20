@@ -30,6 +30,10 @@ class UserPreview < ActionMailer::Preview
     UserMailer.with(email: User.first.email, username: User.first.username).account_reactivated
   end
 
+  def account_closed_email
+    UserMailer.with(email: 'closed@fandex.fr', username: 'Closed').account_closed
+  end
+
   def account_deleted_email
     UserMailer.with(email: 'deleted@fandex.fr', username: 'Deleted', comment: 'Compte créé en double.').account_deleted
   end

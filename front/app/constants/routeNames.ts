@@ -1,3 +1,5 @@
+export const ACCOUNT_DELETED_QUERY = { compte: 'supprime' } as const;
+
 export const ROUTES = {
   home: '/',
   catalogue: '/catalogue',

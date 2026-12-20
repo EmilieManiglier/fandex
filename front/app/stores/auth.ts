@@ -147,6 +147,27 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function deleteAccount(currentPassword: string): Promise<string | null> {
+    try {
+      await useApiFetchRaw()('/users', {
+        method: 'DELETE',
+        body: { user: { current_password: currentPassword } }
+      });
+      currentUser.value = null;
+      return null;
+    } catch (error) {
+      const { statusCode, data } = error as {
+        statusCode?: number;
+        data?: { errors?: Record<string, string[]> };
+      };
+      if (statusCode === 401)
+        return 'Votre session a expiré. Reconnectez-vous pour supprimer votre compte.';
+      if (statusCode === 422 && data?.errors?.current_password) return 'Mot de passe incorrect';
+      if (statusCode === 429) return 'Trop de tentatives. Veuillez réessayer dans une heure.';
+      return 'Impossible de supprimer votre compte. Veuillez réessayer plus tard.';
+    }
+  }
+
   async function logout() {
     try {
       await useApiFetchRaw()('/users/sign_out', { method: 'DELETE' });
@@ -167,6 +188,7 @@ export const useAuthStore = defineStore('auth', () => {
     updateHiddenContent,
     updateAvatar,
     cancelEmailChange,
+    deleteAccount,
     userFullname
   };
 });

@@ -9,6 +9,13 @@ export default defineAppConfig({
         cellTrigger: 'data-disabled:pointer-events-none'
       }
     },
+    modal: {
+      slots: {
+        header: 'items-start gap-3',
+        wrapper: 'min-w-0',
+        close: 'static -my-1 ms-auto shrink-0'
+      }
+    },
     avatar: {
       slots: {
         root: 'bg-primary-strong! border-2 border-primary-300 min-w-12 min-h-12 uppercase',

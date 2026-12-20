@@ -6,7 +6,8 @@ class UserMailer < ApplicationMailer
 
   # Account notices (see User#send_account_notice) are given the email and username of the user,
   # who may be deleted, and the comment of the admin if any
-  before_action :assign_account_notice, only: [:account_suspended, :account_reactivated, :account_deleted]
+  before_action :assign_account_notice,
+                only: [:account_suspended, :account_reactivated, :account_deleted, :account_closed]
 
   # Someone signed up with the email of this account (see User#handle_sign_up_attempt)
   def sign_up_attempt(user)
@@ -24,6 +25,10 @@ class UserMailer < ApplicationMailer
 
   def account_deleted
     mail(to: params[:email], subject: t('mailer.account_deleted.subject'))
+  end
+
+  def account_closed
+    mail(to: params[:email], subject: t('mailer.account_closed.subject'))
   end
 
   private
