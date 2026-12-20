@@ -20,5 +20,17 @@ RSpec.describe UserTerm do
       create(:user_term, user: user, term: term)
       expect(build(:user_term, term: term)).to be_valid
     end
+
+    it 'allows several anonymized acceptances of a term' do
+      create(:user_term, term: term).update!(user: nil)
+      other_acceptance = create(:user_term, term: term)
+      expect(other_acceptance.update(user: nil)).to be(true)
+    end
+  end
+
+  describe 'user validation' do
+    it 'requires a user on creation' do
+      expect(build(:user_term, user: nil)).not_to be_valid
+    end
   end
 end

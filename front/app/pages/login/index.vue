@@ -5,6 +5,7 @@ import type { FormSubmitEvent } from '@nuxt/ui';
 import type { User } from '~/types/user';
 import { useAuthStore } from '~/stores/auth';
 import { ROUTES } from '~/constants/routeNames';
+import { SUSPENDED_ACCOUNT_QUERY } from '~/composables/useApiFetch';
 
 useSeoMeta({
   title: 'Fandex - Connexion',
@@ -29,6 +30,16 @@ const loginForm = reactive({
   password: ''
 });
 const loginError = ref('');
+// Suspended by an admin, on sign in or while browsing (see useApiFetch): the user must contact us
+const accountSuspended = ref(useRoute().query.compte === SUSPENDED_ACCOUNT_QUERY.compte);
+
+// Detected during the server rendering, the sign out of the API does not reach the browser:
+// its session cookie is cleared here, so that a reactivation does not sign the user back in
+onMounted(() => {
+  if (!accountSuspended.value) return;
+
+  useApiFetchRaw()('/users/sign_out', { method: 'DELETE' }).catch(() => {});
+});
 
 async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
   const { data, error } = await useApiFetch<User>('/users/sign_in', {
@@ -41,11 +52,17 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     }
   });
 
+  const reason = (error.value?.data as { reason?: string } | undefined)?.reason;
+
   // Right credentials, but the email is not confirmed yet: the user is asked for the code
-  if ((error.value?.data as { reason?: string } | undefined)?.reason === 'unconfirmed') {
+  if (reason === 'unconfirmed') {
     await redirectToConfirmation(event.data.email);
     return;
   }
+
+  accountSuspended.value = reason === 'suspended';
+  loginError.value = '';
+  if (accountSuspended.value) return;
 
   if (error.value || !data.value) {
     loginError.value = 'Mot de passe ou email incorrect';
@@ -74,7 +91,12 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
       class="flex w-full flex-col gap-8"
       @submit="handleSubmit"
     >
-      <span v-if="loginError" class="text-error text-pretty-center text-sm">
+      <span v-if="accountSuspended" class="text-error text-pretty-center text-sm">
+        Votre compte a été suspendu.
+        <NuxtLink :to="ROUTES.contact" class="link-hover-dotted underline">Contactez-nous</NuxtLink>
+        pour le récupérer.
+      </span>
+      <span v-else-if="loginError" class="text-error text-pretty-center text-sm">
         {{ loginError }}
       </span>
 

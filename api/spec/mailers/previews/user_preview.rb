@@ -21,6 +21,19 @@ class UserPreview < ActionMailer::Preview
     UserMailer.sign_up_attempt(User.first)
   end
 
+  def account_suspended_email
+    comment = "Plusieurs commentaires publics enfreignent\nles conditions d'utilisation."
+    UserMailer.with(email: User.first.email, username: User.first.username, comment: comment).account_suspended
+  end
+
+  def account_reactivated_email
+    UserMailer.with(email: User.first.email, username: User.first.username).account_reactivated
+  end
+
+  def account_deleted_email
+    UserMailer.with(email: 'deleted@fandex.fr', username: 'Deleted', comment: 'Compte créé en double.').account_deleted
+  end
+
   def contact_message_email
     contact = {
       name: 'Jane', email: 'jane@example.com', subject: 'media_request',

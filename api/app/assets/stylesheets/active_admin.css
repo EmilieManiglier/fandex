@@ -9,6 +9,7 @@
   --invited-color: #ff9900;
   --active-color: #08a510;
   --disabled-color: #ff0000;
+  --suspended-color: #b91c1c;
 }
 
 .status-tag {
@@ -16,6 +17,10 @@
 
   &[data-status='invited'] {
     background: var(--invited-color);
+  }
+
+  &[data-status='suspended'] {
+    background: var(--suspended-color);
   }
 
   &[data-status='active'],

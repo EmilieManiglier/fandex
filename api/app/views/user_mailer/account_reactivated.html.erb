@@ -1,0 +1,13 @@
+<% content_for :preheader, t('mailer.account_reactivated.preheader') %>
+<% content_for :eyebrow, t('mailer.account_reactivated.eyebrow') %>
+<% content_for :title, t('mailer.account_reactivated.title') %>
+<% content_for :replyable, true %>
+
+<p style="margin: 0 0 16px; color: #f0f0f3; font-weight: 500;"><%= t('mailer.account_reactivated.hello', username: @username) %></p>
+<p style="margin: 0 0 16px;"><%= t('mailer.account_reactivated.text1') %></p>
+
+<%= render 'mailer/call_to_action',
+           url: front_url('connexion'),
+           label: t('mailer.account_reactivated.btn') %>
+
+<p style="margin: 0;"><%= t('mailer.account_reactivated.text2') %></p>

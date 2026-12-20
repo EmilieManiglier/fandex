@@ -1,0 +1,8 @@
+<% content_for :replyable, true %>
+<%= t('mailer.account_reactivated.hello', username: @username) %>
+
+<%= t('mailer.account_reactivated.text1') %>
+
+<%= t('mailer.account_reactivated.btn') %> : <%= front_url('connexion') %>
+
+<%= t('mailer.account_reactivated.text2') %>

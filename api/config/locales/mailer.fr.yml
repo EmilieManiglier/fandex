@@ -82,6 +82,45 @@ fr:
       text2: >-
         Si vous n'êtes pas à l'origine de cette inscription, vous pouvez ignorer cet email :
         votre compte n'a pas été modifié.
+    # Sent to the user when an admin suspends their account
+    account_suspended:
+      subject: Votre compte Fandex a été suspendu
+      preheader: Votre compte Fandex a été suspendu par un administrateur.
+      eyebrow: Compte suspendu
+      title: Votre compte a été suspendu
+      hello: Bonjour %{username},
+      text1: >-
+        Un administrateur a suspendu votre compte Fandex : vous ne pouvez plus vous y connecter.
+        Vos listes, notes et commentaires sont conservés.
+      text2: >-
+        Pour récupérer votre compte, répondez simplement à cet email : un administrateur
+        reviendra vers vous.
+    # Sent to the user when an admin reactivates their suspended account
+    account_reactivated:
+      subject: Votre compte Fandex a été réactivé
+      preheader: Vous pouvez de nouveau vous connecter à Fandex.
+      eyebrow: Compte réactivé
+      title: Votre compte a été réactivé
+      hello: Bonjour %{username},
+      text1: >-
+        Un administrateur a réactivé votre compte Fandex : vous pouvez de nouveau vous y connecter
+        et retrouver vos listes, notes et commentaires.
+      btn: Me connecter
+      text2: Pour toute question, répondez simplement à cet email.
+    # Sent to the user when an admin deletes their account
+    account_deleted:
+      subject: Votre compte Fandex a été supprimé
+      preheader: Votre compte Fandex a été supprimé par un administrateur.
+      eyebrow: Compte supprimé
+      title: Votre compte a été supprimé
+      hello: Bonjour %{username},
+      text1: >-
+        Un administrateur a supprimé votre compte Fandex. Toutes ses données (listes, notes,
+        commentaires) ont été définitivement effacées.
+      text2: Pour toute question, répondez simplement à cet email.
+    # Comment written by an admin, shown in the account notices
+    admin_comment:
+      label: Message de l'administrateur
     invitation_instructions:
       preheader: Rejoignez Fandex pour suivre vos films, séries, animes, mangas et manhwas.
       eyebrow: Invitation

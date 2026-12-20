@@ -1,0 +1,27 @@
+<%#
+  Flowbite modal asking for a comment sent to the user by email, before suspending or deleting their account.
+  Without url, the form is the one of a batch action: ActiveAdmin sends its fields along with the selection
+%>
+<div id="<%= id %>" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-full max-h-full">
+  <div class="relative p-4 w-full max-w-lg max-h-full">
+    <%= form_with url: local_assigns[:url] || '#',
+                  method: local_assigns[:method] || :post,
+                  data: local_assigns[:url] ? {} : { batch_action_form: '' },
+                  class: 'relative bg-white rounded-lg shadow-sm dark:bg-gray-800 p-5 flex flex-col gap-4' do %>
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white"><%= title %></h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300"><%= text %></p>
+      <div class="flex flex-col gap-1">
+        <label for="<%= id %>-comment" class="text-sm font-medium text-gray-900 dark:text-white">
+          <%= t('active_admin.users.comment_label') %>
+        </label>
+        <textarea id="<%= id %>-comment" name="comment" rows="4" maxlength="2000"
+                  class="w-full rounded-md border border-gray-300 bg-white p-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></textarea>
+        <p class="text-xs text-gray-500 dark:text-gray-400"><%= t('active_admin.users.comment_hint') %></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="action-item-button" data-modal-hide="<%= id %>"><%= t('active_admin.users.cancel') %></button>
+        <button type="submit" class="action-item-button <%= 'text-red-600 dark:text-red-400' if local_assigns[:danger] %>"><%= submit_label %></button>
+      </div>
+    <% end %>
+  </div>
+</div>

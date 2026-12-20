@@ -22,5 +22,10 @@ FactoryBot.define do
     trait :unconfirmed do
       confirmed_at { nil }
     end
+
+    # Suspended by an admin: cannot sign in until an admin reactivates the account
+    trait :suspended do
+      suspended_at { Time.current }
+    end
   end
 end

@@ -2,6 +2,41 @@ fr:
   active_admin:
     custom_dashboard:
       user_count: Utilisateurs
+    batch_actions:
+      labels:
+        suspend: Suspendre
+        reactivate: Réactiver
+    users:
+      suspend: Suspendre
+      reactivate: Réactiver
+      destroy: Supprimer définitivement
+      cancel: Annuler
+      comment_label: Commentaire (facultatif)
+      comment_hint: Visible par l'utilisateur dans l'email qui le prévient.
+      suspend_one:
+        title: Suspendre le compte de %{username} ?
+        text: L'utilisateur ne pourra plus se connecter et sera prévenu par email. Ses données sont conservées.
+      destroy_one:
+        title: Supprimer définitivement le compte de %{username} ?
+        text: >-
+          Le compte et toutes ses données (listes, notes, commentaires) seront effacés.
+          L'utilisateur sera prévenu par email. Cette action est irréversible.
+      batch_suspend:
+        title: Suspendre les comptes sélectionnés ?
+        text: Les utilisateurs ne pourront plus se connecter et seront prévenus par email. Leurs données sont conservées.
+      batch_destroy:
+        title: Supprimer définitivement les comptes sélectionnés ?
+        text: >-
+          Les comptes et toutes leurs données (listes, notes, commentaires) seront effacés.
+          Les utilisateurs seront prévenus par email. Cette action est irréversible.
+      suspended: Compte suspendu.
+      reactivated: Compte réactivé.
+      batch_suspended: Comptes suspendus.
+      batch_reactivated: Comptes réactivés.
+      batch_destroyed: Comptes supprimés.
+      batch_failed: "Échec pour les comptes suivants : %{usernames}"
+      reactivate_confirmation: Réactiver le compte de %{username} ?
+      batch_reactivate_confirmation: Réactiver les comptes sélectionnés ?
     user:
       show:
         panel_terms:

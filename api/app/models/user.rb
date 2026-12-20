@@ -10,15 +10,18 @@ class User < ApplicationRecord
 
   include ConfirmableByCode
 
-  has_many :user_terms, dependent: :destroy
+  # The acceptances are kept anonymized when the account is deleted (see #anonymize_user_terms)
+  has_many :user_terms, dependent: :nullify
   has_many :terms, through: :user_terms
   has_many :lists, dependent: :destroy
-  has_many :user_season_entries, dependent: :destroy
-  has_many :ratings, dependent: :destroy
+  # Deleted in one query, as they have no destroy callbacks. Work ratings are destroyed one by one instead:
+  # the global rating of their work is recalculated
+  has_many :user_season_entries, dependent: :delete_all
+  has_many :ratings, dependent: :delete_all
   has_many :work_ratings, dependent: :destroy
-  has_many :work_progresses, dependent: :destroy
-  has_many :work_watch_dates, dependent: :destroy
-  has_many :comments, dependent: :destroy
+  has_many :work_progresses, dependent: :delete_all
+  has_many :work_watch_dates, dependent: :delete_all
+  has_many :comments, dependent: :delete_all
 
   has_one_attached :avatar_image
 
@@ -26,6 +29,8 @@ class User < ApplicationRecord
   attribute :terms_accepted, :boolean
 
   MAX_AVATAR_SIZE = 2.megabytes
+  # Comment of an admin sent to the user when suspending or deleting their account
+  ADMIN_COMMENT_MAX_LENGTH = 2000
 
   # DiceBear "initial-face" avatars, drawn by the front app server: the mouth is the initial of the seed,
   # the username here. Must match front/shared/avatar.ts
@@ -61,8 +66,13 @@ class User < ApplicationRecord
     avatar_options.to_h.transform_keys(&:to_s).slice(*AVATAR_OPTION_KEYS).transform_values { it.to_s.downcase }.presence
   }
 
+  scope :suspended, -> { where.not(suspended_at: nil) }
+  scope :not_suspended, -> { where(suspended_at: nil) }
+
   before_save :keep_single_avatar
   after_create :create_default_lists
+  # Before the user_terms association nullifies the user
+  before_destroy :anonymize_user_terms, prepend: true
 
   def favorites_list
     lists.find_by(slug: List::FAVORITES_SLUG, is_auto_list: true)
@@ -99,16 +109,66 @@ class User < ApplicationRecord
   end
 
   def status
+    return :suspended if suspended?
     return :active if confirmed?
 
     invitation_token.present? ? :invited : :unconfirmed
   end
 
+  def suspended?
+    suspended_at.present?
+  end
+
+  # The user is told by email, with the comment of the admin if any. Suspending again sends nothing.
+  # Without validations: an account whose profile breaks newer rules must still be suspended
+  def suspend!(comment: nil)
+    return if suspended?
+
+    update_columns(suspended_at: Time.current, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+    send_account_notice(:account_suspended, comment)
+  end
+
+  # Deletes the account and all its data, then tells the user by email, with the comment of the admin if any
+  def delete_account!(comment: nil)
+    destroy!
+    send_account_notice(:account_deleted, comment)
+  end
+
+  # The user is told by email that they can sign in again. Reactivating an active account sends nothing
+  def reactivate!
+    return unless suspended?
+
+    update_columns(suspended_at: nil, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+    send_account_notice(:account_reactivated)
+  end
+
+  # Checked by Devise on sign in and on every request: a suspended user is signed out right away
+  def active_for_authentication?
+    super && !suspended?
+  end
+
+  # Sent as the failure reason, so that the front app can tell a suspended account from wrong credentials
+  def inactive_message
+    suspended? ? :suspended : super
+  end
+
   def self.ransackable_attributes(_auth_object = nil)
-    ['email', 'username', 'current_sign_in_at', 'created_at']
+    ['email', 'username', 'current_sign_in_at', 'created_at', 'suspended_at']
   end
 
   private
+
+  # Unlinked from the user, and dated to the day only: the exact time of the acceptance, which is usually the
+  # time of the sign up, could otherwise be matched with other records (e.g. logs) to find the user again
+  def anonymize_user_terms
+    day = Arel.sql("date_trunc('day', created_at)")
+    user_terms.update_all(user_id: nil, created_at: day, updated_at: day) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  def send_account_notice(notice, comment = nil)
+    comment = comment.to_s.strip.truncate(ADMIN_COMMENT_MAX_LENGTH).presence
+    UserMailer.with(email: email, username: username, comment: comment).public_send(notice).deliver_later
+  end
 
   def create_default_lists
     List::DEFAULT_LISTS.each do |slug, name|

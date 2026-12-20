@@ -39,6 +39,7 @@ fr:
         current_sign_in_at: Date de la connexion actuelle
         sign_in_count: Nombre des connexions
         status: Statut
+        suspended_at: Suspendu le
         password: Mot de passe
         password_confirmation: Confirmation du mot de passe
         confirmation_code: Le code
@@ -46,7 +47,7 @@ fr:
       term:
         version: Version
         effective_at: Date d'application
-        users_count: Nombre d'utilisateurs ayant accepté
+        users_count: Nombre d'acceptations
         document: Document PDF
         created_at: Créée le
         updated_at: Modifiée le

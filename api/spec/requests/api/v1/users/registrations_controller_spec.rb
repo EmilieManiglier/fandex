@@ -386,6 +386,23 @@ RSpec.describe Api::V1::Users::RegistrationsController do
     end
   end
 
+  describe '#DELETE /api/v1/users' do
+    let!(:user) { create(:user) }
+
+    before do
+      sign_in(user)
+      delete '/api/v1/users'
+    end
+
+    it 'is not routed' do
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'keeps the account' do
+      expect(User.exists?(user.id)).to be(true)
+    end
+  end
+
   describe '#GET /api/v1/users/check_username' do
     context 'when username is available' do
       let(:username) { 'available_username' }

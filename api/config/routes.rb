@@ -22,7 +22,7 @@ Rails.application.routes.draw do
       get    '/me', to: 'api/v1/users/sessions#show'
       put    '/profile',       to: 'api/v1/users/registrations#update'
       patch  '/profile',       to: 'api/v1/users/registrations#update'
-      delete '',               to: 'api/v1/users/registrations#destroy'
+      # No account deletion by the user yet (DELETE /api/v1/users): it will ask for the password
       put    '/password',      to: 'api/v1/users/passwords#update'
       post   '/password',      to: 'api/v1/users/passwords#create'
       post   '/confirmation',  to: 'api/v1/users/confirmations#create'

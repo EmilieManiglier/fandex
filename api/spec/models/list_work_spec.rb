@@ -124,10 +124,10 @@ RSpec.describe ListWork do
     let!(:term_ids) { user.term_ids }
 
     after do
-      described_class.where(work: work).delete_all
-      # Lists are deleted without callbacks since the favorites list cannot be destroyed
-      List.where(user: user).delete_all
       user.destroy!
+      # The acceptances of a deleted user are kept anonymized. Destroyed, so that the counter cache of the terms
+      # (checked before destroying them) is updated
+      UserTerm.where(term_id: term_ids).destroy_all
       Term.where(id: term_ids).destroy_all
       work.destroy!
     end

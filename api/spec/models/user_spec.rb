@@ -126,6 +126,114 @@ RSpec.describe User do
       user.confirmed_at = nil
       expect(user.status).to eq(:unconfirmed)
     end
+
+    it 'returns :suspended when an admin suspended the account' do
+      user = valid_user
+      user.suspended_at = Time.current
+      expect(user.status).to eq(:suspended)
+    end
+  end
+
+  describe 'suspension' do
+    let(:user) { create(:user) }
+
+    it 'cannot sign in once suspended' do
+      user.suspend!
+      expect(user.active_for_authentication?).to be(false)
+    end
+
+    it 'gives the suspended reason to Devise' do
+      user.suspend!
+      expect(user.inactive_message).to eq(:suspended)
+    end
+
+    it 'keeps the first suspension date when suspended again' do
+      user.update!(suspended_at: 2.days.ago.round)
+      expect { user.suspend! }.not_to(change { user.reload.suspended_at })
+    end
+
+    it 'tells the user by email, with the comment of the admin' do
+      user.suspend!(comment: 'Comportement abusif')
+      expect(ActionMailer::Base.deliveries.last.text_part.body.decoded).to include('Comportement abusif')
+    end
+
+    it 'suspends an account whose profile is no longer valid' do
+      user.update_column(:username, 'ab') # rubocop:disable Rails/SkipsModelValidations
+      user.suspend!
+      expect(user.reload).to be_suspended
+    end
+
+    it 'limits the length of the comment of the admin' do
+      user.suspend!(comment: 'a' * 3000)
+      expect(ActionMailer::Base.deliveries.last.text_part.body.decoded).not_to include('a' * 2001)
+    end
+
+    it 'does not send the email again when already suspended' do
+      user.suspend!
+      expect { user.suspend! }.not_to(change { ActionMailer::Base.deliveries.count })
+    end
+
+    it 'tells the user by email once reactivated' do
+      user.suspend!
+      user.reactivate!
+      expect(ActionMailer::Base.deliveries.last.subject).to end_with('Votre compte Fandex a été réactivé')
+    end
+
+    it 'does not send the email when reactivating an active account' do
+      expect { user.reactivate! }.not_to(change { ActionMailer::Base.deliveries.count })
+    end
+
+    it 'can sign in again once reactivated' do
+      user.suspend!
+      user.reactivate!
+      expect(user.active_for_authentication?).to be(true)
+    end
+  end
+
+  describe '#delete_account!' do
+    let!(:user) { create(:user) }
+
+    it 'deletes the user' do
+      expect { user.delete_account! }.to change(described_class, :count).by(-1)
+    end
+
+    it 'tells the user by email' do
+      user.delete_account!
+      expect(ActionMailer::Base.deliveries.last.to).to eq([user.email])
+    end
+
+    it 'recalculates the global rating of the works rated by the user' do
+      work = create(:work_rating, user: user, score: 8).work
+      create(:work_rating, work: work, score: 4)
+      user.delete_account!
+      expect(work.reload.global_rating).to eq(4)
+    end
+
+    context 'with accepted terms' do
+      let(:acceptance) { user.user_terms.first }
+
+      before do
+        acceptance.update!(created_at: Time.utc(2026, 3, 14, 15, 9, 26))
+        user.delete_account!
+      end
+
+      it 'keeps the acceptances anonymized' do
+        expect(acceptance.reload.user_id).to be_nil
+      end
+
+      it 'keeps only the day of the acceptance' do
+        expect(acceptance.reload.created_at).to eq(Time.utc(2026, 3, 14))
+      end
+
+      it 'keeps the number of acceptances of the term' do
+        expect(acceptance.term.reload.user_terms_count).to eq(1)
+      end
+    end
+
+    it 'sends the comment of the admin' do
+      user.delete_account!(comment: 'Compte en double')
+      expect(ActionMailer::Base.deliveries.last.text_part.body.decoded).to include('Compte en double')
+    end
   end
 
   describe 'confirmation on sign up' do
