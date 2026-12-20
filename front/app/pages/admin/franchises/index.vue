@@ -187,15 +187,12 @@ const searchDebounced = useDebounceFn(debouncedSearch, 300);
       </template>
     </UTable>
 
-    <UPagination
+    <AppPagination
       v-if="totalItems > itemsPerPage"
       v-model:page="currentPage"
       :total="totalItems"
       :items-per-page="itemsPerPage"
-      :sibling-count="1"
-      show-edges
       class="my-12"
-      :ui="{ root: 'justify-center flex items-center' }"
     />
 
     <ConfirmModal

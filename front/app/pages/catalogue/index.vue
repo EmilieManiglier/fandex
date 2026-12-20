@@ -15,9 +15,6 @@ useSeoMeta({
     'Découvrez une vaste collection de tous genres sur Fandex. Suivez, notez et partagez vos avis sur vos œuvres préférées.'
 });
 
-const { $viewport } = useNuxtApp();
-const isMobile = computed(() => $viewport.isLessThan('tablet'));
-
 const { currentPage, worksData, facets, blockingFilter, ready } = useCatalogueWorks();
 await ready;
 </script>
@@ -56,14 +53,12 @@ await ready;
       </TransitionGroup>
     </div>
 
-    <UPagination
+    <AppPagination
       v-if="worksData && worksData.meta && worksData.meta.count > worksData.meta.limit"
       v-model:page="currentPage"
-      :items-per-page="20"
+      :items-per-page="worksData.meta.limit"
       :total="worksData.meta.count"
-      :sibling-count="isMobile ? 1 : 2"
-      :show-edges="!isMobile"
-      class="flex-center-center mb-6"
+      class="mb-6"
     />
   </section>
 </template>
