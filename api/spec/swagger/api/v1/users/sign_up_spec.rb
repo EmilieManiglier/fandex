@@ -21,7 +21,8 @@ describe 'api/v1/users/sign_up', type: :request do
               email: { type: :string },
               username: { type: :string },
               password: { type: :string },
-              password_confirmation: { type: :string }
+              password_confirmation: { type: :string },
+              terms_accepted: { type: :boolean, description: 'Required while terms are in effect' }
             },
             required: ['email', 'username', 'password', 'password_confirmation']
           }
@@ -33,7 +34,7 @@ describe 'api/v1/users/sign_up', type: :request do
           {
             user: {
               email: 'new_user@fandex.fr', username: 'new_user', password: 'password',
-              password_confirmation: 'password'
+              password_confirmation: 'password', terms_accepted: true
             }
           }
         end
@@ -46,7 +47,7 @@ describe 'api/v1/users/sign_up', type: :request do
           {
             user: {
               email: 'new_user@fandex.fr', username: 'x', password: 'password',
-              password_confirmation: 'password'
+              password_confirmation: 'password', terms_accepted: true
             }
           }
         end

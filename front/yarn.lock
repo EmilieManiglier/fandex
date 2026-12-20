@@ -5424,7 +5424,6 @@ __metadata:
     "@nuxt/image": "npm:^2.2.1"
     "@nuxt/ui": "npm:^4.13.3"
     "@pinia/nuxt": "npm:^1.0.3"
-    "@sentry/cloudflare": "npm:11.27.0"
     "@sentry/nuxt": "npm:^11.27.0"
     "@tiptap/core": "npm:^3.35.2"
     "@tiptap/extension-history": "npm:^3.35.0"

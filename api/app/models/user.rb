@@ -22,6 +22,9 @@ class User < ApplicationRecord
 
   has_one_attached :avatar_image
 
+  # Sent on sign up: the terms in effect must be accepted explicitly (see RegistrationsController)
+  attribute :terms_accepted, :boolean
+
   MAX_AVATAR_SIZE = 2.megabytes
 
   # DiceBear "initial-face" avatars, drawn by the front app server: the mouth is the initial of the seed,

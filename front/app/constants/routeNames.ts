@@ -3,6 +3,7 @@ export const ROUTES = {
   catalogue: '/catalogue',
   legalNotice: '/mentions-legales',
   privacyPolicy: '/politique-de-confidentialite',
+  terms: '/conditions-generales-utilisation',
   contact: '/contact',
 
   // Auth

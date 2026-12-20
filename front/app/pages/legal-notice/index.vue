@@ -13,7 +13,7 @@ useSeoMeta({
 
 definePageMeta({ path: ROUTES.legalNotice });
 
-const { contactEmail, host, lastUpdate } = LEGAL_INFO;
+const { contactEmail, hosts, lastUpdate } = LEGAL_INFO;
 </script>
 
 <template>
@@ -37,15 +37,17 @@ const { contactEmail, host, lastUpdate } = LEGAL_INFO;
 
     <section>
       <h2>Hébergement</h2>
-      <ul>
-        <li>Hébergeur : {{ host.name }}</li>
-        <li>Adresse : {{ host.address }}</li>
-        <li>Téléphone : {{ host.phone }}</li>
-        <li>
-          Site web :
-          <a :href="host.website" target="_blank" rel="noopener noreferrer">{{ host.website }}</a>
-        </li>
-      </ul>
+      <template v-for="host in hosts" :key="host.name">
+        <h3>{{ host.name }}</h3>
+        <ul>
+          <li>Rôle : {{ host.role }}</li>
+          <li>Adresse : {{ host.address }}</li>
+          <li>
+            Site web :
+            <a :href="host.website" target="_blank" rel="noopener noreferrer">{{ host.website }}</a>
+          </li>
+        </ul>
+      </template>
     </section>
 
     <section>
@@ -96,8 +98,9 @@ const { contactEmail, host, lastUpdate } = LEGAL_INFO;
       <p>
         Les commentaires et avis publiés sur Fandex relèvent de la seule responsabilité de leurs
         auteurs. L’éditeur se réserve le droit de supprimer tout contenu illicite, injurieux ou
-        contraire à l’objet du site. Tout contenu manifestement illicite peut être signalé à
-        l’adresse de contact ci-dessus.
+        contraire à l’objet du site ou aux
+        <NuxtLink :to="ROUTES.terms">conditions générales d’utilisation</NuxtLink>. Tout contenu
+        manifestement illicite peut être signalé à l’adresse de contact ci-dessus.
       </p>
     </section>
 

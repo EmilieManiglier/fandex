@@ -10,7 +10,8 @@ RSpec.describe Api::V1::Users::InvitationsController do
           email: user.email,
           invitation_token: user.raw_invitation_token,
           password: 'password',
-          password_confirmation: 'password'
+          password_confirmation: 'password',
+          terms_accepted: true
         }
       }
     end
@@ -29,6 +30,17 @@ RSpec.describe Api::V1::Users::InvitationsController do
       it_behaves_like 'successful status'
 
       it 'returns the status' do
+        expect(json_response).to include_json(status: 'invitation_accepted')
+      end
+    end
+
+    context 'when no terms are in effect yet' do
+      before do
+        Term.update_all(effective_at: 1.day.from_now) # rubocop:disable Rails/SkipsModelValidations
+        request
+      end
+
+      it 'accepts the invitation' do
         expect(json_response).to include_json(status: 'invitation_accepted')
       end
     end

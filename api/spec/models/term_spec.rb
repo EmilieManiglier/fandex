@@ -8,7 +8,17 @@ RSpec.describe Term do
   end
 
   it 'is valid with valid attributes' do
-    expect(described_class.new(version: '1', effective_at: Time.zone.now)).to be_valid
+    document = fixture_file_upload('blank.pdf', 'application/pdf')
+
+    expect(described_class.new(version: '1', effective_at: Time.zone.now, document: document)).to be_valid
+  end
+
+  it 'is invalid without a document' do
+    expect(build(:term, document: nil)).not_to be_valid
+  end
+
+  it 'is invalid with a document other than a PDF' do
+    expect(build(:term, document: fixture_file_upload('test_image.png', 'image/png'))).not_to be_valid
   end
 
   it 'has valid factory' do
@@ -35,6 +45,13 @@ RSpec.describe Term do
       create(:term, version: '3', effective_at: 3.days.from_now)
 
       expect(described_class.latest_version).to eq(term2)
+    end
+
+    it 'ignores the terms without a document' do
+      term = create(:term, version: '1', effective_at: 2.days.ago)
+      build(:term, version: '2', effective_at: 1.day.ago, document: nil).save!(validate: false)
+
+      expect(described_class.latest_version).to eq(term)
     end
 
     it 'returns nil if no effective terms' do

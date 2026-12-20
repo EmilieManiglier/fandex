@@ -13,7 +13,7 @@ useSeoMeta({
 
 definePageMeta({ path: ROUTES.privacyPolicy });
 
-const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
+const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
 </script>
 
 <template>
@@ -47,7 +47,8 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
         <li>pseudo, prénom, nom et, si vous en ajoutez un, avatar ;</li>
         <li>
           préférences d’affichage (contenus masqués, affichage de votre nom réel) et acceptation des
-          conditions d’utilisation (version et date).
+          <NuxtLink :to="ROUTES.terms">conditions générales d’utilisation</NuxtLink> (version et
+          date).
         </li>
       </ul>
 
@@ -60,19 +61,20 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
       <ul>
         <li>adresse IP et date de vos deux dernières connexions, ainsi que leur nombre ;</li>
         <li>
-          adresse IP lors des tentatives d’inscription et de réinitialisation de mot de passe, pour
-          limiter les abus ;
+          adresse IP lors des inscriptions, des saisies de code de confirmation, des demandes de
+          réinitialisation de mot de passe, des envois du formulaire de contact et des recherches,
+          pour limiter les abus ;
         </li>
         <li>
-          en cas d’erreur technique : adresse IP, identifiant de compte, navigateur et page
-          concernée, afin de corriger le problème.
+          en cas d’erreur technique : adresse IP, pseudo et adresse e-mail du compte connecté,
+          navigateur et page concernée, afin de corriger le problème.
         </li>
       </ul>
 
-      <h3>Échanges par e-mail</h3>
+      <h3>Formulaire de contact et échanges par e-mail</h3>
       <p>
-        Si vous nous contactez, nous conservons votre adresse e-mail et le contenu de votre message
-        le temps de traiter votre demande.
+        Si vous nous contactez, votre nom, votre adresse e-mail, le sujet et le contenu de votre
+        message sont transmis par e-mail à l’éditeur. Ils ne sont pas enregistrés sur le site.
       </p>
     </section>
 
@@ -81,16 +83,13 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
       <ul>
         <li>
           <strong>Fournir le service</strong> (création et gestion du compte, listes, suivi,
-          commentaires) : exécution des conditions d’utilisation que vous avez acceptées.
+          commentaires) : exécution des
+          <NuxtLink :to="ROUTES.terms">conditions générales d’utilisation</NuxtLink> que vous avez
+          acceptées.
         </li>
         <li>
           <strong>Envoyer les e-mails liés au compte</strong> (réinitialisation du mot de passe,
           notifications de service) : exécution des conditions d’utilisation.
-        </li>
-        <li>
-          <strong>Envoyer une lettre d’information</strong>, si elle est proposée : uniquement avec
-          votre consentement, que vous pouvez retirer à tout moment via le lien de désinscription
-          présent dans chaque envoi.
         </li>
         <li>
           <strong>Sécuriser le site et prévenir les abus</strong> (limitation des tentatives, suivi
@@ -113,9 +112,10 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
     <section>
       <h2>Ce qui est visible par les autres utilisateurs</h2>
       <p>
-        Votre pseudo, votre avatar et vos commentaires sont visibles par les autres utilisateurs.
-        Vos prénom et nom ne sont affichés que si vous activez l’option correspondante dans votre
-        profil. Votre adresse e-mail n’est jamais affichée.
+        Votre pseudo, votre avatar et les commentaires que vous publiez en visibilité publique
+        peuvent être vus par les autres utilisateurs. Vos prénom et nom ne sont affichés que si vous
+        activez l’option correspondante dans votre profil. Votre adresse e-mail n’est jamais
+        affichée.
       </p>
     </section>
 
@@ -126,9 +126,12 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
         pour son compte, dans la limite de ce qui est nécessaire à leur mission :
       </p>
       <ul>
-        <li>{{ host.name }} (France) : hébergement du site et de la base de données ;</li>
-        <li>Cloudflare, Inc. : stockage des images envoyées, dont les avatars ;</li>
+        <li>Vercel Inc. : hébergement et affichage du site ;</li>
+        <li>Render Services, Inc. (serveurs à Francfort, Allemagne) : hébergement de l’API ;</li>
+        <li>Neon, Inc. : hébergement de la base de données ;</li>
+        <li>Cloudflare, Inc. : stockage des fichiers envoyés, dont les avatars ;</li>
         <li>Mailjet SAS (France, groupe Sinch) : envoi des e-mails ;</li>
+        <li>OVH SAS (France) : messagerie de l’adresse de contact ;</li>
         <li>Functional Software, Inc. (Sentry) : détection des erreurs techniques.</li>
       </ul>
       <p>
@@ -138,7 +141,8 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
         Commission européenne.
       </p>
       <p>
-        Les affiches et visuels des œuvres sont chargés directement depuis les serveurs de
+        La police de caractères du site est chargée depuis les serveurs de Google Fonts, et les
+        affiches et visuels des œuvres directement depuis les serveurs de
         <a
           href="https://www.themoviedb.org/privacy-policy"
           target="_blank"
@@ -146,8 +150,8 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
           >TMDB</a
         >
         et d’<a href="https://anilist.co/terms" target="_blank" rel="noopener noreferrer">AniList</a
-        >, qui reçoivent à cette occasion votre adresse IP, comme pour tout site web consulté.
-        Aucune donnée de votre compte ne leur est transmise.
+        >. Ces services reçoivent à cette occasion votre adresse IP, comme pour tout site web
+        consulté. Aucune donnée de votre compte ne leur est transmise.
       </p>
     </section>
 
@@ -160,8 +164,12 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
         </li>
         <li>adresses IP utilisées pour limiter les abus : une heure au maximum ;</li>
         <li>rapports d’erreurs techniques : 90 jours au maximum ;</li>
+        <li>code de confirmation de l’adresse e-mail : valable trente minutes ;</li>
         <li>lien de réinitialisation du mot de passe : valable six heures ;</li>
-        <li>demandes de contact : le temps de les traiter, puis un an au maximum.</li>
+        <li>
+          messages envoyés via le formulaire de contact : le temps de traiter la demande, puis un an
+          au maximum dans la messagerie de l’éditeur.
+        </li>
       </ul>
     </section>
 
@@ -169,10 +177,21 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
       <h2>Cookies et stockage local</h2>
       <p>
         Fandex utilise uniquement des cookies et un stockage local strictement nécessaires au
-        fonctionnement du site : maintien de la session de connexion, protection contre les attaques
-        CSRF et mémorisation du thème d’affichage (clair ou sombre). Ils ne nécessitent pas votre
-        consentement. Aucun cookie publicitaire ou de mesure d’audience n’est déposé.
+        fonctionnement du site, qui ne nécessitent pas votre consentement :
       </p>
+      <ul>
+        <li>cookie de session, pour vous garder connecté ;</li>
+        <li>cookie de protection contre les attaques CSRF, valable un jour ;</li>
+        <li>
+          cookie contenant votre adresse e-mail pendant l’inscription, le temps de saisir le code de
+          confirmation (une heure au maximum) ;
+        </li>
+        <li>
+          stockage local de votre navigateur : thème d’affichage (clair ou sombre) et dernières
+          recherches, qui ne quittent pas votre appareil.
+        </li>
+      </ul>
+      <p>Aucun cookie publicitaire ou de mesure d’audience n’est déposé.</p>
     </section>
 
     <section>
@@ -194,7 +213,6 @@ const { contactEmail, host, privacyPolicyLastUpdate } = LEGAL_INFO;
         <li>
           opposition aux traitements fondés sur l’intérêt légitime et limitation du traitement ;
         </li>
-        <li>retrait de votre consentement à tout moment, pour la lettre d’information ;</li>
         <li>définition de directives sur le sort de vos données après votre décès.</li>
       </ul>
       <p>

@@ -5,11 +5,11 @@ require 'rails_helper'
 RSpec.describe Api::V1::TermsController do
   include_context 'with authenticated user'
 
-  let!(:term) { create(:term) }
+  let!(:term) { create(:term, version: 1) }
 
   before do
-    create(:term, version: 'version 2', effective_at: 1.day.from_now)
-    create(:term, version: 'version 0', effective_at: 1.day.ago)
+    create(:term, version: 2, effective_at: 1.day.from_now)
+    create(:term, version: 0, effective_at: 1.day.ago)
   end
 
   describe '#GET /api/v1/terms' do
@@ -25,6 +25,10 @@ RSpec.describe Api::V1::TermsController do
 
     it 'returns the last effective term' do
       expect(json_response).to include_json(version: 1)
+    end
+
+    it 'returns the URL of the PDF document' do
+      expect(json_response['document_url']).to end_with('blank.pdf')
     end
   end
 end
