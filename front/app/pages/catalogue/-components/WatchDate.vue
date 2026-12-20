@@ -144,7 +144,7 @@ function clear() {
             variant="outline"
             icon="lucide:calendar"
             :aria-label="`${label} : ${formattedDate ?? 'inconnue'}, modifier`"
-            class="min-w-0 flex-1"
+            class="w-fit"
             :class="{ 'text-gray-300': !formattedDate }"
           >
             <span class="truncate">{{ formattedDate ?? 'Date inconnue' }}</span>

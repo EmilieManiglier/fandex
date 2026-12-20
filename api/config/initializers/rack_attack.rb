@@ -58,6 +58,12 @@ module Rack
       req.ip if (req.get? || req.head?) && req.path.match?(works_facets_path)
     end
 
+    # Throttle the personal data exports to 10 per hour per IP address: each one loads all the data of the user
+    data_export_path = %r{\A/api/v1/data_export(?:\.[^/]+)?\z}
+    throttle('data_export/ip', limit: 10, period: 1.hour) do |req|
+      req.ip if (req.get? || req.head?) && req.path.match?(data_export_path)
+    end
+
     self.throttled_responder = lambda do |request|
       message = case request.env['rack.attack.matched']
                 when 'password_reset/ip' then 'Too many password reset attempts. Please try again later.'
@@ -67,6 +73,7 @@ module Rack
                 when 'contact_messages/ip' then 'Too many contact messages sent. Please try again later.'
                 when 'works_suggestions/ip' then 'Too many search requests. Please try again later.'
                 when 'works_facets/ip' then 'Too many filter requests. Please try again later.'
+                when 'data_export/ip' then 'Too many data exports. Please try again later.'
                 else 'Too many requests. Please try again later.'
                 end
 

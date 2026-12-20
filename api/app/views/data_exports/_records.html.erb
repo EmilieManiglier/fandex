@@ -1,0 +1,29 @@
+<% if records.empty? %>
+  <p><%= t('data_export.empty') %></p>
+<% else %>
+  <% reference = (DataExportHelper::REFERENCE_KEYS & records.first.keys).first %>
+  <table>
+    <thead>
+      <tr>
+        <% if reference %>
+          <th scope="col"><%= data_export_label(reference) %></th>
+        <% end %>
+        <% data_export_fields(records.first).each_key do |key| %>
+          <th scope="col"><%= data_export_label(key) %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% records.each do |record| %>
+        <tr>
+          <% if reference %>
+            <td><%= reference == 'work' ? data_export_work(record['work']) : data_export_season(record['season']) %></td>
+          <% end %>
+          <% data_export_fields(record).each do |key, value| %>
+            <td class="<%= 'content' if key == 'content' %>"><%= data_export_value(key, value) %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

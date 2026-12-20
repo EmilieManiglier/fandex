@@ -43,15 +43,22 @@ export const SUSPENDED_ACCOUNT_QUERY = { compte: 'suspendu' } as const;
 // the login page: the page reloads, so the errors of the requests still running are not reported
 let signingOutSuspendedUser = false;
 
-function isSuspendedAccountResponse({ request, response }: FetchContext) {
-  const reason = (response?._data as { reason?: string } | undefined)?.reason;
+// A request expecting a file (e.g. the data export) receives its JSON error as a Blob too
+async function errorReason(data: unknown) {
+  if (!(data instanceof Blob)) return (data as { reason?: string } | undefined)?.reason;
 
+  try {
+    return (JSON.parse(await data.text()) as { reason?: string }).reason;
+  } catch {
+    return undefined;
+  }
+}
+
+async function isSuspendedAccountResponse({ request, response }: FetchContext) {
   // The login page reports a suspended account on its own
-  return (
-    response?.status === 401 &&
-    reason === 'suspended' &&
-    !String(request).endsWith('/users/sign_in')
-  );
+  if (response?.status !== 401 || String(request).endsWith('/users/sign_in')) return false;
+
+  return (await errorReason(response._data)) === 'suspended';
 }
 
 // The API signs out a user suspended while browsing, and gives the reason on that request only:
@@ -82,7 +89,7 @@ const onResponseErrorHooks = (nuxtApp: NuxtApp | null, hooks: unknown): Response
   const callerHooks = [hooks ?? []].flat() as ResponseErrorHook[];
 
   return async (context) => {
-    if (isSuspendedAccountResponse(context)) signOutSuspendedUser(nuxtApp);
+    if (await isSuspendedAccountResponse(context)) signOutSuspendedUser(nuxtApp);
     if (signingOutSuspendedUser) return;
 
     for (const hook of callerHooks) await hook(context);

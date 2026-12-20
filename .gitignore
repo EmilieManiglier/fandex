@@ -9,9 +9,12 @@
 /.resultset*
 /.vscode
 
+/api/.history.json
 /api/.last_run.json
+/api/.report_stamp
 /api/.resultset.json
 /api/.resultset.json.lock
+/api/coverage.json
 /api/.webdrivers
 !/api/app/assets/builds/
 /api/app/assets/builds/*

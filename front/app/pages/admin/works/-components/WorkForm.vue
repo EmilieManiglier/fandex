@@ -412,6 +412,19 @@ async function onDeleteWork() {
         <UInput v-model="form.title" placeholder="Titre de l'œuvre" class="w-full" />
       </UFormField>
 
+      <UFormField
+        label="Titres alternatifs"
+        name="alternative_titles_input"
+        hint="Séparez par des virgules"
+        class="md:col-span-2"
+      >
+        <UInput
+          v-model="form.alternative_titles_input"
+          placeholder="Ex: Titre 1, Titre 2, Titre 3"
+          class="w-full"
+        />
+      </UFormField>
+
       <UFormField label="Slug" name="slug" hint="Laissez vide pour auto-générer">
         <UInput v-model="form.slug" placeholder="titre-de-l-oeuvre" class="w-full" />
       </UFormField>
@@ -476,19 +489,6 @@ async function onDeleteWork() {
         <UInput
           v-model="form.custom_genres"
           placeholder="Ex: Action, Aventure, Comédie"
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField
-        label="Titres alternatifs"
-        name="alternative_titles_input"
-        hint="Séparez par des virgules"
-        class="md:col-span-2"
-      >
-        <UInput
-          v-model="form.alternative_titles_input"
-          placeholder="Ex: Titre 1, Titre 2, Titre 3"
           class="w-full"
         />
       </UFormField>

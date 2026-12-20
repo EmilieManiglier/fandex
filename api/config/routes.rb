@@ -60,6 +60,7 @@ Rails.application.routes.draw do
         resources :comments, only: [:index, :create, :update, :destroy]
       end
       resource :watch_stats, only: :show
+      resource :data_export, only: :show
       resources :seasons, only: [:index, :show]
       resources :sessions, only: [:index]
       resources :terms, only: [:index]

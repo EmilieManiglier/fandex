@@ -22,7 +22,8 @@ export const ROUTES = {
   profileFavorites: '/profil/mes-favoris',
   profileLists: '/profil/mes-listes',
   profileStatistics: '/profil/mes-statistiques',
-  profileSettings: '/profil/mes-informations',
+  profilePreferences: '/profil/mes-preferences',
+  profileSecurity: '/profil/securite-et-donnees',
 
   // Admin
   adminDashboard: '/admin',

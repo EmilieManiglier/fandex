@@ -1,0 +1,84 @@
+fr:
+  data_export:
+    title: Mes données Fandex
+    intro: >-
+      Copie des données personnelles de votre compte Fandex, exportée le %{date}.
+      Le même contenu est disponible au format JSON depuis votre profil, pour le réutiliser dans un autre service.
+    date_format: "%e %B %Y à %Hh%M"
+    empty: Aucune donnée.
+    list_works: Œuvres
+    list_seasons: Saisons suivies
+    season_label: Saison %{number}
+    sections:
+      account: Compte
+      terms_acceptances: Conditions générales d'utilisation acceptées
+      lists: Listes
+      work_ratings: Notes des œuvres
+      season_ratings: Notes des saisons
+      progresses: Progression
+      watch_dates: Dates de visionnage
+      comments: Commentaires
+    fields:
+      email: Adresse email
+      pending_email: Nouvelle adresse email en attente de confirmation
+      username: Pseudonyme
+      firstname: Prénom
+      lastname: Nom
+      real_name_shown_publicly: Nom et prénom affichés publiquement
+      generated_avatar: Avatar illustré
+      hidden_languages_by_work_type: Contenus masqués
+      signed_up_at: Inscription
+      email_confirmed_at: Confirmation de l'adresse email
+      invitation_accepted_at: Invitation acceptée le
+      sign_in_count: Nombre de connexions
+      latest_sign_in_at: Dernière connexion
+      latest_sign_in_ip: Adresse IP de la dernière connexion
+      previous_sign_in_at: Connexion précédente
+      previous_sign_in_ip: Adresse IP de la connexion précédente
+      avatar_url: Image de profil
+      accepted_at: Acceptée le
+      version: Version
+      name: Nom
+      slug: Identifiant
+      description: Description
+      public: Publique
+      default_list: Liste par défaut
+      created_at: Créé le
+      updated_at: Modifié le
+      added_at: Ajouté le
+      status: Statut
+      watched_at: Vu le
+      score: Note
+      rated_at: Noté le
+      episodes_or_chapters_reached: Épisode ou chapitre atteint
+      year: Année
+      month: Mois
+      day: Jour
+      content: Commentaire
+      visibility: Visibilité
+      work: Œuvre
+      season: Saison
+    values:
+      'true': Oui
+      'false': Non
+      status:
+        to_watch: À voir
+        watching: En cours
+        completed: Terminée
+        dropped: Abandonnée
+        paused: En pause
+      visibility:
+        private: Privé
+        public: Public
+    work_types:
+      movie: Film
+      serie: Série
+      anime: Animé
+      manga: Manga
+      manhwa: Manhwa
+    languages:
+      en: anglais
+      fr: français
+      ja: japonais
+      ko: coréen
+      other: autres langues

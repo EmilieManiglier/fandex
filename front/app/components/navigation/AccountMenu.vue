@@ -21,7 +21,8 @@ const adminLinks = [
 const personalLinks = [
   { to: ROUTES.profileFavorites, label: 'Mes favoris', icon: 'lucide:heart' },
   { to: ROUTES.profileStatistics, label: 'Mes statistiques', icon: 'lucide:chart-pie' },
-  { to: ROUTES.profileSettings, label: 'Paramètres du compte', icon: 'lucide:settings' }
+  { to: ROUTES.profilePreferences, label: 'Mes préférences', icon: 'lucide:settings' },
+  { to: ROUTES.profileSecurity, label: 'Sécurité et données', icon: 'lucide:shield-check' }
 ];
 
 const themeOptions = [
@@ -32,7 +33,7 @@ const themeOptions = [
 </script>
 
 <template>
-  <div v-if="currentUser" class="flex flex-col gap-6">
+  <div v-if="currentUser" class="flex flex-col gap-6 xl:gap-4">
     <NuxtLink
       :to="ROUTES.profileIndex"
       class="border-border bg-surface-light flex items-center gap-3 rounded-xl border p-3"
