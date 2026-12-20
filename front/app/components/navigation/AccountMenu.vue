@@ -33,7 +33,7 @@ const themeOptions = [
 </script>
 
 <template>
-  <div v-if="currentUser" class="flex flex-col gap-6">
+  <div v-if="currentUser" class="flex flex-col gap-6 xl:gap-4">
     <NuxtLink
       :to="ROUTES.profileIndex"
       class="border-border bg-surface-light flex items-center gap-3 rounded-xl border p-3"

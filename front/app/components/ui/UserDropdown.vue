@@ -16,8 +16,11 @@ watch(
   <UPopover
     v-if="currentUser"
     v-model:open="open"
-    :content="{ align: 'end', sideOffset: 12 }"
-    :ui="{ content: 'bg-surface-elevated border-border w-88 rounded-xl border p-4 shadow-search' }"
+    :content="{ align: 'end', sideOffset: 12, collisionPadding: 16 }"
+    :ui="{
+      content:
+        'bg-surface-elevated border-border shadow-search max-h-(--reka-popover-content-available-height) w-88 overflow-y-auto overscroll-contain rounded-xl border p-4'
+    }"
   >
     <button
       type="button"
