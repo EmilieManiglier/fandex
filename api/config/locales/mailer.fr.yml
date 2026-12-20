@@ -96,3 +96,22 @@ fr:
       ignore: >-
         Si vous ne souhaitez pas rejoindre Fandex, vous pouvez ignorer cet email :
         aucun compte ne sera créé sans votre action.
+    # Sent to the contact mailbox from the contact form of the front app
+    contact_message:
+      subject: "[Contact] %{subject} - %{name}"
+      preheader: Nouveau message envoyé depuis le formulaire de contact.
+      eyebrow: Formulaire de contact
+      title: Nouveau message
+      subjects:
+        media_request: Demande d'ajout d'une œuvre
+        bug: Signaler un problème
+        suggestion: Suggestion
+        other: Autre demande
+      name: Nom
+      email: Email
+      account: Compte Fandex
+      no_account: Visiteur non connecté
+      subject_label: Sujet
+      work_title: Œuvre demandée
+      message: Message
+      reply: Répondez directement à cet email pour écrire à %{name}.

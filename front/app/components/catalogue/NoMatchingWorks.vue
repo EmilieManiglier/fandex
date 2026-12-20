@@ -13,5 +13,6 @@ const { message, blockingFilter = null } = defineProps<{
       {{ blockingFilter.label }}
       <span class="font-normal text-gray-300">· {{ blockingFilter.count }}</span>
     </UButton>
+    <slot />
   </div>
 </template>

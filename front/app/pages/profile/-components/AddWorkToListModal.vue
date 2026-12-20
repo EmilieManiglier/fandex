@@ -122,6 +122,13 @@ async function handleAddWork(work: Work) {
             class="p-3 text-sm text-gray-300"
           >
             Aucun résultat trouvé.
+            <NuxtLink
+              :to="mediaRequestLink(searchTerm)"
+              @click="addWorkModalOpen = false"
+              class="text-secondary underline underline-offset-2 hover:opacity-80"
+            >
+              Demander l'ajout de cette œuvre
+            </NuxtLink>
           </p>
 
           <div

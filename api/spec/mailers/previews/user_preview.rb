@@ -21,6 +21,14 @@ class UserPreview < ActionMailer::Preview
     UserMailer.sign_up_attempt(User.first)
   end
 
+  def contact_message_email
+    contact = {
+      name: 'Jane', email: 'jane@example.com', subject: 'media_request',
+      work_title: 'Solo Leveling', message: "Bonjour,\nPourriez-vous ajouter ce manhwa ?"
+    }
+    ContactMailer.with(contact: contact, user: User.first).new_message
+  end
+
   def reset_password_instructions_email
     user = User.first
     DeviseMailer.reset_password_instructions(user, 'fake_token')
