@@ -139,8 +139,7 @@ async function handleFavoriteClick() {
             {{ workTypeLabels[work.work_type] }}
           </UBadge>
 
-          <NuxtImg
-            v-if="work.poster"
+          <WorkPoster
             :src="work.poster"
             :alt="work.title"
             loading="lazy"
@@ -148,8 +147,6 @@ async function handleFavoriteClick() {
             height="450"
             class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
           />
-
-          <WorkPosterFallback v-else />
 
           <div
             v-if="work.genres?.length || work.synopsis"

@@ -74,13 +74,13 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
       <div
         class="border-border h-50 w-35 shrink-0 overflow-hidden rounded-2xl border md:row-span-3 md:h-64 md:w-48 lg:h-80 lg:w-52 xl:row-span-2"
       >
-        <NuxtImg
-          v-if="work.poster"
+        <WorkPoster
           :src="work.poster"
           :alt="work.title"
+          width="208"
+          height="320"
           class="h-full w-full object-cover"
         />
-        <WorkPosterFallback v-else />
       </div>
 
       <div class="flex min-w-0 flex-col items-start gap-4">

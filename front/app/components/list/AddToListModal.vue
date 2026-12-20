@@ -181,18 +181,21 @@ async function onCreateList() {
             <div
               class="border-border bg-surface mb-5 flex items-center gap-4 rounded-lg border p-3"
             >
-              <NuxtImg
-                v-if="listedWork.poster"
+              <WorkPoster
                 :src="listedWork.poster"
                 :alt="listedWork.title"
+                width="52"
+                height="72"
                 class="h-18 w-13 shrink-0 rounded object-cover"
-              />
-              <div
-                v-else
-                class="bg-surface-light flex h-18 w-13 shrink-0 items-center justify-center rounded"
               >
-                <UIcon name="lucide:image-off" class="size-5 text-gray-400" />
-              </div>
+                <template #fallback>
+                  <div
+                    class="bg-surface-light flex h-18 w-13 shrink-0 items-center justify-center rounded"
+                  >
+                    <UIcon name="lucide:image-off" class="size-5 text-gray-400" />
+                  </div>
+                </template>
+              </WorkPoster>
               <div class="min-w-0">
                 <p class="truncate font-bold">{{ listedWork.title }}</p>
                 <UBadge

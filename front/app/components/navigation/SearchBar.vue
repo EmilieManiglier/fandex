@@ -551,20 +551,21 @@ function highlightParts(text: string): HighlightPart[] {
               @mouseenter="activeIndex = index"
             >
               <div class="bg-surface-light h-15 w-10 shrink-0 overflow-hidden rounded">
-                <NuxtImg
-                  v-if="work.poster"
+                <WorkPoster
                   :src="work.poster"
-                  :alt="''"
+                  alt=""
                   width="40"
                   height="60"
                   loading="lazy"
                   class="h-full w-full object-cover"
-                />
-                <UIcon
-                  v-else
-                  name="streamline-freehand:movies-reel-rating"
-                  class="m-auto block h-full w-5 text-gray-400"
-                />
+                >
+                  <template #fallback>
+                    <UIcon
+                      name="streamline-freehand:movies-reel-rating"
+                      class="m-auto block h-full w-5 text-gray-400"
+                    />
+                  </template>
+                </WorkPoster>
               </div>
 
               <div class="min-w-0 grow">
