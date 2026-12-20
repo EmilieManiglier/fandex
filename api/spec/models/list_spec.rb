@@ -315,6 +315,10 @@ RSpec.describe List do
       expect(described_class.watched_work_ids_for(user: user, works: [season, other_work])).to eq(Set[main_work.id])
     end
 
+    it 'returns nil without user' do
+      expect(described_class.watched_work_ids_for(user: nil, works: [main_work])).to be_nil
+    end
+
     it 'ignores the "Vu" list of other users' do
       expect(described_class.watched_work_ids_for(user: create(:user), works: [main_work])).to be_empty
     end

@@ -3,8 +3,10 @@
 # Repairs the TMDB TV shows overwritten by the movie sharing their TMDB id: movies and TV shows are numbered
 # separately on TMDB, but the movie sync used to find the existing work by TMDB id only, and updated the show with
 # the movie (title, synopsis, images, genres, work type...). Such a show is a "movie" with seasons, which kept the
-# work type of the show. Returns the repaired shows, those TMDB failed to return being left for a next run.
-# A dry run returns the shows to repair without requesting TMDB.
+# work type of the show. A show overwritten before its seasons were imported cannot be told from a movie and is
+# left out. The TMDB TV sync repairs these shows too (see WorkImporter#overwritten_show).
+# Returns the repaired shows: those TMDB failed to return are left for a next run, and those duplicated by a TV
+# show with the same TMDB id are left to merge by hand. A dry run returns the shows without requesting TMDB.
 class TmdbOverwrittenShowsRepair < ApplicationService
   def initialize(dry_run: true)
     super()
@@ -36,8 +38,9 @@ class TmdbOverwrittenShowsRepair < ApplicationService
       show.seasons.each do |season|
         season.update!(title: ExternalApis::Tmdb::Mapper.season_title(show, season.season_number))
       end
+      show.recalculate_global_rating!
     end
-  rescue ExternalApis::Tmdb::TmdbError, Faraday::Error => e
+  rescue ExternalApis::Tmdb::TmdbError, Faraday::Error, ActiveRecord::RecordInvalid => e
     Rails.logger.warn "[TmdbOverwrittenShowsRepair] #{show.slug} (TMDB #{show.tmdb_id}) not repaired: #{e.message}"
     false
   end

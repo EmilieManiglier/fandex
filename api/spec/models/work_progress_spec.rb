@@ -156,6 +156,24 @@ RSpec.describe WorkProgress do
       expect(watched_list.list_works.where(work: work).count).to eq(1)
     end
 
+    it 'leaves the work in "À voir" when the user moved it back there while going on' do
+      described_class.track(user: user, work: work, current_unit: 1)
+      to_watch_list = user.lists.find_by!(slug: List::TO_WATCH_SLUG)
+      to_watch_list.list_works.create!(work: work)
+      described_class.track(user: user, work: work, current_unit: 2)
+
+      expect(to_watch_list.works).to include(work)
+    end
+
+    it 'adds the work again when started over from 0' do
+      described_class.track(user: user, work: work, current_unit: 1)
+      described_class.track(user: user, work: work, current_unit: 0)
+      watched_list.list_works.destroy_all
+      described_class.track(user: user, work: work, current_unit: 1)
+
+      expect(watched_list.works).to include(work)
+    end
+
     it 'adds the main work of a season' do
       main_work = create(:work, work_type: 'serie', episode_count: nil)
       create(:work, work_type: 'serie', parent_work: main_work, season_number: 2, episode_count: 5)

@@ -18,7 +18,8 @@ useSeoMeta({
 const WORKS_PER_PAGE = 60;
 
 const { currentPage, worksData, facets, blockingFilter, ready } = useCatalogueWorks(undefined, {
-  limit: WORKS_PER_PAGE
+  limit: WORKS_PER_PAGE,
+  refreshOnListSave: true
 });
 const { search } = useCatalogueFilters();
 await ready;

@@ -295,6 +295,12 @@ RSpec.describe Api::V1::WorksController do
       expect(slugs).not_to include(season_work.slug)
     end
 
+    it 'caps the number of works per page' do
+      get '/api/v1/works', params: { limit: 10_000 }
+
+      expect(json_response['meta']['limit']).to eq(described_class::INDEX_MAX_LIMIT)
+    end
+
     context 'with pagination' do
       let(:expected_meta) do
         {

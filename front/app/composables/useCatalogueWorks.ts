@@ -4,10 +4,11 @@ import type { CatalogueScope } from '~/composables/useCatalogueScope';
 
 // Filtered works of the catalogue or of a list, their facets and the current page, all read from the URL.
 // Every composable is called before awaiting, so that it keeps the component context: await `ready` in the page
-// `limit` is the number of works per page, the API default when left out
+// `limit` is the number of works per page, the API default when left out. `refreshOnListSave` reloads the works
+// once one is added to a list from a card, for pages which do not reload their data themselves
 export const useCatalogueWorks = (
   scope: CatalogueScope = useCatalogueScope(),
-  { limit }: { limit?: number } = {}
+  { limit, refreshOnListSave = false }: { limit?: number; refreshOnListSave?: boolean } = {}
 ) => {
   const route = useRoute();
   const router = useRouter();
@@ -31,10 +32,13 @@ export const useCatalogueWorks = (
   const blockingFilter = useBlockingFilter(facetsFetch.data, scope);
 
   // Removing works (e.g. from a list) can leave the current page empty: go back to the last page with works
-  // A work added to a list from a card may change its "Vu" mention, or leave the results when the listed works
-  // are hidden
+  // A work added to a list from a card leaves the results when the listed works are hidden, or may change its
+  // "Vu" mention
   const { savedAt } = useAddToListModal();
-  watch(savedAt, () => (apiQuery().hide_listed ? refresh() : worksFetch.refresh()));
+  watch(savedAt, () => {
+    if (apiQuery().hide_listed) refresh();
+    else if (refreshOnListSave) worksFetch.refresh();
+  });
 
   watch(worksFetch.data, (data) => {
     if (!data?.meta || data.works.length || currentPage.value === 1) return;

@@ -48,9 +48,10 @@ class List < ApplicationRecord
   scope :custom, -> { where(is_auto_list: false) }
   scope :default_first, -> { order(is_auto_list: :desc, created_at: :asc, id: :asc) }
 
-  # Ids of the given works in the "Vu" list of the user, a season counting as watched with its main work
+  # Ids of the given works in the "Vu" list of the user, a season counting as watched with its main work.
+  # Nil without user, so that the works of a signed out visitor are neither watched nor unwatched.
   def self.watched_work_ids_for(user:, works:)
-    return Set.new unless user
+    return nil unless user
 
     work_ids = works.flat_map { |work| [work.id, work.parent_work_id] }.compact
     Set.new(

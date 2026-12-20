@@ -122,7 +122,7 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_tv_show(tmdb_tv, results, client)
-    existing = Work.with_tmdb_id(tmdb_tv['id'], :tv).first
+    existing = Work.with_tmdb_id(tmdb_tv['id'], :tv).first || overwritten_show(tmdb_tv['id'])
     return results[:skipped] += 1 if existing && !options[:update_existing]
 
     english_title = tmdb_english_title(client, :tv, tmdb_tv, existing)
@@ -131,7 +131,9 @@ class WorkImporter < ApplicationService
     tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
 
     if existing
-      existing.update!(attributes.except(:slug))
+      # The runtime of the movie that overwrote the show is synced again
+      runtime_reset = existing.movie? ? { runtime: nil, runtime_synced_at: nil } : {}
+      existing.update!(attributes.except(:slug).merge(runtime_reset))
       assign_genres_to_work(existing, tmdb_genre_ids)
       import_seasons_for_work(existing, client) if options[:import_seasons]
       results[:updated] += 1
@@ -144,6 +146,12 @@ class WorkImporter < ApplicationService
     end
   rescue ActiveRecord::RecordInvalid => e
     results[:errors] << { tmdb_id: tmdb_tv['id'], title: tmdb_tv['name'], error: e.message }
+  end
+
+  # A show overwritten by the movie sharing its TMDB id, when the movie sync found works by TMDB id only: a
+  # "movie" with seasons. Updated as a TV show, it gets its own data and work type back.
+  def overwritten_show(tmdb_id)
+    Work.with_tmdb_id(tmdb_id, :movie).where(id: Work.where.not(parent_work_id: nil).select(:parent_work_id)).first
   end
 
   # One more request, only for the works without a readable French title. An existing work keeps its title

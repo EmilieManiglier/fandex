@@ -18,8 +18,8 @@ class TmdbSexualContentPurge < ApplicationService
     client = ExternalApis::Tmdb::Client.new
     main_works = Work.where(parent_work_id: nil)
     hentai_work_ids = WorkGenre.joins(:genre).where(genres: { slug: HENTAI_GENRE_SLUG }).select(:work_id)
-    works = main_works.where(work_type: 'movie', tmdb_id: flagged_tmdb_ids(client, :movie))
-                      .or(main_works.where(work_type: ['serie', 'anime'], tmdb_id: flagged_tmdb_ids(client, :tv)))
+    works = main_works.with_tmdb_id(flagged_tmdb_ids(client, :movie), :movie)
+                      .or(main_works.with_tmdb_id(flagged_tmdb_ids(client, :tv), :tv))
                       .or(main_works.where(id: hentai_work_ids))
                       .order(:title)
                       .to_a

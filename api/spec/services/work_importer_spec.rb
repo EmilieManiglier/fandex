@@ -365,4 +365,39 @@ RSpec.describe WorkImporter do
       expect(progress_of(0)).to be_nil
     end
   end
+
+  describe 'TV show overwritten by the movie sharing its TMDB id' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:importer) do
+      described_class.new(source: :tmdb, media_type: :tv, pages: 1, with_origin_country: 'US', update_existing: true)
+    end
+    let!(:show) do
+      create(:work, work_type: 'movie', title: 'Argo', tmdb_id: 68_734, runtime: 120, runtime_synced_at: Time.current)
+    end
+
+    before do
+      create(:work, work_type: 'serie', parent_work: show, season_number: 1)
+      tmdb_tv = { 'id' => 68_734, 'name' => 'El Chema', 'original_name' => 'El Chema', 'origin_country' => ['US'] }
+      allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:discover_tv).and_return({ 'total_pages' => 1, 'results' => [tmdb_tv] })
+      allow(importer).to receive(:sleep)
+      importer.call
+    end
+
+    it 'gives the show its own data back' do
+      expect(show.reload.title).to eq('El Chema')
+    end
+
+    it 'gives the show its work type back' do
+      expect(show.reload.work_type).to eq('serie')
+    end
+
+    it 'resets the runtime of the movie' do
+      expect(show.reload.runtime).to be_nil
+    end
+
+    it 'does not create a duplicate of the show' do
+      expect(Work.where(tmdb_id: 68_734, parent_work_id: nil).count).to eq(1)
+    end
+  end
 end

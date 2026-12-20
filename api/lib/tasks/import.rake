@@ -314,12 +314,7 @@ namespace :import do
   end
 
   def fetch_tmdb_data(client, work)
-    case work.work_type
-    when 'movie'
-      client.movie_details(work.tmdb_id)
-    when 'serie', 'anime'
-      client.tv_details(work.tmdb_id)
-    end
+    work.tmdb_type == :movie ? client.movie_details(work.tmdb_id) : client.tv_details(work.tmdb_id)
   rescue ExternalApis::Tmdb::TmdbError
     nil
   end

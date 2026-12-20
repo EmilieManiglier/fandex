@@ -56,6 +56,17 @@ RSpec.describe TmdbOverwrittenShowsRepair do
     expect(repaired_shows).to be_empty
   end
 
+  it 'leaves a show duplicated by a TV show with the same TMDB id, to merge by hand' do
+    create(:work, work_type: 'serie', title: 'El Chema', tmdb_id: 68_734)
+    expect(repaired_shows).to be_empty
+  end
+
+  it 'takes the ratings of the users into account in the global rating' do
+    create(:work_rating, user: create(:user), work: season, score: 8.0)
+    repaired_shows
+    expect(show.reload.global_rating).to eq(8.0)
+  end
+
   context 'with a dry run' do
     let(:repair) { described_class.new(dry_run: true) }
 
