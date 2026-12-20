@@ -120,6 +120,33 @@ RSpec.describe List do
     end
   end
 
+  describe 'deletion' do
+    let(:list) { create(:list) }
+
+    before do
+      create(:list_work, list: list)
+      list.destroy!
+    end
+
+    it 'deletes its works' do
+      expect(ListWork.where(list_id: list.id)).to be_empty
+    end
+  end
+
+  describe 'favorites deletion' do
+    let(:user) { create(:user) }
+
+    it 'prevents deleting the favorites list on its own' do
+      expect(user.favorites_list.destroy).to be(false)
+    end
+
+    it 'deletes the favorites list along with its user' do
+      favorites_list = user.favorites_list
+      user.destroy!
+      expect(described_class.exists?(favorites_list.id)).to be(false)
+    end
+  end
+
   describe '#favorites?' do
     it 'returns true for favorites list' do
       list = build(:list, :favorites)

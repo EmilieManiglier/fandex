@@ -1,0 +1,12 @@
+<% content_for :preheader, t('mailer.account_deleted.preheader') %>
+<% content_for :eyebrow, t('mailer.account_deleted.eyebrow') %>
+<% content_for :title, t('mailer.account_deleted.title') %>
+<%# The user answers this mail to reach an admin: the layout must not say it is a no-reply one %>
+<% content_for :replyable, true %>
+
+<p style="margin: 0 0 16px; color: #f0f0f3; font-weight: 500;"><%= t('mailer.account_deleted.hello', username: @username) %></p>
+<p style="margin: 0 0 16px;"><%= t('mailer.account_deleted.text1') %></p>
+
+<%= render 'mailer/admin_comment', comment: @comment %>
+
+<p style="margin: 0;"><%= t('mailer.account_deleted.text2') %></p>

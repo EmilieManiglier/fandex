@@ -1,0 +1,11 @@
+<% content_for :replyable, true %>
+<%= t('mailer.account_deleted.hello', username: @username) %>
+
+<%= t('mailer.account_deleted.text1') %>
+<% if @comment.present? %>
+
+<%= t('mailer.admin_comment.label') %> :
+<%= @comment %>
+<% end %>
+
+<%= t('mailer.account_deleted.text2') %>

@@ -160,7 +160,9 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
       <ul>
         <li>
           données de compte et d’utilisation : tant que votre compte est actif, puis supprimées à sa
-          clôture, y compris vos listes, notes et commentaires ;
+          clôture, y compris vos listes, notes et commentaires. Seule une trace anonyme de
+          l’acceptation des conditions générales d’utilisation est conservée : la version et le jour
+          d’acceptation, sans lien avec votre compte ;
         </li>
         <li>adresses IP utilisées pour limiter les abus : une heure au maximum ;</li>
         <li>rapports d’erreurs techniques : 90 jours au maximum ;</li>

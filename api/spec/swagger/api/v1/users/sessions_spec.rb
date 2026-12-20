@@ -34,6 +34,12 @@ describe 'api/v1/users/sessions', type: :request do
         let(:user) { { user: { email: unconfirmed_user.email, password: unconfirmed_user.password } } }
         run_test!
       end
+
+      response(401, 'unauthorized, with the `suspended` reason when an admin suspended the account') do
+        let(:suspended_user) { create(:user, :suspended) }
+        let(:user) { { user: { email: suspended_user.email, password: suspended_user.password } } }
+        run_test!
+      end
     end
   end
 end

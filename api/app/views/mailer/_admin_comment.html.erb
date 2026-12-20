@@ -1,0 +1,7 @@
+<%# The comment written by an admin when acting on the account, if any %>
+<% if comment.present? %>
+  <p style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa2b6;">
+    <%= t('mailer.admin_comment.label') %>
+  </p>
+  <div style="margin: 0 0 24px; padding: 16px; background-color: #1b1d2b; border-radius: 8px; color: #f0f0f3; white-space: pre-wrap; word-break: break-word;"><%= comment %></div>
+<% end %>

@@ -27,9 +27,10 @@ class List < ApplicationRecord
 
   belongs_to :user
 
-  has_many :user_season_entries, dependent: :destroy
+  # Deleted in one query: they have no destroy callbacks
+  has_many :user_season_entries, dependent: :delete_all
   has_many :seasons, through: :user_season_entries
-  has_many :list_works, dependent: :destroy
+  has_many :list_works, dependent: :delete_all
   has_many :works, through: :list_works
 
   validates :name, :slug, presence: true
@@ -85,8 +86,9 @@ class List < ApplicationRecord
     errors.add(:name, :reserved) if uses_favorites_name?
   end
 
+  # Still deleted along with its user, when the account is deleted
   def prevent_favorites_deletion
-    return unless favorites?
+    return if !favorites? || destroyed_by_association
 
     errors.add(:base, 'Cannot delete the favorites list')
     throw(:abort)
