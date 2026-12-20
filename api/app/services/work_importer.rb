@@ -56,20 +56,18 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_movie(tmdb_movie, results, client)
-    english_title = tmdb_english_title(client, :movie, tmdb_movie)
+    existing = Work.find_by(tmdb_id: tmdb_movie['id'])
+    return results[:skipped] += 1 if existing && !options[:update_existing]
+
+    english_title = tmdb_english_title(client, :movie, tmdb_movie, existing)
     attributes = ExternalApis::Tmdb::Mapper.movie_to_work(tmdb_movie, english_title: english_title)
                                            .except(:tmdb_collection)
     tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
-    existing = Work.find_by(tmdb_id: tmdb_movie['id'])
 
     if existing
-      if options[:update_existing]
-        existing.update!(attributes.except(:slug))
-        assign_genres_to_work(existing, tmdb_genre_ids)
-        results[:updated] += 1
-      else
-        results[:skipped] += 1
-      end
+      existing.update!(attributes.except(:slug))
+      assign_genres_to_work(existing, tmdb_genre_ids)
+      results[:updated] += 1
     else
       work = Work.create!(attributes)
       assign_genres_to_work(work, tmdb_genre_ids)
@@ -124,21 +122,19 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_tv_show(tmdb_tv, results, client)
-    work_type = options[:work_type] || 'serie'
-    english_title = tmdb_english_title(client, :tv, tmdb_tv)
-    attributes = ExternalApis::Tmdb::Mapper.tv_to_work(tmdb_tv, work_type: work_type, english_title: english_title)
-    tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
     existing = Work.find_by(tmdb_id: tmdb_tv['id'])
+    return results[:skipped] += 1 if existing && !options[:update_existing]
+
+    english_title = tmdb_english_title(client, :tv, tmdb_tv, existing)
+    attributes = ExternalApis::Tmdb::Mapper.tv_to_work(tmdb_tv, work_type: options[:work_type] || 'serie',
+                                                                english_title: english_title)
+    tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
 
     if existing
-      if options[:update_existing]
-        existing.update!(attributes.except(:slug))
-        assign_genres_to_work(existing, tmdb_genre_ids)
-        import_seasons_for_work(existing, client) if options[:import_seasons]
-        results[:updated] += 1
-      else
-        results[:skipped] += 1
-      end
+      existing.update!(attributes.except(:slug))
+      assign_genres_to_work(existing, tmdb_genre_ids)
+      import_seasons_for_work(existing, client) if options[:import_seasons]
+      results[:updated] += 1
     else
       work = Work.create!(attributes)
       assign_genres_to_work(work, tmdb_genre_ids)
@@ -150,16 +146,23 @@ class WorkImporter < ApplicationService
     results[:errors] << { tmdb_id: tmdb_tv['id'], title: tmdb_tv['name'], error: e.message }
   end
 
-  # One more request, only for the works without a readable French title
-  def tmdb_english_title(client, type, entry)
-    return unless ExternalApis::Tmdb::Mapper.english_title_needed?(entry, type)
+  # One more request, only for the works without a readable French title. An existing work keeps its title
+  # when it was already readable for the same original title, or when TMDB fails to return the English one:
+  # a transient error must not bring it back to its original script.
+  def tmdb_english_title(client, type, entry, existing)
+    mapper = ExternalApis::Tmdb::Mapper
+    return unless mapper.english_title_needed?(entry, type)
+
+    original_title = entry[mapper::TITLE_KEYS.fetch(type).last]
+    return existing.title if existing && mapper.readable_title?(existing.title) &&
+                             existing.alternative_titles.include?(original_title)
 
     title = client.english_title(type, entry['id'])
     sleep(TMDB_REQUEST_DELAY)
     title
   rescue ExternalApis::Tmdb::TmdbError, Faraday::Error => e
     Rails.logger.warn "[WorkImporter] English title of TMDB #{type} #{entry['id']} not fetched: #{e.message}"
-    nil
+    existing&.title
   end
 
   # Seasons imported together share the progression the main work had: the actions of the main work move

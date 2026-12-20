@@ -37,8 +37,10 @@ class ExternalWorkSearch < ApplicationService
 
   def search_tmdb
     client = ExternalApis::Tmdb::Client.new
-    entries = @work_type == 'movie' ? client.search_movies(@query) : client.search_tv(@query)
-    attributes_list = entries.fetch('results', []).first(LIMIT).map { |entry| tmdb_attributes(entry, client) }
+    response = tmdb_type == :movie ? client.search_movies(@query) : client.search_tv(@query)
+    entries = response.fetch('results', []).first(LIMIT)
+    english_titles = english_titles(client, entries)
+    attributes_list = entries.map { |entry| tmdb_attributes(entry, english_titles[entry['id']]) }
     genre_ids_by_tmdb_id = Genre.where(tmdb_id: attributes_list.flat_map { |attributes| attributes[:tmdb_genre_ids] })
                                 .pluck(:tmdb_id, :id).to_h
 
@@ -48,14 +50,31 @@ class ExternalWorkSearch < ApplicationService
     end
   end
 
-  def tmdb_attributes(entry, client)
+  def tmdb_type
+    @work_type == 'movie' ? :movie : :tv
+  end
+
+  def tmdb_attributes(entry, english_title)
     mapper = ExternalApis::Tmdb::Mapper
-    type = @work_type == 'movie' ? :movie : :tv
-    english_title = (client.english_title(type, entry['id']) if mapper.english_title_needed?(entry, type))
-    return mapper.movie_to_work(entry, english_title: english_title) if type == :movie
+    return mapper.movie_to_work(entry, english_title: english_title) if tmdb_type == :movie
 
     # The admin chose the work type: it prevails over the anime detection of the mapper
     mapper.tv_to_work(entry, work_type: @work_type, english_title: english_title).merge(work_type: @work_type)
+  end
+
+  # English titles of the results without a readable French title, by TMDB id. Fetched in parallel since an
+  # admin is waiting for the response, and optional: a failure only leaves the original title.
+  def english_titles(client, entries)
+    entries.select { |entry| ExternalApis::Tmdb::Mapper.english_title_needed?(entry, tmdb_type) }
+           .to_h { |entry| [entry['id'], Thread.new { english_title(client, entry) }] }
+           .transform_values(&:value)
+  end
+
+  def english_title(client, entry)
+    client.english_title(tmdb_type, entry['id'])
+  rescue ExternalApis::Tmdb::TmdbError, Faraday::Error => e
+    Rails.logger.warn "[ExternalWorkSearch] English title of TMDB #{tmdb_type} #{entry['id']} not fetched: #{e.message}"
+    nil
   end
 
   # Searches every supported country: the admin may not know if a title is a manga or a manhwa,

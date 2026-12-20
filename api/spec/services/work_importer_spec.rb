@@ -202,22 +202,27 @@ RSpec.describe WorkImporter do
 
   describe 'title of works without French translation' do
     let(:client) { instance_double(ExternalApis::Tmdb::Client) }
-    let(:importer) { described_class.new(source: :tmdb, media_type: :movies, pages: 1, with_origin_country: 'KR') }
-    let(:korean_title) { '신병 더 무비: 군병원에 귀신이 산다' }
+    let(:update_existing) { false }
+    let(:importer) do
+      described_class.new(source: :tmdb, media_type: :movies, pages: 1, with_origin_country: 'KR',
+                          update_existing: update_existing)
+    end
+    let(:tmdb_movie) { { 'id' => 1_691_865, 'title' => korean_title, 'original_title' => korean_title } }
+
+    def korean_title = '신병 더 무비: 군병원에 귀신이 산다'
+    def english_title = 'New Recruit: Haunted Military Hospital'
 
     before do
-      tmdb_movie = { 'id' => 1_691_865, 'title' => korean_title, 'original_title' => korean_title }
       allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
       allow(client).to receive_messages(discover_movies: { 'total_pages' => 1, 'results' => [tmdb_movie] },
                                         movie_details: { 'belongs_to_collection' => nil })
-      allow(client).to receive(:english_title).with(:movie, 1_691_865)
-                                              .and_return('New Recruit: Haunted Military Hospital')
+      allow(client).to receive(:english_title).with(:movie, 1_691_865).and_return(english_title)
       allow(importer).to receive(:sleep)
     end
 
     it 'imports the work under its English title' do
       importer.call
-      expect(Work.find_by!(tmdb_id: 1_691_865).title).to eq('New Recruit: Haunted Military Hospital')
+      expect(Work.find_by!(tmdb_id: 1_691_865).title).to eq(english_title)
     end
 
     it 'keeps the original title as alternative title' do
@@ -229,6 +234,70 @@ RSpec.describe WorkImporter do
       allow(client).to receive(:english_title).and_raise(ExternalApis::Tmdb::TmdbError, 'Rate limit exceeded')
       importer.call
       expect(Work.find_by!(tmdb_id: 1_691_865).title).to eq(korean_title)
+    end
+
+    context 'with a readable French title' do
+      let(:tmdb_movie) { { 'id' => 1_691_865, 'title' => 'Nouvelle recrue', 'original_title' => korean_title } }
+
+      it 'does not request the English title' do
+        importer.call
+        expect(client).not_to have_received(:english_title)
+      end
+    end
+
+    context 'with a work skipped since already imported' do
+      before { create(:work, tmdb_id: 1_691_865, title: korean_title) }
+
+      it 'does not request the English title' do
+        importer.call
+        expect(client).not_to have_received(:english_title)
+      end
+    end
+
+    context 'when updating a work still under its original title' do
+      let(:update_existing) { true }
+
+      before { create(:work, tmdb_id: 1_691_865, title: korean_title, alternative_titles: []) }
+
+      it 'updates the work to its English title' do
+        importer.call
+        expect(Work.find_by!(tmdb_id: 1_691_865).title).to eq(english_title)
+      end
+
+      it 'generates its slug again from its English title' do
+        importer.call
+        expect(Work.find_by!(tmdb_id: 1_691_865).slug).to eq('new-recruit-haunted-military-hospital')
+      end
+    end
+
+    context 'when updating a work already under its English title' do
+      let(:update_existing) { true }
+
+      before { create(:work, tmdb_id: 1_691_865, title: english_title, alternative_titles: [korean_title]) }
+
+      it 'does not request the English title again' do
+        importer.call
+        expect(client).not_to have_received(:english_title)
+      end
+
+      it 'keeps its English title' do
+        importer.call
+        expect(Work.find_by!(tmdb_id: 1_691_865).title).to eq(english_title)
+      end
+    end
+
+    context 'when TMDB fails to return the English title of an existing work' do
+      let(:update_existing) { true }
+
+      before do
+        create(:work, tmdb_id: 1_691_865, title: 'New Recruit', alternative_titles: ['신병'])
+        allow(client).to receive(:english_title).and_raise(ExternalApis::Tmdb::TmdbError, 'Rate limit exceeded')
+      end
+
+      it 'keeps the title of the work instead of its original one' do
+        importer.call
+        expect(Work.find_by!(tmdb_id: 1_691_865).title).to eq('New Recruit')
+      end
     end
   end
 

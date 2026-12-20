@@ -71,6 +71,11 @@ namespace :import do
       end
     end
 
+    desc 'Give their English title (and a readable slug) to the works imported under a non-latin title'
+    task english_titles: :environment do
+      puts "#{TmdbEnglishTitleBackfill.call} work(s) renamed"
+    end
+
     desc 'Update existing works from TMDB'
     task update: :environment do
       tmdb_works = Work.where(source: 'tmdb').where.not(tmdb_id: nil)

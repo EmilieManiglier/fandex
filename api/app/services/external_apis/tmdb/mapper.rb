@@ -9,9 +9,9 @@ module ExternalApis
 
       # Map a TMDB movie response to Work attributes
       # @param tmdb_movie [Hash] Raw TMDB movie data
+      # @param english_title [String, nil] English title, for works without a readable French title
       # @return [Hash] Attributes ready for Work.create/update
       # Note: tmdb_collection is only present in detailed responses, not discover
-      # @param english_title [String, nil] English title, for works without a readable French title
       def self.movie_to_work(tmdb_movie, english_title: nil)
         release_date = parse_date(tmdb_movie['release_date'])
         title, *alternative_titles = titles(tmdb_movie, :movie, english_title)
@@ -38,8 +38,8 @@ module ExternalApis
       # Map a TMDB TV show response to Work attributes
       # @param tmdb_tv [Hash] Raw TMDB TV show data
       # @param work_type [String] 'serie' or 'anime' (based on genre or manual override)
-      # @return [Hash] Attributes ready for Work.create/update
       # @param english_title [String, nil] English title, for works without a readable French title
+      # @return [Hash] Attributes ready for Work.create/update
       def self.tv_to_work(tmdb_tv, work_type: 'serie', english_title: nil)
         release_date = parse_date(tmdb_tv['first_air_date'])
         title, *alternative_titles = titles(tmdb_tv, :tv, english_title)
@@ -69,7 +69,7 @@ module ExternalApis
         {
           parent_work_id: parent_work.id,
           season_number: tmdb_season['season_number'],
-          title: "#{parent_work.title} - Saison #{tmdb_season['season_number']}",
+          title: season_title(parent_work, tmdb_season['season_number']),
           synopsis: tmdb_season['overview'],
           poster: Client.image_url(tmdb_season['poster_path']),
           episode_count: tmdb_season['episode_count'],
@@ -81,13 +81,26 @@ module ExternalApis
         }
       end
 
+      # @param parent_work [Work] Main work of the season
+      # @param season_number [Integer]
+      def self.season_title(parent_work, season_number)
+        "#{parent_work.title} - Saison #{season_number}"
+      end
+
       # Without French translation, TMDB returns the original title as French title: a work whose titles are
       # all in a non-latin script (japanese, korean...) needs its English title to be readable
       # @param data [Hash] TMDB movie or TV show
       # @param type [Symbol] :movie or :tv
       def self.english_title_needed?(data, type)
         titles = data.values_at(*TITLE_KEYS.fetch(type)).compact_blank
-        titles.any? && titles.none? { |title| latin_title?(title) }
+        titles.any? && titles.none? { |title| readable_title?(title) }
+      end
+
+      # Mostly written in latin script: "鬼滅の刃 柱稽古編 2nd" is not readable by a French audience, "劇場版 ONE PIECE" is
+      # @param title [String, nil]
+      def self.readable_title?(title)
+        letters = title.to_s.scan(/\p{L}/)
+        letters.any? && letters.count { |letter| letter.match?(/\p{Latin}/) } * 2 >= letters.size
       end
 
       # Runtimes are only in the TMDB detail responses, never in the discover ones: they are mapped apart so that
@@ -128,13 +141,9 @@ module ExternalApis
         # The first readable title (French, original then English) comes first, the other ones are alternatives
         def titles(data, type, english_title)
           candidates = [*data.values_at(*TITLE_KEYS.fetch(type)), english_title].compact_blank.uniq
-          title = candidates.find { |candidate| latin_title?(candidate) } || candidates.first
+          title = candidates.find { |candidate| readable_title?(candidate) } || candidates.first
 
           [title, *(candidates - [title])]
-        end
-
-        def latin_title?(title)
-          title.match?(/\p{Latin}/)
         end
 
         # Extract genre IDs from TMDB response

@@ -42,6 +42,11 @@ RSpec.describe ExternalWorkSearch do
     it 'prefills the English title' do
       expect(results.first).to include(title: 'New Recruit', alternative_titles: ['신병 더 무비'])
     end
+
+    it 'prefills the original title when TMDB fails to return the English one' do
+      allow(tmdb_client).to receive(:english_title).and_raise(ExternalApis::Tmdb::TmdbError, 'Rate limit exceeded')
+      expect(results.first[:title]).to eq('신병 더 무비')
+    end
   end
 
   context 'with a serie' do

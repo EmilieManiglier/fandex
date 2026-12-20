@@ -83,6 +83,24 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
     end
   end
 
+  describe '.readable_title?' do
+    it 'is true for a title in latin script' do
+      expect(described_class.readable_title?('Parasite')).to be(true)
+    end
+
+    it 'is true for a title mostly in latin script' do
+      expect(described_class.readable_title?('劇場版 ONE PIECE')).to be(true)
+    end
+
+    it 'is false for a title mostly in another script' do
+      expect(described_class.readable_title?('鬼滅の刃 柱稽古編 2nd')).to be(false)
+    end
+
+    it 'is false without letters' do
+      expect(described_class.readable_title?('1917')).to be(false)
+    end
+  end
+
   describe '.movie_runtime' do
     it 'returns the runtime of the movie' do
       expect(described_class.movie_runtime('runtime' => 112)).to eq(112)
