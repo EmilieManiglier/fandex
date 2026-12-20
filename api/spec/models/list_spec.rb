@@ -115,7 +115,8 @@ RSpec.describe List do
     end
 
     it 'allows a custom list with the to watch slug once the default list is deleted' do
-      user.lists.find_by(slug: 'to-watch').destroy
+      # Deleted before default lists were locked: delete bypasses the callback preventing it
+      user.lists.find_by(slug: 'to-watch').delete
       expect(build(:list, user: user, slug: 'to-watch')).to be_valid
     end
   end
@@ -195,32 +196,30 @@ RSpec.describe List do
     end
   end
 
-  describe 'prevent favorites deletion' do
+  describe 'prevent default list deletion' do
     let(:user) { create(:user) }
-    let(:favorites_list) { user.favorites_list }
 
-    it 'prevents deleting the favorites list' do
-      expect(favorites_list.destroy).to be false
-    end
-
-    it 'adds an error when deleting the favorites list' do
-      favorites_list.destroy
-
-      expect(favorites_list.errors[:base]).to include('Cannot delete the favorites list')
-    end
-
-    it 'keeps the favorites list' do
-      favorites_list.destroy
-
-      expect(user.reload.favorites_list).to be_present
-    end
-
-    ['to-watch', 'watched'].each do |default_slug|
-      it "allows deleting the #{default_slug} default list" do
-        user.lists.find_by(slug: default_slug).destroy
-
-        expect(user.lists.exists?(slug: default_slug)).to be false
+    described_class::DEFAULT_LISTS.each_key do |default_slug|
+      it "prevents deleting the #{default_slug} default list" do
+        expect(user.lists.find_by!(slug: default_slug).destroy).to be false
       end
+
+      it "keeps the #{default_slug} default list" do
+        user.lists.find_by!(slug: default_slug).destroy
+
+        expect(user.lists.exists?(slug: default_slug)).to be true
+      end
+    end
+
+    it 'adds an error when deleting a default list' do
+      list = user.favorites_list
+      list.destroy
+
+      expect(list.errors[:base]).to include('Cannot delete a default list')
+    end
+
+    it 'allows renaming the watched default list' do
+      expect(user.lists.find_by!(slug: 'watched').update(name: 'Déjà vus')).to be true
     end
 
     it 'allows deleting regular lists' do

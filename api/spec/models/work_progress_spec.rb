@@ -118,73 +118,57 @@ RSpec.describe WorkProgress do
     end
   end
 
-  describe '.track adding the completed work to the "Vu" list' do
+  describe '.track adding the started work to the "Vu" list' do
     let(:user) { create(:user) }
     let(:watched_list) { user.lists.find_by!(slug: List::WATCHED_SLUG) }
     let(:work) { create(:work, work_type: 'manga', chapter_count: 10) }
 
-    it 'adds a work once every chapter is read' do
-      described_class.track(user: user, work: work, current_unit: 10)
+    it 'adds a work from the first chapter read' do
+      described_class.track(user: user, work: work, current_unit: 1)
 
       expect(watched_list.works).to include(work)
     end
 
-    it 'does not add a work still in progress' do
-      described_class.track(user: user, work: work, current_unit: 9)
+    it 'adds a work whose total is unknown' do
+      unknown_total_work = create(:work, work_type: 'manga', chapter_count: nil)
+      described_class.track(user: user, work: unknown_total_work, current_unit: 1)
+
+      expect(watched_list.works).to include(unknown_total_work)
+    end
+
+    it 'does not add a work without any chapter read' do
+      described_class.track(user: user, work: work, current_unit: 0)
 
       expect(watched_list.works).not_to include(work)
     end
 
-    it 'does not add a work whose total is unknown' do
-      unknown_total_work = create(:work, work_type: 'manga', chapter_count: nil)
-      described_class.track(user: user, work: unknown_total_work, current_unit: 10)
-
-      expect(watched_list.works).not_to include(unknown_total_work)
-    end
-
     it 'removes the work from the "À voir" list' do
       user.lists.find_by!(slug: List::TO_WATCH_SLUG).list_works.create!(work: work)
-      described_class.track(user: user, work: work, current_unit: 10)
+      described_class.track(user: user, work: work, current_unit: 1)
 
       expect(user.lists.find_by!(slug: List::TO_WATCH_SLUG).works).not_to include(work)
     end
 
-    it 'keeps the work once in the list when completed again' do
-      watched_list.list_works.create!(work: work)
-      described_class.track(user: user, work: work, current_unit: 10)
+    it 'keeps the work once in the list when the progression goes on' do
+      described_class.track(user: user, work: work, current_unit: 1)
+      described_class.track(user: user, work: work, current_unit: 2)
 
       expect(watched_list.list_works.where(work: work).count).to eq(1)
     end
 
-    it 'does nothing when the user deleted the list' do
-      watched_list.destroy!
+    it 'adds the main work of a season' do
+      main_work = create(:work, work_type: 'serie', episode_count: nil)
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 2, episode_count: 5)
+      season = create(:work, work_type: 'serie', parent_work: main_work, season_number: 1, episode_count: 5)
+      described_class.track(user: user, work: season, current_unit: 1)
 
-      expect(described_class.track(user: user, work: work, current_unit: 10).errors).to be_empty
+      expect(watched_list.works).to eq([main_work])
     end
 
-    context 'with a main work tracked season by season' do
-      let(:main_work) { create(:work, work_type: 'serie', episode_count: nil) }
-      let!(:second_season) do
-        create(:work, work_type: 'serie', parent_work: main_work, season_number: 2, episode_count: 5)
-      end
+    it 'does nothing when the user deleted the list before default lists were locked' do
+      watched_list.delete
 
-      before do
-        first_season = create(:work, work_type: 'serie', parent_work: main_work, season_number: 1, episode_count: 5)
-        create(:work, work_type: 'serie', parent_work: main_work, season_number: 0, episode_count: 3)
-        create(:work_progress, user: user, work: first_season, current_unit: 5)
-      end
-
-      it 'adds the main work once every season is completed, specials aside' do
-        described_class.track(user: user, work: second_season, current_unit: 5)
-
-        expect(watched_list.works).to include(main_work)
-      end
-
-      it 'does not add the main work while a season is left' do
-        described_class.track(user: user, work: second_season, current_unit: 4)
-
-        expect(watched_list.works).not_to include(main_work)
-      end
+      expect(described_class.track(user: user, work: work, current_unit: 1).errors).to be_empty
     end
   end
 

@@ -91,8 +91,8 @@ RSpec.describe Api::V1::WorkProgressesController do
         end
       end
 
-      context 'when every chapter is read' do
-        before { put "/api/v1/works/#{work.slug}/progress", params: { current_unit: 123 } }
+      context 'when the first chapter is read' do
+        before { put "/api/v1/works/#{work.slug}/progress", params: { current_unit: 1 } }
 
         it 'adds the work to the "Vu" list of the current user' do
           expect(user.lists.find_by!(slug: List::WATCHED_SLUG).works).to include(work)
