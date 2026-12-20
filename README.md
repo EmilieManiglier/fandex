@@ -74,7 +74,7 @@ appear in the same trace.
 | --- | --- |
 | API | Controller errors (HTTP 500, only in `Recette` and `Production`), Active Job and rake task errors |
 | Front, browser | Vue, router and unhandled JavaScript errors |
-| Front, SSR | Errors raised during server-side rendering in the Cloudflare Pages Worker |
+| Front, SSR | Errors raised during server-side rendering on Vercel |
 
 Each event carries the logged-in user (email and id on the API, email and
 username on the front). Sensitive data is filtered before sending:
@@ -109,10 +109,10 @@ Configure these variables on the server running the API:
 
 Healthchecks, assets and bot requests are never traced.
 
-### Front (Nuxt on Cloudflare Pages)
+### Front (Nuxt on Vercel)
 
-Configure these variables in the Cloudflare Pages project, for both the build
-and the runtime (Settings > Variables and Secrets):
+Configure these variables in the Vercel project, for both the build and the
+runtime (Settings > Environment Variables):
 
 | Variable | Value |
 | --- | --- |
@@ -122,14 +122,10 @@ and the runtime (Settings > Variables and Secrets):
 | `SENTRY_AUTH_TOKEN` | Secret, organization auth token used to upload source maps |
 | `SENTRY_ORG` | Sentry organization slug |
 | `SENTRY_PROJECT` | Nuxt Sentry project slug |
-| `SENTRY_RELEASE` | Optional, defaults to the deployed commit SHA (`CF_PAGES_COMMIT_SHA`) |
 
 Source maps are uploaded to Sentry during the build, then deleted from the
 deployed files. Without `SENTRY_AUTH_TOKEN` (locally or in CI), the build
 succeeds but no source maps are uploaded.
-
-The `nodejs_compat` compatibility flag must be enabled on the Pages project
-(Settings > Runtime) for server-side (SSR) error reporting.
 
 ## TMDB Imports
 

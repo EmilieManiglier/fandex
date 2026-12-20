@@ -46,5 +46,7 @@ watch(currentUser, (user) => {
       v-model:open="addToListOpen"
       :work="addToListWork"
     />
+
+    <LegalTermsAcceptanceModal v-if="currentUser && !isAuthRoute" />
   </UApp>
 </template>

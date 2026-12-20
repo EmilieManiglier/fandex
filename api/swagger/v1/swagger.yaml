@@ -111,6 +111,8 @@ components:
         effective_at:
           type: string
           format: datetime
+        document_url:
+          type: string
         has_accepted_last_version:
           type: boolean
   securitySchemes:
@@ -1174,6 +1176,8 @@ paths:
                 properties:
                   status:
                     type: string
+        '404':
+          description: no terms in effect
   "/api/v1/users/confirmation":
     post:
       summary: send a new confirmation code
@@ -1416,6 +1420,9 @@ paths:
                       type: string
                     password_confirmation:
                       type: string
+                    terms_accepted:
+                      type: boolean
+                      description: Required while terms are in effect
                   required:
                   - email
                   - username

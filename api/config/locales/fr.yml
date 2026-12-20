@@ -19,6 +19,9 @@ fr:
       work:
         one: Œuvre
         other: Œuvres
+      term:
+        one: CGU
+        other: CGU
     attributes:
       admin_user:
         current_sign_in_at: Date de la connexion actuelle
@@ -39,10 +42,12 @@ fr:
         password: Mot de passe
         password_confirmation: Confirmation du mot de passe
         confirmation_code: Le code
+        terms_accepted: Les conditions générales d'utilisation
       term:
         version: Version
         effective_at: Date d'application
         users_count: Nombre d'utilisateurs ayant accepté
+        document: Document PDF
         created_at: Créée le
         updated_at: Modifiée le
     errors:

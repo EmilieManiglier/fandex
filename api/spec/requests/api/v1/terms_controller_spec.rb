@@ -26,5 +26,9 @@ RSpec.describe Api::V1::TermsController do
     it 'returns the last effective term' do
       expect(json_response).to include_json(version: 1)
     end
+
+    it 'returns the URL of the PDF document' do
+      expect(json_response['document_url']).to end_with('blank.pdf')
+    end
   end
 end

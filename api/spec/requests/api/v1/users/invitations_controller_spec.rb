@@ -32,5 +32,16 @@ RSpec.describe Api::V1::Users::InvitationsController do
         expect(json_response).to include_json(status: 'invitation_accepted')
       end
     end
+
+    context 'when no terms are in effect yet' do
+      before do
+        Term.find_each { it.update!(effective_at: 1.day.from_now) }
+        request
+      end
+
+      it 'accepts the invitation' do
+        expect(json_response).to include_json(status: 'invitation_accepted')
+      end
+    end
   end
 end

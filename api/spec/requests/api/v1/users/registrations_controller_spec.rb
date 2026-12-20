@@ -8,6 +8,7 @@ RSpec.describe Api::V1::Users::RegistrationsController do
   describe '#POST /api/v1/users/sign_up' do
     let(:latest_term) { create(:term, version: '2', effective_at: Time.zone.now) }
     let(:username) { 'new_user' }
+    let(:terms_accepted) { true }
 
     before do
       sign_out(user)
@@ -17,7 +18,8 @@ RSpec.describe Api::V1::Users::RegistrationsController do
           email: 'new_user@fandex.fr',
           username: username,
           password: 'password',
-          password_confirmation: 'password'
+          password_confirmation: 'password',
+          terms_accepted: terms_accepted
         }
       }
     end
@@ -57,6 +59,44 @@ RSpec.describe Api::V1::Users::RegistrationsController do
       end
     end
 
+    context 'with a username containing special characters' do
+      let(:username) { 'Janamaru & all' }
+
+      it 'creates the user with this username' do
+        expect(User.find_by(username: username)).to be_present
+      end
+    end
+
+    context 'when no terms are in effect yet' do
+      # Every term, the one of the signed out user included, takes effect later
+      let(:latest_term) { Term.find_each { it.update!(effective_at: 1.day.from_now) } }
+
+      it 'creates the user' do
+        expect(User.find_by(username: username)).to be_present
+      end
+
+      it 'associates no terms with the new user' do
+        expect(User.find_by(username: username).terms).to be_empty
+      end
+    end
+
+    context 'when the terms are not accepted' do
+      let(:terms_accepted) { false }
+
+      it 'has a terms error' do
+        expect(json_response['errors']).to have_key('terms_accepted')
+      end
+    end
+
+    context 'when the terms are not accepted and no terms are in effect yet' do
+      let(:terms_accepted) { false }
+      let(:latest_term) { Term.find_each { it.update!(effective_at: 1.day.from_now) } }
+
+      it 'creates the user' do
+        expect(User.find_by(username: username)).to be_present
+      end
+    end
+
     context 'with a username made of emoji only' do
       let(:username) { '🐳🌊✨' }
 
@@ -76,7 +116,8 @@ RSpec.describe Api::V1::Users::RegistrationsController do
       owner.update!(confirmation_sent_at: 1.hour.ago)
       ActionMailer::Base.deliveries.clear
       post '/api/v1/users/sign_up', params: {
-        user: { email: email.upcase, username: username, password: 'password', password_confirmation: 'password' }
+        user: { email: email.upcase, username: username, password: 'password', password_confirmation: 'password',
+                terms_accepted: true }
       }
     end
 
@@ -93,7 +134,8 @@ RSpec.describe Api::V1::Users::RegistrationsController do
 
     it 'tells the owner only once an hour, so that their mailbox cannot be flooded' do
       post '/api/v1/users/sign_up', params: {
-        user: { email: email, username: 'other_user', password: 'password', password_confirmation: 'password' }
+        user: { email: email, username: 'other_user', password: 'password', password_confirmation: 'password',
+                terms_accepted: true }
       }
 
       expect(ActionMailer::Base.deliveries.count).to eq(1)
@@ -366,6 +408,17 @@ RSpec.describe Api::V1::Users::RegistrationsController do
       end
 
       it_behaves_like 'successful status'
+    end
+
+    context 'when username contains special characters' do
+      before do
+        user.update!(username: 'Janamaru & all')
+        get '/api/v1/users/check_username', params: { username: 'Janamaru & all' }
+      end
+
+      it 'finds the taken username' do
+        expect(json_response['available']).to be false
+      end
     end
 
     context 'when username is already taken with surrounding spaces' do

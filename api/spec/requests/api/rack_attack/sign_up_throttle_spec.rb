@@ -10,7 +10,7 @@ RSpec.describe 'Sign up throttling' do
     post format ? "#{path}.#{format}" : path, params: {
       user: {
         email: "new_user_#{index}@fandex.fr", username: "new_user_#{index}",
-        password: 'password', password_confirmation: 'password'
+        password: 'password', password_confirmation: 'password', terms_accepted: true
       }
     }, headers: headers
     status = response.status

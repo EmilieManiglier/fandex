@@ -5,10 +5,12 @@ require 'swagger_helper'
 RSpec.describe 'api/v1/user_terms', type: :request do
   let(:user) { create(:user) }
   let(:term) { create(:term) }
+  let(:terms_in_effect) { true }
 
   before do
     sign_in(user)
     user.update(terms: [])
+    Term.find_each { it.update!(effective_at: 1.day.from_now) } unless terms_in_effect
   end
 
   path '/api/v1/user_terms' do
@@ -24,6 +26,12 @@ RSpec.describe 'api/v1/user_terms', type: :request do
             }
           }
         end
+
+        run_test!
+      end
+
+      response(404, 'no terms in effect') do
+        let(:terms_in_effect) { false }
 
         run_test!
       end

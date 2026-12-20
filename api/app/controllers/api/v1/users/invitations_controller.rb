@@ -9,8 +9,8 @@ module Api
 
         def update
           super do |resource|
-            # Accept last version of term
-            resource.terms << Term.latest_version
+            # Accept last version of term, if any is in effect
+            Term.latest_version&.then { resource.terms << it }
 
             return render json: { status: 'invitation_accepted' } if resource.errors.empty?
 

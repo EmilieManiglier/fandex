@@ -3,13 +3,24 @@
 module Api
   module V1
     # UserTermsController
-    class UserTermsController < ApplicationController
+    class UserTermsController < ApiController
+      before_action :require_authentication
+
       def create
-        current_user.terms << Term.latest_version
+        term = Term.latest_version
+        return render404 if term.nil?
+
+        current_user.terms << term
 
         render json: { status: 'user_terms_accepted' }, status: :created
       rescue ActiveRecord::RecordInvalid => e
         render json: { errors: [e.message] }, status: :unprocessable_content
+      end
+
+      private
+
+      def require_authentication
+        render401 unless current_user
       end
     end
   end

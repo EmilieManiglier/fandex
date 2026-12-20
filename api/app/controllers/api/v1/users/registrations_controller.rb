@@ -15,6 +15,7 @@ module Api
         def create
           build_resource(sign_up_params)
           resource.validate
+          resource.errors.add(:terms_accepted, :accepted) unless terms_accepted?
           email_taken = resource.errors.delete(:email, :taken).present?
           return render json: { errors: resource.errors }, status: :unprocessable_content if resource.errors.any?
 
@@ -48,8 +49,14 @@ module Api
 
         private
 
+        # The terms in effect, if any, must be accepted explicitly
+        def terms_accepted?
+          Term.latest_version.nil? || resource.terms_accepted
+        end
+
+        # No terms may be in effect yet: the user then signs up without accepting any
         def register
-          resource.terms << Term.latest_version
+          Term.latest_version&.then { resource.terms << it }
           resource.save!
         rescue ActiveRecord::RecordNotUnique
           # Signed up concurrently with the same email
@@ -63,7 +70,8 @@ module Api
         def sign_up_attributes
           [
             :email,
-            :username
+            :username,
+            :terms_accepted
           ]
         end
 

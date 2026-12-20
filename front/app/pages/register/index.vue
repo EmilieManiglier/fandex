@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { toast } from '@yusufceng1z/ding-vue';
-import { object, string, ref as yupRef } from 'yup';
+import { boolean, object, string, ref as yupRef } from 'yup';
 import type { InferType } from 'yup';
 import type { Form, FormSubmitEvent } from '@nuxt/ui';
 import { useDebounceFn } from '~/composables/useDebounce';
@@ -16,6 +16,8 @@ useSeoMeta({
 });
 
 definePageMeta({ path: ROUTES.register, layout: 'auth', showMobilePosters: true });
+
+const { data: term } = await useTerms();
 
 const usernameError = ref<string | null>(null);
 const checkingUsername = ref(false);
@@ -47,16 +49,26 @@ const schema = object({
   password: string().required('Ce champ est requis'),
   passwordConfirmation: string()
     .required('Ce champ est requis')
-    .oneOf([yupRef('password')], 'Les mots de passe doivent correspondre')
+    .oneOf([yupRef('password')], 'Les mots de passe doivent correspondre'),
+  // Only while terms are in effect, as the API
+  termsAccepted: boolean().test(
+    'accepted',
+    'Vous devez accepter les conditions générales d’utilisation',
+    (value) => !term.value || value === true
+  )
 });
 
-// API attributes in error: the form field, and the subject completing the API message (e.g. "n'est pas valide").
-// The API never reports a registered email, not to disclose it
-const API_ERROR_FIELDS: Record<string, { name: string; subject: string }> = {
+// API attributes in error: the form field, and the subject completing the API message (e.g. "n'est pas valide"),
+// or a message of its own. The API never reports a registered email, not to disclose it
+const API_ERROR_FIELDS: Record<string, { name: string; subject?: string; message?: string }> = {
   email: { name: 'email', subject: 'Cet email' },
   username: { name: 'username', subject: "Ce nom d'utilisateur" },
   password: { name: 'password', subject: 'Le mot de passe' },
-  password_confirmation: { name: 'passwordConfirmation', subject: 'La confirmation' }
+  password_confirmation: { name: 'passwordConfirmation', subject: 'La confirmation' },
+  terms_accepted: {
+    name: 'termsAccepted',
+    message: 'Vous devez accepter les conditions générales d’utilisation'
+  }
 };
 
 // Devise answers `{ errors: { attribute: [messages] } }`: each message goes under its field
@@ -64,7 +76,10 @@ const toFieldErrors = (errors: Record<string, string[]> = {}) =>
   Object.entries(errors).flatMap(([attribute, messages]) => {
     const field = API_ERROR_FIELDS[attribute];
     return field
-      ? messages.map((message) => ({ name: field.name, message: `${field.subject} ${message}` }))
+      ? messages.map((message) => ({
+          name: field.name,
+          message: field.message ?? `${field.subject} ${message}`
+        }))
       : [];
   });
 
@@ -74,7 +89,8 @@ const registerForm = reactive({
   username: '',
   email: '',
   password: '',
-  passwordConfirmation: ''
+  passwordConfirmation: '',
+  termsAccepted: false
 });
 
 const usernameIcon = computed(() =>
@@ -101,7 +117,8 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
         email: event.data.email,
         username: event.data.username,
         password: event.data.password,
-        password_confirmation: event.data.passwordConfirmation
+        password_confirmation: event.data.passwordConfirmation,
+        terms_accepted: event.data.termsAccepted
       }
     }
   });
@@ -196,6 +213,21 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
           auto-complete="new-password"
         />
       </div>
+
+      <UFormField v-if="term" name="termsAccepted">
+        <UCheckbox v-model="registerForm.termsAccepted" required>
+          <template #label>
+            J’ai lu et j’accepte les
+            <NuxtLink
+              :to="term.document_url"
+              target="_blank"
+              external
+              class="hover:text-secondary underline underline-offset-2"
+              >conditions générales d’utilisation</NuxtLink
+            >
+          </template>
+        </UCheckbox>
+      </UFormField>
 
       <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">
         Créer mon compte

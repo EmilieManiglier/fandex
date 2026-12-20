@@ -10,6 +10,7 @@ const formatLinks = Object.values(workTypes).map((type) => ({
 const legalLinks = [
   { label: 'Contact', to: ROUTES.contact },
   { label: 'Mentions légales', to: ROUTES.legalNotice },
+  { label: 'CGU', to: ROUTES.terms },
   { label: 'Politique de confidentialité', to: ROUTES.privacyPolicy }
 ];
 </script>

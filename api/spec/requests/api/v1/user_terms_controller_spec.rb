@@ -7,14 +7,14 @@ RSpec.describe Api::V1::UserTermsController do
 
   before { create(:term) }
 
-  describe '#GET /api/v1/terms' do
+  describe '#POST /api/v1/user_terms' do
     before { post '/api/v1/user_terms' }
 
-    it_behaves_like 'successful status'
+    it_behaves_like 'created status'
 
     it_behaves_like 'json content type'
 
-    it 'returns the last effective term version' do
+    it 'returns the acceptance status' do
       expect(json_response['status']).to eq('user_terms_accepted')
     end
 
@@ -24,5 +24,23 @@ RSpec.describe Api::V1::UserTermsController do
         expect(response).to have_http_status(:unprocessable_content)
       end
     end
+  end
+
+  describe '#POST /api/v1/user_terms when no terms are in effect' do
+    before do
+      Term.find_each { it.update!(effective_at: 1.day.from_now) }
+      post '/api/v1/user_terms'
+    end
+
+    it_behaves_like 'not_found status'
+  end
+
+  describe '#POST /api/v1/user_terms when user is not signed in' do
+    before do
+      sign_out(user)
+      post '/api/v1/user_terms'
+    end
+
+    it_behaves_like 'unauthorized status'
   end
 end

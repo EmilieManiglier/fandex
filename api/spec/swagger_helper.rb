@@ -80,6 +80,7 @@ RSpec.configure do |config|
             properties: {
               version: { type: :integer },
               effective_at: { type: :string, format: :datetime },
+              document_url: { type: :string },
               has_accepted_last_version: { type: :boolean }
             }
           }
