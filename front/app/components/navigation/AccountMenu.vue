@@ -21,7 +21,8 @@ const adminLinks = [
 const personalLinks = [
   { to: ROUTES.profileFavorites, label: 'Mes favoris', icon: 'lucide:heart' },
   { to: ROUTES.profileStatistics, label: 'Mes statistiques', icon: 'lucide:chart-pie' },
-  { to: ROUTES.profileSettings, label: 'Paramètres du compte', icon: 'lucide:settings' }
+  { to: ROUTES.profilePreferences, label: 'Mes préférences', icon: 'lucide:settings' },
+  { to: ROUTES.profileSecurity, label: 'Sécurité et données', icon: 'lucide:shield-check' }
 ];
 
 const themeOptions = [

@@ -1,0 +1,8 @@
+<table class="details">
+  <% record.each do |key, value| %>
+    <tr>
+      <th scope="row"><%= data_export_label(key) %></th>
+      <td><%= data_export_value(key, value) %></td>
+    </tr>
+  <% end %>
+</table>

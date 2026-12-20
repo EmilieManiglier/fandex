@@ -50,7 +50,7 @@ RSpec.describe DeviseMailer do
     end
 
     it 'links to the profile, where the change can be cancelled' do
-      expect(mail.html_part.body.decoded).to include("#{ENV.fetch('WEB_BASE_URL')}/profil/mes-informations")
+      expect(mail.html_part.body.decoded).to include("#{ENV.fetch('WEB_BASE_URL')}/profil\"")
     end
 
     it 'has a plain text version with the new email' do

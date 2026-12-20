@@ -185,6 +185,73 @@ paths:
                   - email
                   - subject
                   - message
+  "/api/v1/data_export":
+    get:
+      summary: download the personal data of the current user, as a JSON file
+      tags:
+      - Users
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exported_at:
+                    type: string
+                    format: date-time
+                  account:
+                    type: object
+                  terms_acceptances:
+                    type: array
+                    items:
+                      type: object
+                  lists:
+                    type: array
+                    items:
+                      type: object
+                  work_ratings:
+                    type: array
+                    items:
+                      type: object
+                  season_ratings:
+                    type: array
+                    items:
+                      type: object
+                  progresses:
+                    type: array
+                    items:
+                      type: object
+                  watch_dates:
+                    type: array
+                    items:
+                      type: object
+                  comments:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - exported_at
+                - account
+                - terms_acceptances
+                - lists
+                - work_ratings
+                - season_ratings
+                - progresses
+                - watch_dates
+                - comments
+        '401':
+          description: not authenticated
+  "/api/v1/data_export.html":
+    get:
+      summary: download the personal data of the current user, as a standalone HTML
+        page to read them
+      tags:
+      - Users
+      responses:
+        '200':
+          description: successful
   "/api/v1/external_works":
     get:
       summary: search a work on the external APIs (TMDB, AniList) to prefill the admin
@@ -1375,7 +1442,8 @@ paths:
           description: successful
         '401':
           description: unauthorized, with the `unconfirmed` reason when the email
-            is not confirmed yet
+            is not confirmed yet, or the `suspended` reason when an admin suspended
+            the account
       requestBody:
         content:
           application/json:

@@ -118,6 +118,6 @@ export const homeFaq: HomeFaqItem[] = [
   {
     question: 'Puis-je masquer les formats qui ne m’intéressent pas ?',
     answer:
-      'Oui. Depuis votre profil, dans « Mes informations », vous choisissez les formats et les langues à afficher dans le catalogue.'
+      'Oui. Depuis votre profil, dans « Mes préférences », vous choisissez les formats et les langues à afficher dans le catalogue.'
   }
 ];

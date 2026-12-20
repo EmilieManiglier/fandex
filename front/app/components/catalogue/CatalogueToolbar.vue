@@ -70,7 +70,7 @@ type TypeTab = (typeof typeTabs.value)[number];
 const openTooltip = ref<string | null>(null);
 
 const hiddenTypeMessage = (label: string) =>
-  `Vous avez masqué les ${label.toLowerCase()}. Réactivez-les depuis votre profil, dans « Mes informations ».`;
+  `Vous avez masqué les ${label.toLowerCase()}. Réactivez-les depuis votre profil, dans « Mes préférences ».`;
 
 const hiddenTypeDescriptionId = (type: WorkType | null) => `hidden-work-type-${type}`;
 

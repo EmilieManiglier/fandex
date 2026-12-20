@@ -208,10 +208,19 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
       <h2>Vos droits</h2>
       <p>Vous disposez des droits suivants sur vos données :</p>
       <ul>
-        <li>accès et copie de vos données ;</li>
+        <li>
+          accès et copie de vos données, directement depuis
+          <NuxtLink :to="ROUTES.profileSecurity"
+            >votre profil, dans « Sécurité et données »</NuxtLink
+          >
+          ou sur demande ;
+        </li>
         <li>rectification, directement depuis votre profil ou sur demande ;</li>
         <li>effacement, notamment par la suppression de votre compte ;</li>
-        <li>portabilité, dans un format structuré et lisible par machine ;</li>
+        <li>
+          portabilité, dans un format structuré et lisible par machine (fichier JSON téléchargeable
+          depuis votre profil) ;
+        </li>
         <li>
           opposition aux traitements fondés sur l’intérêt légitime et limitation du traitement ;
         </li>

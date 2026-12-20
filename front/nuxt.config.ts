@@ -56,6 +56,10 @@ export default defineNuxtConfig({
     storage: 'localStorage',
     storageKey: 'fandex-color-mode'
   },
+  // Former address of the personal information, linked from the email change mails already sent
+  routeRules: {
+    '/profil/mes-informations': { redirect: { to: '/profil', statusCode: 301 } }
+  },
   runtimeConfig: {
     public: {
       apiBaseUrl: '', // NUXT_PUBLIC_API_BASE_URL

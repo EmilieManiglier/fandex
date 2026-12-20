@@ -3,6 +3,10 @@
 require 'rails_helper'
 require 'swagger_helper'
 
+# Both 401 responses share their description: the documentation keeps a single response per status
+UNAUTHORIZED_DESCRIPTION = 'unauthorized, with the `unconfirmed` reason when the email is not confirmed yet, ' \
+                           'or the `suspended` reason when an admin suspended the account'
+
 describe 'api/v1/users/sessions', type: :request do
   path '/api/v1/users/sign_in' do
     let(:existing_user) { create(:user) }
@@ -29,13 +33,13 @@ describe 'api/v1/users/sessions', type: :request do
         run_test!
       end
 
-      response(401, 'unauthorized, with the `unconfirmed` reason when the email is not confirmed yet') do
+      response(401, UNAUTHORIZED_DESCRIPTION) do
         let(:unconfirmed_user) { create(:user, :unconfirmed) }
         let(:user) { { user: { email: unconfirmed_user.email, password: unconfirmed_user.password } } }
         run_test!
       end
 
-      response(401, 'unauthorized, with the `suspended` reason when an admin suspended the account') do
+      response(401, UNAUTHORIZED_DESCRIPTION) do
         let(:suspended_user) { create(:user, :suspended) }
         let(:user) { { user: { email: suspended_user.email, password: suspended_user.password } } }
         run_test!
