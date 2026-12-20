@@ -65,6 +65,13 @@ module ExternalApis
         get("#{type}/#{tmdb_id}", { language: 'en-US' })[type == :movie ? 'title' : 'name']
       end
 
+      # Get the official TMDB genres of a kind, named in French
+      # @param type [Symbol] :movie or :tv
+      # @return [Array<Hash>] Genres with their id and name
+      def genres(type)
+        get("genre/#{type}/list", { language: 'fr-FR' })['genres']
+      end
+
       # Get TV season details
       # @param tv_id [Integer] TMDB TV show ID
       # @param season_number [Integer] Season number

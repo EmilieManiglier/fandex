@@ -76,6 +76,12 @@ namespace :import do
       puts "#{TmdbEnglishTitleBackfill.call} work(s) renamed"
     end
 
+    desc 'Create the TMDB genres and give their genres to the TMDB works without any'
+    task genres: :environment do
+      results = TmdbGenreBackfill.call
+      puts "#{results[:genres]} genre(s) created or linked to TMDB, #{results[:works]} work(s) given their genres"
+    end
+
     desc 'List the TMDB works with a sexual content keyword: rails import:tmdb:purge_sexual_content[confirm] ' \
          'deletes them'
     task :purge_sexual_content, [:confirm] => :environment do |_task, args|

@@ -30,4 +30,16 @@ RSpec.describe ExternalApis::Tmdb::Client do
       expect(described_class.new.english_title(:tv, 85_937)).to eq('Demon Slayer: Kimetsu no Yaiba')
     end
   end
+
+  describe '#genres' do
+    before { stub_const('ENV', ENV.to_h.merge('TMDB_API_TOKEN' => 'token')) }
+
+    it 'returns the French genres of a kind' do
+      stub_request(:get, 'https://api.themoviedb.org/3/genre/tv/list?language=fr-FR')
+        .to_return(status: 200, body: { genres: [{ id: 16, name: 'Animation' }] }.to_json,
+                   headers: { 'Content-Type' => 'application/json' })
+
+      expect(described_class.new.genres(:tv)).to eq([{ 'id' => 16, 'name' => 'Animation' }])
+    end
+  end
 end
