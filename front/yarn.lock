@@ -1665,9 +1665,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nuxt/ui@npm:^4.13.1":
-  version: 4.13.1
-  resolution: "@nuxt/ui@npm:4.13.1"
+"@nuxt/ui@npm:^4.13.3":
+  version: 4.13.3
+  resolution: "@nuxt/ui@npm:4.13.3"
   dependencies:
     "@floating-ui/dom": "npm:^1.8.0"
     "@iconify/vue": "npm:^5.0.5"
@@ -1794,7 +1794,7 @@ __metadata:
       optional: true
     zod:
       optional: true
-  checksum: 10c0/c51ce4156571701af97d1c25c9464ab8d1a059825e0f3ef7967dc215855a573a5053ea608751c90468f985b16499ecf05b003bff4f8b3962a45714530c477a11
+  checksum: 10c0/67979e0800d52d14b173c2ec217b7b4289cfcc8751abc5f34082d64a8f733137d83c09a73b6051b1c8348e18a18cbc623903357deff828d20876d4a45497b721
   languageName: node
   linkType: hard
 
@@ -5422,7 +5422,7 @@ __metadata:
     "@dicebear/styles": "npm:11.2.0"
     "@internationalized/date": "npm:^3.12.4"
     "@nuxt/image": "npm:^2.2.1"
-    "@nuxt/ui": "npm:^4.13.1"
+    "@nuxt/ui": "npm:^4.13.3"
     "@pinia/nuxt": "npm:^1.0.3"
     "@sentry/cloudflare": "npm:11.27.0"
     "@sentry/nuxt": "npm:^11.27.0"
