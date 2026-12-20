@@ -1,0 +1,9 @@
+<% content_for :replyable, true %>
+<% @details.each do |label, value| %>
+<%= label %> : <%= value %>
+<% end %>
+
+<%= t('mailer.contact_message.message') %> :
+<%= @contact[:message] %>
+
+<%= t('mailer.contact_message.reply', name: @contact[:name]) %>

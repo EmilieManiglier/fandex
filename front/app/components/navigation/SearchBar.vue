@@ -232,6 +232,12 @@ function goToWork(work: WorkSuggestion) {
   reset();
 }
 
+// No work matches: the user can ask for its addition through the contact form
+function goToMediaRequest() {
+  router.push(mediaRequestLink(trimmedTerm.value));
+  reset();
+}
+
 function selectActiveOption() {
   const work = results.value[activeIndex.value];
 
@@ -506,9 +512,16 @@ function highlightParts(text: string): HighlightPart[] {
         Une erreur est survenue pendant la recherche.
       </p>
 
-      <p v-else-if="!results.length" class="px-4 py-3 text-sm text-gray-300" role="status">
-        Aucun résultat pour « {{ trimmedTerm }} »
-      </p>
+      <div v-else-if="!results.length" class="px-4 py-3 text-sm text-gray-300">
+        <p role="status">Aucun résultat pour « {{ trimmedTerm }} »</p>
+        <NuxtLink
+          :to="mediaRequestLink(trimmedTerm)"
+          class="text-secondary mt-1 inline-block underline underline-offset-2 hover:opacity-80"
+          @click.prevent="goToMediaRequest"
+        >
+          Demander l'ajout de cette œuvre
+        </NuxtLink>
+      </div>
 
       <ul
         :id="listboxId"

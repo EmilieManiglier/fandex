@@ -16,6 +16,7 @@ useSeoMeta({
 });
 
 const { currentPage, worksData, facets, blockingFilter, ready } = useCatalogueWorks();
+const { search } = useCatalogueFilters();
 await ready;
 </script>
 
@@ -42,7 +43,17 @@ await ready;
       v-if="worksData && worksData.works.length === 0"
       message="Aucune œuvre ne correspond à ces filtres."
       :blocking-filter="blockingFilter"
-    />
+    >
+      <p v-if="search" class="text-sm text-gray-300">
+        Vous ne trouvez pas « {{ search }} » ?
+        <NuxtLink
+          :to="mediaRequestLink(search)"
+          class="text-secondary underline underline-offset-2 hover:opacity-80"
+        >
+          Demandez son ajout
+        </NuxtLink>
+      </p>
+    </NoMatchingWorks>
 
     <div
       v-else-if="worksData"

@@ -121,6 +121,65 @@ components:
 security:
 - cookie_auth: []
 paths:
+  "/api/v1/contact_messages":
+    post:
+      summary: send a message to the contact mailbox
+      tags:
+      - Contact
+      description: Open to visitors and signed in users, limited to 5 messages per
+        hour per IP address
+      parameters: []
+      responses:
+        '201':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        '422':
+          description: unprocessable entity
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_message:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    email:
+                      type: string
+                    subject:
+                      type: string
+                      enum:
+                      - media_request
+                      - bug
+                      - suggestion
+                      - other
+                    work_title:
+                      type: string
+                      description: Required when the subject is media_request
+                    message:
+                      type: string
+                  required:
+                  - name
+                  - email
+                  - subject
+                  - message
   "/api/v1/external_works":
     get:
       summary: search a work on the external APIs (TMDB, AniList) to prefill the admin

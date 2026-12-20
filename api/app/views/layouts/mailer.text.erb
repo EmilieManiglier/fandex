@@ -1,5 +1,7 @@
 <%= yield %>
 
 --
+<% unless content_for?(:replyable) %>
 <%= t('mailer.layout.automatic_email') %>
+<% end %>
 Fandex - <%= front_url %>

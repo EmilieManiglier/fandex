@@ -36,6 +36,7 @@ Rails.application.routes.draw do
   namespace :api, defaults: { format: :json } do
     namespace :v1 do
       resources :csrf_tokens, only: :index
+      resources :contact_messages, only: :create
       post 'tmdb_sync', to: 'tmdb_syncs#create'
       resources :external_works, only: [:index]
 

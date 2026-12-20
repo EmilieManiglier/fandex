@@ -6,6 +6,6 @@ RSpec.configure do |config|
   config.include ActiveJob::TestHelper
 
   config.around do |example|
-    perform_enqueued_jobs(only: ActionMailer::MailDeliveryJob) { example.run }
+    perform_enqueued_jobs(only: [ActionMailer::MailDeliveryJob, PrivateMailDeliveryJob]) { example.run }
   end
 end

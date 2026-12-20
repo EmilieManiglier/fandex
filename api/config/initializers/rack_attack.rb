@@ -36,6 +36,12 @@ module Rack
       req.ip if (req.put? || req.patch?) && req.path.match?(confirmation_path)
     end
 
+    # Throttle contact messages to 5 per hour per IP address: each one sends an email to the contact mailbox
+    contact_messages_path = %r{\A/api/v1/contact_messages(?:\.[^/]+)?\z}
+    throttle('contact_messages/ip', limit: 5, period: 1.hour) do |req|
+      req.ip if req.post? && req.path.match?(contact_messages_path)
+    end
+
     # Every request form running WorksController#suggestions: GET and HEAD (Rails routes HEAD to GET actions),
     # with or without a format suffix (the route rejects suffixes, but the throttle must not depend on it).
     # Rack::Attack already normalizes the path like the router (trailing and duplicate slashes).
@@ -58,6 +64,7 @@ module Rack
                 when 'sign_up/ip' then 'Too many sign up attempts. Please try again later.'
                 when 'confirmation_resend/ip' then 'Too many confirmation codes requested. Please try again later.'
                 when 'confirmation/ip' then 'Too many confirmation attempts. Please try again later.'
+                when 'contact_messages/ip' then 'Too many contact messages sent. Please try again later.'
                 when 'works_suggestions/ip' then 'Too many search requests. Please try again later.'
                 when 'works_facets/ip' then 'Too many filter requests. Please try again later.'
                 else 'Too many requests. Please try again later.'

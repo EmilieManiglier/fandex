@@ -1,5 +1,13 @@
 ---
 fr:
+  activemodel:
+    attributes:
+      contact_message:
+        name: Nom
+        email: Email
+        subject: Sujet
+        work_title: Titre de l'œuvre
+        message: Message
   activerecord:
     models:
       admin_user:
