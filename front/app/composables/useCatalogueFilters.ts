@@ -145,7 +145,9 @@ export const useCatalogueFilters = (scope: CatalogueScope = useCatalogueScope())
     };
 
     return Object.fromEntries(
-      Object.entries(params).filter((entry): entry is [string, string | string[]] => !!entry[1])
+      Object.entries(params)
+        .filter((entry): entry is [string, string | string[]] => !!entry[1])
+        .map(([key, value]) => [Array.isArray(value) ? `${key}[]` : key, value])
     );
   }
 

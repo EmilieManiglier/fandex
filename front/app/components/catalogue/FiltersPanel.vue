@@ -18,6 +18,15 @@ const {
 }>();
 const open = defineModel<boolean>('open', { default: false });
 
+const MOBILE_OPTIONS_LIMIT = 6;
+
+const singleFilter = computed(() => (filters.length === 1 ? filters[0]! : null));
+const panelTitle = computed(() => singleFilter.value?.label ?? 'Tous les filtres');
+
+function optionsLimitOf(filter: CatalogueFilter): number | null {
+  return bottomSheet && filter.searchable && !singleFilter.value ? MOBILE_OPTIONS_LIMIT : null;
+}
+
 const { scope, filters: appliedFilters, applyFilters, apiQuery } = useCatalogueFilters();
 const { optionsOf, optionCounts } = useCatalogueFilterOptions();
 const apiFetch = useApiFetchRaw();
@@ -129,14 +138,14 @@ const panelUi = computed(() =>
   <component
     :is="panelComponent"
     v-model:open="open"
-    title="Tous les filtres"
+    :title="panelTitle"
     :description="scope ? 'Affiner les œuvres de la liste' : 'Affiner les œuvres du catalogue'"
     :ui="panelUi"
   >
     <template #body>
       <div class="divide-border flex flex-col divide-y">
         <section v-for="filter in filters" :key="filter.key">
-          <h3>
+          <h3 v-if="!singleFilter">
             <button
               type="button"
               class="flex min-h-12 w-full items-center justify-between gap-2 py-3 text-left font-semibold"
@@ -161,9 +170,10 @@ const panelUi = computed(() =>
           </h3>
 
           <div
-            v-show="expandedSections.includes(filter.key)"
+            v-show="singleFilter || expandedSections.includes(filter.key)"
             :id="`filter-section-${filter.key}`"
             class="pb-4"
+            :class="{ 'pt-4': singleFilter }"
           >
             <p
               v-if="filter.description && filter.selection !== 'toggle'"
@@ -176,7 +186,8 @@ const panelUi = computed(() =>
               :filter="filter"
               :options="optionsOf(filter)"
               :counts="optionCounts(filter, optionsFacets)"
-              :class="{ 'max-h-80 overflow-y-auto': filter.searchable }"
+              :options-limit="optionsLimitOf(filter)"
+              :class="{ 'max-h-80 overflow-y-auto': filter.searchable && !bottomSheet }"
             />
           </div>
         </section>

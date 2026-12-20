@@ -7,9 +7,6 @@ import { FAVORITES_SLUG, type List } from '~/types/list';
 
 definePageMeta({ path: '/profil/mes-favoris', layout: 'profile-layout' });
 
-const { $viewport } = useNuxtApp();
-const isMobile = computed(() => $viewport.isLessThan('tablet'));
-
 const { favoritesList } = useFavorites();
 
 // The catalogue filters apply to the favorites
@@ -62,14 +59,12 @@ watch(
         <WorkCard v-for="work in worksData.works" :key="work.slug" :work="work" fluid />
       </div>
 
-      <UPagination
+      <AppPagination
         v-if="worksData?.meta && worksData.meta.count > worksData.meta.limit"
         v-model:page="currentPage"
         :items-per-page="worksData.meta.limit"
         :total="worksData.meta.count"
-        :sibling-count="isMobile ? 1 : 2"
-        :show-edges="!isMobile"
-        class="flex-center-center mb-6"
+        class="mb-6"
       />
     </template>
 

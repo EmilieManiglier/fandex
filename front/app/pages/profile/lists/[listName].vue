@@ -17,8 +17,6 @@ definePageMeta({ path: `${ROUTES.profileLists}/:listName`, layout: 'profile-layo
 const route = useRoute();
 const { removeWorkFromList } = useWorkList();
 const apiFetch = useApiFetchRaw();
-const { $viewport } = useNuxtApp();
-const isMobile = computed(() => $viewport.isLessThan('tablet'));
 
 const routeListName = String(route.params.listName || '');
 
@@ -293,14 +291,12 @@ async function handleDeleteList() {
         @transferred="refreshWorks"
       />
 
-      <UPagination
+      <AppPagination
         v-if="worksData?.meta && worksData.meta.count > worksData.meta.limit"
         v-model:page="currentPage"
         :items-per-page="worksData.meta.limit"
         :total="worksData.meta.count"
-        :sibling-count="isMobile ? 1 : 2"
-        :show-edges="!isMobile"
-        class="flex-center-center mb-6"
+        class="mb-6"
       />
     </template>
   </div>

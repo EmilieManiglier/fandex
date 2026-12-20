@@ -4,16 +4,20 @@ import type { CatalogueFilter, FilterOption, FilterValue, YearRange } from '~/ty
 const {
   filter,
   options,
-  counts = null
+  counts = null,
+  optionsLimit = null
 } = defineProps<{
   filter: CatalogueFilter;
   options: FilterOption[];
   // Number of works per option: options without any work are greyed out
   counts?: Record<string, number> | null;
+  // Options shown before "Afficher plus", all of them when omitted
+  optionsLimit?: number | null;
 }>();
 const value = defineModel<FilterValue>({ required: true });
 
 const optionSearch = ref('');
+const showAllOptions = ref(false);
 const currentYear = new Date().getFullYear();
 // A list only holds a few works: most catalogue options would match none of them
 const scope = useCatalogueScope();
@@ -36,6 +40,31 @@ const visibleOptions = computed(() => {
     ? offeredOptions.value.filter((option) => normalizeForSearch(option.label).includes(term))
     : offeredOptions.value;
 });
+
+const isTruncated = computed(
+  () =>
+    optionsLimit !== null &&
+    !showAllOptions.value &&
+    !optionSearch.value.trim() &&
+    visibleOptions.value.length > optionsLimit
+);
+const displayedOptions = computed(() =>
+  isTruncated.value
+    ? visibleOptions.value.filter(
+        (option, index) => index < optionsLimit! || isSelected(option.value)
+      )
+    : visibleOptions.value
+);
+const hiddenOptionsCount = computed(
+  () => visibleOptions.value.length - displayedOptions.value.length
+);
+const canCollapse = computed(
+  () =>
+    optionsLimit !== null &&
+    showAllOptions.value &&
+    !optionSearch.value.trim() &&
+    visibleOptions.value.length > optionsLimit
+);
 const yearRange = computed(() => (value.value as YearRange | null) ?? { from: null, to: null });
 
 function countOf(optionValue: string): number | null {
@@ -85,7 +114,7 @@ function setYear(bound: keyof YearRange, input: string | number) {
 
       <ul class="flex flex-col">
         <li
-          v-for="option in visibleOptions"
+          v-for="option in displayedOptions"
           :key="option.value"
           :class="{ 'opacity-40': isDisabled(option.value, selectedValues.includes(option.value)) }"
         >
@@ -114,6 +143,29 @@ function setYear(bound: keyof YearRange, input: string | number) {
           Aucune option ne correspond.
         </li>
       </ul>
+
+      <UButton
+        v-if="isTruncated && hiddenOptionsCount > 0"
+        color="neutral"
+        variant="link"
+        size="sm"
+        trailing-icon="lucide:chevron-down"
+        class="mt-1 min-h-11 px-2"
+        @click="showAllOptions = true"
+      >
+        Afficher {{ hiddenOptionsCount }} de plus
+      </UButton>
+      <UButton
+        v-else-if="canCollapse"
+        color="neutral"
+        variant="link"
+        size="sm"
+        trailing-icon="lucide:chevron-up"
+        class="mt-1 min-h-11 px-2"
+        @click="showAllOptions = false"
+      >
+        Afficher moins
+      </UButton>
     </template>
 
     <URadioGroup

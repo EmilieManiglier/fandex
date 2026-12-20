@@ -39,8 +39,12 @@ const panelSection = ref<string | null>(null);
 
 const pinnedFilters = computed(() => availableFilters.value.filter((filter) => filter.pinned));
 const otherFilters = computed(() => availableFilters.value.filter((filter) => !filter.pinned));
-// On desktop, the pinned filters have their pill: the panel only holds the other ones
-const panelFilters = computed(() => (isMobile.value ? availableFilters.value : otherFilters.value));
+const panelFilters = computed(() => {
+  if (!isMobile.value) return otherFilters.value;
+
+  const shortcutFilter = availableFilters.value.find((filter) => filter.key === panelSection.value);
+  return shortcutFilter ? [shortcutFilter] : availableFilters.value;
+});
 const otherActiveCount = computed(
   () =>
     otherFilters.value.filter((filter) => isFilterActive(filter, filters.value[filter.key]!)).length
