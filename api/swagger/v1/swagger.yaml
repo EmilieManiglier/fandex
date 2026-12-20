@@ -97,6 +97,9 @@ components:
           type: string
         password_confirmation:
           type: string
+        terms_accepted:
+          type: boolean
+          description: Required while terms are in effect
       required:
       - firstname
       - lastname

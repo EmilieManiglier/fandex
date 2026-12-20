@@ -13,7 +13,8 @@ module Api
         current_user.terms << term
 
         render json: { status: 'user_terms_accepted' }, status: :created
-      rescue ActiveRecord::RecordInvalid => e
+      rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
+        # Already accepted, possibly by a concurrent request
         render json: { errors: [e.message] }, status: :unprocessable_content
       end
 

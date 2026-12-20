@@ -18,7 +18,7 @@ ActiveAdmin.register Term do
     id_column
     column :version
     column :effective_at
-    column(:users_count) { |term| term.user_terms.count }
+    column(:users_count, &:user_terms_count)
     column :created_at
     actions
   end
@@ -27,9 +27,12 @@ ActiveAdmin.register Term do
     attributes_table do
       row :version
       row :effective_at
-      row(:users_count) { |term| term.user_terms.count }
+      row(:users_count, &:user_terms_count)
       row :document do |term|
-        link_to(t('active_admin.view_file'), rails_blob_path(term.document), target: '_blank', rel: 'noopener')
+        # Versions created before the PDF documents have none
+        if term.document.attached?
+          link_to(t('active_admin.view_file'), rails_blob_path(term.document), target: '_blank', rel: 'noopener')
+        end
       end
       row :created_at
       row :updated_at

@@ -4,20 +4,23 @@
 class Term < ApplicationRecord
   MAX_DOCUMENT_SIZE = 10.megabytes
 
-  has_many :user_terms, dependent: :destroy
+  # Acceptances are the proof of consent: a version accepted by users cannot be deleted
+  has_many :user_terms, dependent: :restrict_with_error
   has_many :users, through: :user_terms
 
   has_one_attached :document
 
   validates :effective_at, :version, :document, presence: true
+  validates :version, uniqueness: true
   validate :document_content_type
   validate :document_size
+  validate :unchanged_once_accepted, on: :update
 
-  scope :effective_prior, ->(date) { where(effective_at: ..date).order(effective_at: :asc) }
+  scope :effective_prior, ->(date) { where(effective_at: ..date).order(effective_at: :asc, version: :asc) }
 
   # Versions created before the PDF documents have nothing to accept: they are ignored
   def self.latest_version
-    effective_prior(DateTime.now).joins(:document_attachment).last
+    effective_prior(Time.current).joins(:document_attachment).last
   end
 
   def self.ransackable_attributes(_auth_object = nil)
@@ -41,5 +44,13 @@ class Term < ApplicationRecord
     return if document.byte_size <= MAX_DOCUMENT_SIZE
 
     errors.add(:document, "doit faire moins de #{MAX_DOCUMENT_SIZE / 1.megabyte} Mo")
+  end
+
+  # Users accepted this document at this date: changing them would alter what they consented to
+  def unchanged_once_accepted
+    return unless user_terms_count.positive?
+    return unless attachment_changes['document'] || will_save_change_to_effective_at? || will_save_change_to_version?
+
+    errors.add(:base, 'Une version déjà acceptée ne peut plus être modifiée : créez une nouvelle version')
   end
 end

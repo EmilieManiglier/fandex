@@ -28,7 +28,7 @@ RSpec.describe Api::V1::UserTermsController do
 
   describe '#POST /api/v1/user_terms when no terms are in effect' do
     before do
-      Term.find_each { it.update!(effective_at: 1.day.from_now) }
+      Term.update_all(effective_at: 1.day.from_now) # rubocop:disable Rails/SkipsModelValidations
       post '/api/v1/user_terms'
     end
 

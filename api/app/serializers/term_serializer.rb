@@ -9,6 +9,6 @@ class TermSerializer < ApplicationSerializer
          :document_url
 
   field(:has_accepted_last_version) do |term, options|
-    options[:user].present? && options[:user].terms.present? && options[:user].terms.map(&:id).include?(term.id)
+    options[:user].present? && options[:user].user_terms.exists?(term_id: term.id)
   end
 end

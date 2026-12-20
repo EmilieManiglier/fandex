@@ -5,11 +5,11 @@ require 'rails_helper'
 RSpec.describe Api::V1::TermsController do
   include_context 'with authenticated user'
 
-  let!(:term) { create(:term) }
+  let!(:term) { create(:term, version: 1) }
 
   before do
-    create(:term, version: 'version 2', effective_at: 1.day.from_now)
-    create(:term, version: 'version 0', effective_at: 1.day.ago)
+    create(:term, version: 2, effective_at: 1.day.from_now)
+    create(:term, version: 0, effective_at: 1.day.ago)
   end
 
   describe '#GET /api/v1/terms' do

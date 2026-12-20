@@ -71,7 +71,8 @@ RSpec.configure do |config|
               lastname: { type: :string },
               invitation_token: { type: :string },
               password: { type: :string },
-              password_confirmation: { type: :string }
+              password_confirmation: { type: :string },
+              terms_accepted: { type: :boolean, description: 'Required while terms are in effect' }
             },
             required: ['firstname', 'lastname', 'invitation_token', 'password', 'password_confirmation']
           },

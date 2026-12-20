@@ -35,37 +35,37 @@ async function accept() {
 </script>
 
 <template>
-  <UModal v-if="term" :open="open" :dismissible="false" :close="false">
-    <template #content>
-      <div class="p-6">
-        <p class="heading-5 mb-4 font-bold">Nos conditions d’utilisation évoluent</p>
+  <UModal
+    v-if="term"
+    :open="open"
+    :dismissible="false"
+    :close="false"
+    title="Nos conditions d’utilisation évoluent"
+    :description="`La version ${term.version} des conditions générales d’utilisation est en vigueur depuis le ${formatTermsDate(term.effective_at)}. Merci de la lire et de l’accepter pour continuer à utiliser votre compte.`"
+    :ui="{ title: 'heading-5 font-bold', description: 'mt-2 text-sm' }"
+  >
+    <template #body>
+      <UButton
+        :to="term.document_url"
+        target="_blank"
+        external
+        variant="link"
+        icon="lucide:file-text"
+        class="px-0"
+      >
+        Consulter les CGU (PDF)
+      </UButton>
+    </template>
 
-        <p class="text-sm">
-          La version {{ term.version }} des conditions générales d’utilisation est en vigueur depuis
-          le {{ formatTermsDate(term.effective_at) }}. Merci de la lire et de l’accepter pour
-          continuer à utiliser votre compte.
-        </p>
-
-        <UButton
-          :to="term.document_url"
-          target="_blank"
-          external
-          variant="link"
-          icon="lucide:file-text"
-          class="mt-4 px-0"
-        >
-          Consulter les CGU (PDF)
+    <template #footer>
+      <div class="flex flex-wrap items-center gap-4">
+        <UButton variant="outline" color="neutral" class="h-fit py-2!" @click="authStore.logout">
+          Se déconnecter
         </UButton>
 
-        <div class="mt-6 flex flex-wrap items-center gap-4">
-          <UButton variant="outline" color="neutral" class="h-fit py-2!" @click="authStore.logout">
-            Se déconnecter
-          </UButton>
-
-          <UButton class="h-fit py-2!" :loading="accepting" @click="accept">
-            J’accepte les CGU
-          </UButton>
-        </div>
+        <UButton class="h-fit py-2!" :loading="accepting" @click="accept">
+          J’accepte les CGU
+        </UButton>
       </div>
     </template>
   </UModal>

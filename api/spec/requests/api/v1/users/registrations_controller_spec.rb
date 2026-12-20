@@ -68,8 +68,9 @@ RSpec.describe Api::V1::Users::RegistrationsController do
     end
 
     context 'when no terms are in effect yet' do
-      # Every term, the one of the signed out user included, takes effect later
-      let(:latest_term) { Term.find_each { it.update!(effective_at: 1.day.from_now) } }
+      # Every term, the accepted one of the signed out user included, takes effect later (skipping the rule
+      # that freezes accepted versions)
+      let(:latest_term) { Term.update_all(effective_at: 1.day.from_now) } # rubocop:disable Rails/SkipsModelValidations
 
       it 'creates the user' do
         expect(User.find_by(username: username)).to be_present
@@ -90,7 +91,7 @@ RSpec.describe Api::V1::Users::RegistrationsController do
 
     context 'when the terms are not accepted and no terms are in effect yet' do
       let(:terms_accepted) { false }
-      let(:latest_term) { Term.find_each { it.update!(effective_at: 1.day.from_now) } }
+      let(:latest_term) { Term.update_all(effective_at: 1.day.from_now) } # rubocop:disable Rails/SkipsModelValidations
 
       it 'creates the user' do
         expect(User.find_by(username: username)).to be_present

@@ -7,6 +7,9 @@ module Api
       class InvitationsController < Devise::InvitationsController
         include ApiConcern
 
+        # Checked before Devise accepts the invitation, which saves the user
+        before_action :require_terms_acceptance, only: :update
+
         def update
           super do |resource|
             # Accept last version of term, if any is in effect
@@ -19,6 +22,14 @@ module Api
         end
 
         protected
+
+        # The terms in effect, if any, must be accepted explicitly, as on sign up
+        def require_terms_acceptance
+          return if Term.latest_version.nil?
+          return if ActiveModel::Type::Boolean.new.cast(params.dig(:user, :terms_accepted))
+
+          render422({ terms_accepted: [I18n.t('errors.messages.accepted')] })
+        end
 
         def update_resource_params
           devise_parameter_sanitizer.permit(:accept_invitation, keys: [

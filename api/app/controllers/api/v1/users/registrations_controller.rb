@@ -51,12 +51,17 @@ module Api
 
         # The terms in effect, if any, must be accepted explicitly
         def terms_accepted?
-          Term.latest_version.nil? || resource.terms_accepted
+          latest_term.nil? || resource.terms_accepted
+        end
+
+        # Read once, so that the version accepted is the one checked
+        def latest_term
+          @latest_term ||= Term.latest_version
         end
 
         # No terms may be in effect yet: the user then signs up without accepting any
         def register
-          Term.latest_version&.then { resource.terms << it }
+          latest_term&.then { resource.terms << it }
           resource.save!
         rescue ActiveRecord::RecordNotUnique
           # Signed up concurrently with the same email

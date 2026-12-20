@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -176,6 +176,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_180000) do
     t.datetime "effective_at", precision: nil
     t.datetime "updated_at", null: false
     t.integer "version"
+    t.integer "user_terms_count", default: 0, null: false
+    t.index ["version"], name: "index_terms_on_version", unique: true
   end
 
   create_table "user_season_entries", force: :cascade do |t|

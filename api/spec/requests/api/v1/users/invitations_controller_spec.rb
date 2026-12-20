@@ -10,7 +10,8 @@ RSpec.describe Api::V1::Users::InvitationsController do
           email: user.email,
           invitation_token: user.raw_invitation_token,
           password: 'password',
-          password_confirmation: 'password'
+          password_confirmation: 'password',
+          terms_accepted: true
         }
       }
     end
@@ -35,7 +36,7 @@ RSpec.describe Api::V1::Users::InvitationsController do
 
     context 'when no terms are in effect yet' do
       before do
-        Term.find_each { it.update!(effective_at: 1.day.from_now) }
+        Term.update_all(effective_at: 1.day.from_now) # rubocop:disable Rails/SkipsModelValidations
         request
       end
 

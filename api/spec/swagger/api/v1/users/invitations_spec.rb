@@ -26,7 +26,8 @@ RSpec.describe 'api/v1/users/invitations', type: :request do
               lastname: 'lastname',
               invitation_token: invited_user.raw_invitation_token,
               password: 'password',
-              password_confirmation: 'password'
+              password_confirmation: 'password',
+              terms_accepted: true
             }
           }
         end

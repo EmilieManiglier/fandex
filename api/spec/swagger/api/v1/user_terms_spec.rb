@@ -10,7 +10,8 @@ RSpec.describe 'api/v1/user_terms', type: :request do
   before do
     sign_in(user)
     user.update(terms: [])
-    Term.find_each { it.update!(effective_at: 1.day.from_now) } unless terms_in_effect
+    # Skips the rule that freezes accepted versions
+    Term.update_all(effective_at: 1.day.from_now) unless terms_in_effect # rubocop:disable Rails/SkipsModelValidations
   end
 
   path '/api/v1/user_terms' do

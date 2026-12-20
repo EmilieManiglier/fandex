@@ -3,7 +3,7 @@
 FactoryBot.define do
   factory :term do
     effective_at { Time.zone.now }
-    version { 1 }
+    sequence(:version) { |n| 1000 + n }
     document { Rack::Test::UploadedFile.new(Rails.root.join('spec/fixtures/files/blank.pdf'), 'application/pdf') }
   end
 end

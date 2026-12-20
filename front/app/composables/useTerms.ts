@@ -7,6 +7,3 @@ export const useTerms = () =>
     key: 'terms',
     transform: (term) => (term && 'id' in term ? term : null)
   });
-
-export const formatTermsDate = (date: string) =>
-  new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
