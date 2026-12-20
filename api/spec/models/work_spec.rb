@@ -307,4 +307,39 @@ RSpec.describe Work do
       end
     end
   end
+
+  describe 'slug of a work renamed from a non-latin title' do
+    let(:work) { create(:work, title: '신병 더 무비', slug: nil, tmdb_id: 1_691_865) }
+
+    it 'generates a fallback slug for a non-latin title' do
+      expect(work.slug).to eq('work-1691865')
+    end
+
+    it 'generates the slug again from a latin title' do
+      work.update!(title: 'New Recruit')
+      expect(work.slug).to eq('new-recruit')
+    end
+
+    it 'keeps a slug chosen with the new title' do
+      work.update!(title: 'New Recruit', slug: 'recruit')
+      expect(work.slug).to eq('recruit')
+    end
+
+    it 'keeps the slug of a title still partly non-latin' do
+      work.update!(title: '신병 THE MOVIE')
+      expect(work.slug).to eq('work-1691865')
+    end
+
+    it 'keeps the slug of a latin title renamed' do
+      latin_work = create(:work, title: 'Parasite', slug: 'parasite')
+      latin_work.update!(title: 'Parasite (Version noir et blanc)')
+      expect(latin_work.slug).to eq('parasite')
+    end
+
+    it 'makes the new slug unique' do
+      create(:work, title: 'New Recruit', slug: 'new-recruit')
+      work.update!(title: 'New Recruit')
+      expect(work.slug).to eq('new-recruit-1')
+    end
+  end
 end

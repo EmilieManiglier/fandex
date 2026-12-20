@@ -149,6 +149,7 @@ class Work < ApplicationRecord
     relation.select(Arel.sql("#{rank_sql} AS search_rank")).order(Arel.sql("#{rank_sql} ASC"))
   }
 
+  before_validation :regenerate_slug_from_latin_title, if: -> { persisted? && title_changed? && !slug_changed? }
   before_validation :generate_slug, if: -> { slug.blank? }
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
 
@@ -283,6 +284,15 @@ class Work < ApplicationRecord
         synopsis: rich_text_synopsis&.body&.to_plain_text
       )
     )
+  end
+
+  # The slug of a title in another script (japanese, korean...) loses its words, e.g. "work-1691865" or
+  # "saison-1-10": it is generated again once the work gets a title fully in latin script
+  def regenerate_slug_from_latin_title
+    non_latin_letter = /[^\p{Latin}\P{L}]/
+    return unless title_was.to_s.match?(non_latin_letter) && title.present? && !title.match?(non_latin_letter)
+
+    self.slug = nil
   end
 
   def generate_slug

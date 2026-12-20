@@ -30,6 +30,25 @@ RSpec.describe ExternalWorkSearch do
     end
   end
 
+  context 'with a movie without French translation' do
+    let(:work_type) { 'movie' }
+
+    before do
+      korean_movie = { 'id' => 1_691_865, 'title' => '신병 더 무비', 'original_title' => '신병 더 무비' }
+      allow(tmdb_client).to receive(:search_movies).and_return({ 'results' => [korean_movie] })
+      allow(tmdb_client).to receive(:english_title).with(:movie, 1_691_865).and_return('New Recruit')
+    end
+
+    it 'prefills the English title' do
+      expect(results.first).to include(title: 'New Recruit', alternative_titles: ['신병 더 무비'])
+    end
+
+    it 'prefills the original title when TMDB fails to return the English one' do
+      allow(tmdb_client).to receive(:english_title).and_raise(ExternalApis::Tmdb::TmdbError, 'Rate limit exceeded')
+      expect(results.first[:title]).to eq('신병 더 무비')
+    end
+  end
+
   context 'with a serie' do
     let(:work_type) { 'serie' }
 

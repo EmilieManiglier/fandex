@@ -42,6 +42,14 @@ module ExternalApis
         get("tv/#{tmdb_id}", { language: 'fr-FR' })
       end
 
+      # Get the English title of a movie or TV show (its original title when it has no English translation)
+      # @param type [Symbol] :movie or :tv
+      # @param tmdb_id [Integer] TMDB movie or TV show ID
+      # @return [String, nil] English title
+      def english_title(type, tmdb_id)
+        get("#{type}/#{tmdb_id}", { language: 'en-US' })[type == :movie ? 'title' : 'name']
+      end
+
       # Get TV season details
       # @param tv_id [Integer] TMDB TV show ID
       # @param season_number [Integer] Season number
