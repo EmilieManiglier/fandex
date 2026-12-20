@@ -80,6 +80,26 @@ RSpec.describe UserMailer do
     end
   end
 
+  describe '#account_closed' do
+    let(:mail) { described_class.with(email: 'closed@fandex.fr', username: 'Closed').account_closed }
+
+    it 'is sent to the email of the deleted user' do
+      expect(mail.to).to eq(['closed@fandex.fr'])
+    end
+
+    it 'tells that the account is deleted' do
+      expect(mail.subject).to end_with('Votre compte Fandex a été supprimé')
+    end
+
+    it 'tells the user to answer if they did not delete the account' do
+      expect(mail.text_part.body.decoded).to include("Vous n'êtes pas à l'origine de cette suppression")
+    end
+
+    it 'can be answered by the user' do
+      expect(mail.reply_to).to eq([MailerHelper.contact_email])
+    end
+  end
+
   describe '#account_deleted' do
     let(:mail) do
       described_class.with(email: 'deleted@fandex.fr', username: 'Deleted', comment: 'Compte en double')

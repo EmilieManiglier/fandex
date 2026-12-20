@@ -388,18 +388,75 @@ RSpec.describe Api::V1::Users::RegistrationsController do
 
   describe '#DELETE /api/v1/users' do
     let!(:user) { create(:user) }
+    let(:current_password) { user.password }
 
-    before do
-      sign_in(user)
-      delete '/api/v1/users'
+    context 'when not authenticated' do
+      before do
+        sign_out(:user)
+        delete '/api/v1/users', params: { user: { current_password: current_password } }
+      end
+
+      it_behaves_like 'unauthorized status'
     end
 
-    it 'is not routed' do
-      expect(response).to have_http_status(:not_found)
+    context 'with the password' do
+      before { delete '/api/v1/users', params: { user: { current_password: current_password } } }
+
+      it_behaves_like 'no_content status'
+
+      it 'deletes the account' do
+        expect(User.exists?(user.id)).to be(false)
+      end
+
+      it 'confirms the deletion by email' do
+        expect(ActionMailer::Base.deliveries.last.subject).to end_with('Votre compte Fandex a été supprimé')
+      end
+
+      it 'signs the user out' do
+        get '/api/v1/users/me'
+        expect(response).to have_http_status(:unauthorized)
+      end
     end
 
-    it 'keeps the account' do
-      expect(User.exists?(user.id)).to be(true)
+    context 'with a wrong password' do
+      let(:current_password) { 'wrong' }
+
+      before { delete '/api/v1/users', params: { user: { current_password: current_password } } }
+
+      it_behaves_like 'unprocessable_entity status'
+
+      it 'keeps the account' do
+        expect(User.exists?(user.id)).to be(true)
+      end
+
+      it 'returns the password error' do
+        expect(json_response['errors'].keys).to eq(['current_password'])
+      end
+    end
+
+    context 'when the account cannot be deleted' do
+      before do
+        # rubocop:disable-next RSpec/AnyInstance
+        allow_any_instance_of(User).to receive(:destroy!).and_raise(ActiveRecord::RecordNotDestroyed)
+        delete '/api/v1/users', params: { user: { current_password: current_password } }
+      end
+
+      it_behaves_like 'unprocessable_entity status'
+
+      it 'keeps the user signed in' do
+        get '/api/v1/users/me'
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    context 'without password' do
+      before { delete '/api/v1/users' }
+
+      it_behaves_like 'unprocessable_entity status'
+
+      it 'keeps the account' do
+        expect(User.exists?(user.id)).to be(true)
+      end
     end
   end
 

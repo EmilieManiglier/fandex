@@ -42,6 +42,7 @@ fr:
         suspended_at: Suspendu le
         password: Mot de passe
         password_confirmation: Confirmation du mot de passe
+        current_password: Le mot de passe actuel
         confirmation_code: Le code
         terms_accepted: Les conditions générales d'utilisation
       term:
@@ -66,6 +67,8 @@ fr:
               too_many_attempts: a été saisi trop de fois, demandez-en un nouveau dans une heure
             email:
               already_confirmed: est déjà confirmé, vous pouvez vous connecter
+            base:
+              account_not_deleted: Le compte n'a pas pu être supprimé, veuillez réessayer
       messages:
         record_invalid: 'La validation a échoué : %{errors}'
         restrict_dependent_destroy:

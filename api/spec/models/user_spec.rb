@@ -236,6 +236,19 @@ RSpec.describe User do
     end
   end
 
+  describe '#close_account!' do
+    let!(:user) { create(:user) }
+
+    it 'deletes the user' do
+      expect { user.close_account! }.to change(described_class, :count).by(-1)
+    end
+
+    it 'confirms the deletion by email' do
+      user.close_account!
+      expect(ActionMailer::Base.deliveries.last.text_part.body.decoded).to include("Comme vous l'avez demandé")
+    end
+  end
+
   describe 'confirmation on sign up' do
     let!(:user) { create(:user, :unconfirmed) }
 

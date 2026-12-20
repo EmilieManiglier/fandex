@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { CarouselItem } from '~/components/ui/Carousel.vue';
-import { ROUTES } from '~/constants/routeNames';
+import { toast } from '@yusufceng1z/ding-vue';
+import { ACCOUNT_DELETED_QUERY, ROUTES } from '~/constants/routeNames';
 import type { PaginatedWorks } from '~/types/work';
 import HomeFaq from './-components/HomeFaq.vue';
 import HomeFormats from './-components/HomeFormats.vue';
@@ -19,6 +20,16 @@ useSeoMeta({
   ogDescription: SEO_DESCRIPTION,
   ogType: 'website',
   twitterCard: 'summary_large_image'
+});
+
+const route = useRoute();
+
+// The query is removed once shown, so that reloading the page does not confirm the deletion again
+onMounted(() => {
+  if (route.query.compte !== ACCOUNT_DELETED_QUERY.compte) return;
+
+  toast.success('Votre compte a été supprimé');
+  navigateTo({ query: {} }, { replace: true });
 });
 
 // Lets search engines show a search box for the site in their results

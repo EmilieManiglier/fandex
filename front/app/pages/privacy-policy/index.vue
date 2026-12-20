@@ -216,7 +216,12 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
           ou sur demande ;
         </li>
         <li>rectification, directement depuis votre profil ou sur demande ;</li>
-        <li>effacement, notamment par la suppression de votre compte ;</li>
+        <li>
+          effacement, notamment en supprimant votre compte depuis
+          <NuxtLink :to="ROUTES.profileSecurity"
+            >votre profil, dans « Sécurité et données »</NuxtLink
+          >, ou sur demande ;
+        </li>
         <li>
           portabilité, dans un format structuré et lisible par machine (fichier JSON téléchargeable
           depuis votre profil) ;

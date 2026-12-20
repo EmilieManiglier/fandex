@@ -64,6 +64,12 @@ module Rack
       req.ip if (req.get? || req.head?) && req.path.match?(data_export_path)
     end
 
+    # Throttle account deletions to 10 per hour per IP address: each attempt checks the password
+    account_path = %r{\A/api/v1/users(?:\.[^/]+)?\z}
+    throttle('account_deletion/ip', limit: 10, period: 1.hour) do |req|
+      req.ip if req.delete? && req.path.match?(account_path)
+    end
+
     self.throttled_responder = lambda do |request|
       message = case request.env['rack.attack.matched']
                 when 'password_reset/ip' then 'Too many password reset attempts. Please try again later.'
@@ -74,6 +80,7 @@ module Rack
                 when 'works_suggestions/ip' then 'Too many search requests. Please try again later.'
                 when 'works_facets/ip' then 'Too many filter requests. Please try again later.'
                 when 'data_export/ip' then 'Too many data exports. Please try again later.'
+                when 'account_deletion/ip' then 'Too many account deletion attempts. Please try again later.'
                 else 'Too many requests. Please try again later.'
                 end
 

@@ -118,6 +118,20 @@ fr:
         Un administrateur a supprimé votre compte Fandex. Toutes ses données (listes, notes,
         commentaires) ont été définitivement effacées.
       text2: Pour toute question, répondez simplement à cet email.
+    # Sent to the user when they delete their account from their profile
+    account_closed:
+      subject: Votre compte Fandex a été supprimé
+      preheader: Votre compte Fandex a été supprimé à votre demande.
+      eyebrow: Compte supprimé
+      title: Votre compte a été supprimé
+      hello: Bonjour %{username},
+      text1: >-
+        Comme vous l'avez demandé, votre compte Fandex a été supprimé. Toutes ses données (listes,
+        notes, commentaires) ont été définitivement effacées.
+      text2: Merci d'avoir utilisé Fandex. Vous pouvez créer un nouveau compte à tout moment.
+      warning: >-
+        Vous n'êtes pas à l'origine de cette suppression ? Répondez immédiatement à cet email
+        pour nous le signaler.
     # Comment written by an admin, shown in the account notices
     admin_comment:
       label: Message de l'administrateur

@@ -23,6 +23,24 @@ module Api
           head :created
         end
 
+        # The password is asked again: a session left open on a shared device must not be enough to delete
+        # the account and all its data
+        def destroy
+          current_password = params.dig(:user, :current_password)
+
+          unless resource.valid_password?(current_password)
+            resource.errors.add(:current_password, current_password.blank? ? :blank : :invalid)
+            return render json: { errors: resource.errors }, status: :unprocessable_content
+          end
+
+          resource.close_account!
+          sign_out(resource_name)
+          head :no_content
+        rescue ActiveRecord::RecordNotDestroyed
+          resource.errors.add(:base, :account_not_deleted)
+          render json: { errors: resource.errors }, status: :unprocessable_content
+        end
+
         def check_username
           username = params[:username].to_s.strip
           exists = User.exists?(username: username)
