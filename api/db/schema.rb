@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -343,7 +343,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_170000) do
     t.index ["search_document"], name: "index_works_on_search_document", opclass: :gin_trgm_ops, using: :gin
     t.index ["search_title"], name: "index_works_on_search_title_prefix", opclass: :text_pattern_ops
     t.index ["slug"], name: "index_works_on_slug", unique: true
-    t.index ["tmdb_id"], name: "index_works_on_tmdb_id", unique: true
+    t.index ["tmdb_id"], name: "index_works_on_movie_tmdb_id", unique: true, where: "((work_type)::text = 'movie'::text)"
+    t.index ["tmdb_id"], name: "index_works_on_tv_tmdb_id", unique: true, where: "((work_type)::text <> 'movie'::text)"
     t.index ["work_type"], name: "index_works_on_work_type"
   end
 

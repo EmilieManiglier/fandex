@@ -108,7 +108,9 @@ class ExternalWorkSearch < ApplicationService
   # Flags the results already in the catalog, so the admin can open them instead of creating a duplicate
   def with_existing_works(results)
     id_column = results.first&.dig(:source) == 'anilist' ? :anilist_id : :tmdb_id
-    slugs = Work.where(id_column => results.pluck(id_column)).pluck(id_column, :slug).to_h
+    ids = results.pluck(id_column)
+    works = id_column == :tmdb_id ? Work.with_tmdb_id(ids, tmdb_type) : Work.where(anilist_id: ids)
+    slugs = works.pluck(id_column, :slug).to_h
 
     results.map { |result| result.merge(existing_work_slug: slugs[result[id_column]]) }
   end

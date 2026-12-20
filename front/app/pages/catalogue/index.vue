@@ -15,7 +15,12 @@ useSeoMeta({
     'Découvrez une vaste collection de tous genres sur Fandex. Suivez, notez et partagez vos avis sur vos œuvres préférées.'
 });
 
-const { currentPage, worksData, facets, blockingFilter, ready } = useCatalogueWorks();
+const WORKS_PER_PAGE = 60;
+
+const { currentPage, worksData, facets, blockingFilter, ready } = useCatalogueWorks(undefined, {
+  limit: WORKS_PER_PAGE,
+  refreshOnListSave: true
+});
 const { search } = useCatalogueFilters();
 await ready;
 </script>
@@ -57,10 +62,10 @@ await ready;
 
     <div
       v-else-if="worksData"
-      class="my-12 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5"
+      class="my-12 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 xl:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
     >
       <TransitionGroup name="work-list" tag="div" class="contents">
-        <WorkCard v-for="work in worksData.works" :key="work.slug" :work="work" />
+        <WorkCard v-for="work in worksData.works" :key="work.slug" :work="work" fluid />
       </TransitionGroup>
     </div>
 

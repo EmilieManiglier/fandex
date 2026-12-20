@@ -115,7 +115,8 @@ RSpec.describe List do
     end
 
     it 'allows a custom list with the to watch slug once the default list is deleted' do
-      user.lists.find_by(slug: 'to-watch').destroy
+      # Deleted before default lists were locked: delete bypasses the callback preventing it
+      user.lists.find_by(slug: 'to-watch').delete
       expect(build(:list, user: user, slug: 'to-watch')).to be_valid
     end
   end
@@ -195,32 +196,30 @@ RSpec.describe List do
     end
   end
 
-  describe 'prevent favorites deletion' do
+  describe 'prevent default list deletion' do
     let(:user) { create(:user) }
-    let(:favorites_list) { user.favorites_list }
 
-    it 'prevents deleting the favorites list' do
-      expect(favorites_list.destroy).to be false
-    end
-
-    it 'adds an error when deleting the favorites list' do
-      favorites_list.destroy
-
-      expect(favorites_list.errors[:base]).to include('Cannot delete the favorites list')
-    end
-
-    it 'keeps the favorites list' do
-      favorites_list.destroy
-
-      expect(user.reload.favorites_list).to be_present
-    end
-
-    ['to-watch', 'watched'].each do |default_slug|
-      it "allows deleting the #{default_slug} default list" do
-        user.lists.find_by(slug: default_slug).destroy
-
-        expect(user.lists.exists?(slug: default_slug)).to be false
+    described_class::DEFAULT_LISTS.each_key do |default_slug|
+      it "prevents deleting the #{default_slug} default list" do
+        expect(user.lists.find_by!(slug: default_slug).destroy).to be false
       end
+
+      it "keeps the #{default_slug} default list" do
+        user.lists.find_by!(slug: default_slug).destroy
+
+        expect(user.lists.exists?(slug: default_slug)).to be true
+      end
+    end
+
+    it 'adds an error when deleting a default list' do
+      list = user.favorites_list
+      list.destroy
+
+      expect(list.errors[:base]).to include('Cannot delete a default list')
+    end
+
+    it 'allows renaming the watched default list' do
+      expect(user.lists.find_by!(slug: 'watched').update(name: 'Déjà vus')).to be true
     end
 
     it 'allows deleting regular lists' do
@@ -301,6 +300,27 @@ RSpec.describe List do
 
     it '.default_first orders default lists before custom lists' do
       expect(user.lists.default_first.last).to eq(custom_list)
+    end
+  end
+
+  describe '.watched_work_ids_for' do
+    let(:user) { create(:user) }
+    let(:main_work) { create(:work, work_type: 'serie') }
+    let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+    let(:other_work) { create(:work) }
+
+    before { user.lists.find_by!(slug: described_class::WATCHED_SLUG).list_works.create!(work: main_work) }
+
+    it 'returns the ids of the works in the "Vu" list of the user, with the main works of seasons' do
+      expect(described_class.watched_work_ids_for(user: user, works: [season, other_work])).to eq(Set[main_work.id])
+    end
+
+    it 'returns nil without user' do
+      expect(described_class.watched_work_ids_for(user: nil, works: [main_work])).to be_nil
+    end
+
+    it 'ignores the "Vu" list of other users' do
+      expect(described_class.watched_work_ids_for(user: create(:user), works: [main_work])).to be_empty
     end
   end
 end

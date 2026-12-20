@@ -55,6 +55,9 @@ class Work < ApplicationRecord
     'manhwa' => 'chapter'
   }.freeze
 
+  # Work types found among the TMDB TV shows, the other ones among the TMDB movies
+  TMDB_TV_WORK_TYPES = ['serie', 'anime'].freeze
+
   FILTERABLE_SCOPES = {
     with_poster: :with_poster,
     with_release_date: :with_release_date,
@@ -75,9 +78,15 @@ class Work < ApplicationRecord
     THEN works.original_language ELSE '#{OTHER_CONTENT_LANGUAGE}' END
   SQL
 
+  # TMDB numbers movies and TV shows separately: a movie and a TV show can share the same id
+  scope :with_tmdb_id, lambda { |tmdb_id, tmdb_type|
+    where(tmdb_id: tmdb_id, work_type: tmdb_type.to_sym == :movie ? 'movie' : TMDB_TV_WORK_TYPES)
+  }
+
   validates :title, :slug, :work_type, presence: true
   validates :slug, uniqueness: true
-  validates :tmdb_id, :anilist_id, uniqueness: true, allow_nil: true
+  validates :anilist_id, uniqueness: true, allow_nil: true
+  validate :tmdb_id_unique_for_tmdb_type, if: :tmdb_id?
   validates :season_number, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :episode_count, :chapter_count, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :season_number, presence: true, if: :parent_work_id?
@@ -249,7 +258,18 @@ class Work < ApplicationRecord
     banner
   end
 
+  # Kind of the work on TMDB, whose movies and TV shows are numbered separately
+  def tmdb_type
+    movie? ? :movie : :tv
+  end
+
   private
+
+  def tmdb_id_unique_for_tmdb_type
+    return unless Work.with_tmdb_id(tmdb_id, tmdb_type).where.not(id: id).exists?
+
+    errors.add(:tmdb_id, :taken)
+  end
 
   # Specials (season 0) are not a first season: TMDB lists them before season 1
   def first_regular_season?

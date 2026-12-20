@@ -37,8 +37,8 @@ const works = computed(() => {
             'rounded-tr-lg rounded-br-lg': index === works.length - 1
           }"
         >
-          <NuxtImg
-            :src="work.poster ?? undefined"
+          <WorkPoster
+            :src="work.poster"
             :alt="work.title"
             width="160"
             height="220"

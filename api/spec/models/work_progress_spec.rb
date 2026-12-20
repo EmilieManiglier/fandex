@@ -118,6 +118,78 @@ RSpec.describe WorkProgress do
     end
   end
 
+  describe '.track adding the started work to the "Vu" list' do
+    let(:user) { create(:user) }
+    let(:watched_list) { user.lists.find_by!(slug: List::WATCHED_SLUG) }
+    let(:work) { create(:work, work_type: 'manga', chapter_count: 10) }
+
+    it 'adds a work from the first chapter read' do
+      described_class.track(user: user, work: work, current_unit: 1)
+
+      expect(watched_list.works).to include(work)
+    end
+
+    it 'adds a work whose total is unknown' do
+      unknown_total_work = create(:work, work_type: 'manga', chapter_count: nil)
+      described_class.track(user: user, work: unknown_total_work, current_unit: 1)
+
+      expect(watched_list.works).to include(unknown_total_work)
+    end
+
+    it 'does not add a work without any chapter read' do
+      described_class.track(user: user, work: work, current_unit: 0)
+
+      expect(watched_list.works).not_to include(work)
+    end
+
+    it 'removes the work from the "À voir" list' do
+      user.lists.find_by!(slug: List::TO_WATCH_SLUG).list_works.create!(work: work)
+      described_class.track(user: user, work: work, current_unit: 1)
+
+      expect(user.lists.find_by!(slug: List::TO_WATCH_SLUG).works).not_to include(work)
+    end
+
+    it 'keeps the work once in the list when the progression goes on' do
+      described_class.track(user: user, work: work, current_unit: 1)
+      described_class.track(user: user, work: work, current_unit: 2)
+
+      expect(watched_list.list_works.where(work: work).count).to eq(1)
+    end
+
+    it 'leaves the work in "À voir" when the user moved it back there while going on' do
+      described_class.track(user: user, work: work, current_unit: 1)
+      to_watch_list = user.lists.find_by!(slug: List::TO_WATCH_SLUG)
+      to_watch_list.list_works.create!(work: work)
+      described_class.track(user: user, work: work, current_unit: 2)
+
+      expect(to_watch_list.works).to include(work)
+    end
+
+    it 'adds the work again when started over from 0' do
+      described_class.track(user: user, work: work, current_unit: 1)
+      described_class.track(user: user, work: work, current_unit: 0)
+      watched_list.list_works.destroy_all
+      described_class.track(user: user, work: work, current_unit: 1)
+
+      expect(watched_list.works).to include(work)
+    end
+
+    it 'adds the main work of a season' do
+      main_work = create(:work, work_type: 'serie', episode_count: nil)
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 2, episode_count: 5)
+      season = create(:work, work_type: 'serie', parent_work: main_work, season_number: 1, episode_count: 5)
+      described_class.track(user: user, work: season, current_unit: 1)
+
+      expect(watched_list.works).to eq([main_work])
+    end
+
+    it 'does nothing when the user deleted the list before default lists were locked' do
+      watched_list.delete
+
+      expect(described_class.track(user: user, work: work, current_unit: 1).errors).to be_empty
+    end
+  end
+
   describe '.summary_for' do
     let(:user) { create(:user) }
     let(:work) { create(:work, work_type: 'serie', episode_count: nil) }

@@ -7,6 +7,9 @@ module Api
       SUGGESTIONS_DEFAULT_LIMIT = 10
       SUGGESTIONS_MAX_LIMIT = 15
       SUGGESTIONS_MIN_SEARCH_LENGTH = 2
+      INDEX_DEFAULT_LIMIT = 20
+      # Keeps a page cheap to serialize: the catalogue asks for 60 works
+      INDEX_MAX_LIMIT = 100
 
       before_action :require_admin, only: [:create, :update, :destroy]
       before_action :set_work, only: [:show, :update, :destroy]
@@ -15,11 +18,13 @@ module Api
       def index
         works = works_query.results
 
-        pagy, works = pagy(works, limit: params[:limit] || 20, page: params[:page] || 1)
+        pagy, works = pagy(works, limit: index_limit, page: params[:page] || 1)
 
         render json: {
           works: WorkSerializer.render_as_json(
-            works, next_seasons: WorkProgress.next_seasons_for(user: current_user, works: works)
+            works,
+            next_seasons: WorkProgress.next_seasons_for(user: current_user, works: works),
+            watched_work_ids: List.watched_work_ids_for(user: current_user, works: works)
           ),
           meta: pagy_meta(pagy)
         }, status: :ok
@@ -124,6 +129,10 @@ module Api
         return render401 unless current_user
 
         @list = current_user.lists.find_by!(slug: params.expect(:list))
+      end
+
+      def index_limit
+        params.fetch(:limit, INDEX_DEFAULT_LIMIT).to_i.clamp(1, INDEX_MAX_LIMIT)
       end
 
       def suggestions_limit

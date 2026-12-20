@@ -91,7 +91,8 @@ RSpec.describe ListWork do
       let(:custom_to_watch_list) { create(:list, user: user, name: 'To watch') }
 
       before do
-        to_watch_list.destroy!
+        # Deleted before default lists were locked: delete bypasses the callback preventing it
+        to_watch_list.delete
         custom_to_watch_list.works << work
         watched_list.works << work
       end

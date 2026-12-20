@@ -19,9 +19,19 @@ class WorkProgress < ApplicationRecord
     transaction do
       User.where(id: user.id).lock.pick(:id)
       progress = find_or_initialize_by(user: user, work: work)
-      progress.update(current_unit: current_unit)
+      saved = progress.update(current_unit: current_unit)
+      add_to_watched_list(user: user, work: work) if saved && progress.just_started?
       progress
     end
+  end
+
+  # A work goes to the "Vu" list of the user from the first episode or chapter, which removes it from "À voir".
+  # Only once: a user who moves it back to "À voir" keeps it there while going on.
+  # Default lists hold main works only: a season adds its main work. Lists deleted before default lists were
+  # locked are not created again.
+  def self.add_to_watched_list(user:, work:)
+    watched_list = user.lists.find_by(slug: List::WATCHED_SLUG, is_auto_list: true)
+    watched_list&.list_works&.find_or_create_by(work: work.season_group)
   end
 
   # Returns the user progression in a work as a hash, nil when there is none.
@@ -105,6 +115,11 @@ class WorkProgress < ApplicationRecord
     return nil unless total
 
     [((current_unit.to_f / total) * 100).round, 100].min
+  end
+
+  # The first episode watched or chapter read was just saved, the progression being new or at 0 before
+  def just_started?
+    current_unit.to_i.positive? && current_unit_before_last_save.to_i.zero?
   end
 
   # Percentage of the work completed, nil when the total is unknown (e.g. an ongoing manga)

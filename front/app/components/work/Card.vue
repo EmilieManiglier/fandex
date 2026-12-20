@@ -13,7 +13,7 @@ const {
 } = defineProps<{
   work: Work | FranchiseWork;
   fixedSize?: boolean;
-  // Fills its grid cell, up to the width of a fixed size card, with the poster keeping its ratio
+  // Fills its grid cell, with the poster keeping its ratio
   fluid?: boolean;
   // Groups of actions following the favorite in the menu of the poster, "Ajouter à une liste" by default
   // (e.g. a list page offers to move, copy or remove the work instead)
@@ -21,7 +21,7 @@ const {
 }>();
 
 const articleClass = computed(() => {
-  if (fluid) return 'w-full max-w-52';
+  if (fluid) return 'w-full';
   return fixedSize ? 'w-35 md:w-48 lg:w-52' : 'h-auto w-auto';
 });
 
@@ -48,6 +48,8 @@ const nextSeasonLabel = computed(() => {
   const isRead = progressUnitByWorkType[work.work_type] === 'chapter';
   return `Saison ${nextSeason.season_number} ${isRead ? 'à lire' : 'à voir'}`;
 });
+
+const isWatched = computed(() => 'watched' in work && !!work.watched);
 
 const isFavoriteLoading = ref(false);
 const isFavorite = computed(() => isInFavorites(work.slug));
@@ -117,7 +119,7 @@ async function handleFavoriteClick() {
             }"
           >
             <UButton
-              class="absolute top-2 right-2 z-30 h-8 w-8 shrink-0 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+              class="absolute top-2 right-2 z-30 h-8 w-8 shrink-0 rounded-full"
               :icon="isFavorite ? 'ic:round-favorite' : 'lucide:heart'"
               :loading="isFavoriteLoading"
               :variant="isFavorite ? 'solid' : 'outline'"
@@ -137,8 +139,7 @@ async function handleFavoriteClick() {
             {{ workTypeLabels[work.work_type] }}
           </UBadge>
 
-          <NuxtImg
-            v-if="work.poster"
+          <WorkPoster
             :src="work.poster"
             :alt="work.title"
             loading="lazy"
@@ -146,8 +147,6 @@ async function handleFavoriteClick() {
             height="450"
             class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
           />
-
-          <WorkPosterFallback v-else />
 
           <div
             v-if="work.genres?.length || work.synopsis"
@@ -167,16 +166,20 @@ async function handleFavoriteClick() {
 
         <p class="mt-2 mb-1 line-clamp-3 text-sm font-semibold">{{ work.title }}</p>
 
-        <UBadge
-          v-if="nextSeasonLabel"
-          color="primary"
-          variant="subtle"
-          size="sm"
-          icon="lucide:clapperboard"
-          class="mb-1"
-        >
-          {{ nextSeasonLabel }}
-        </UBadge>
+        <div v-if="isWatched || nextSeasonLabel" class="mb-1 flex flex-wrap gap-1">
+          <UBadge v-if="isWatched" color="success" variant="subtle" size="sm" icon="lucide:eye">
+            Vu
+          </UBadge>
+          <UBadge
+            v-if="nextSeasonLabel"
+            color="primary"
+            variant="subtle"
+            size="sm"
+            icon="lucide:clapperboard"
+          >
+            {{ nextSeasonLabel }}
+          </UBadge>
+        </div>
 
         <div v-if="work.global_rating" class="flex items-center gap-1">
           <UIcon name="i-ph-star-fill" class="text-warning h-3 w-3 shrink-0" />
@@ -219,7 +222,7 @@ async function handleFavoriteClick() {
             variant="ghost"
             icon="lucide:ellipsis-vertical"
             :loading="isFavoriteLoading"
-            class="size-10 justify-center rounded-full border border-white/20 bg-black/60 p-0 text-white backdrop-blur-sm hover:bg-black/80 lg:size-9 pointer-fine:not-group-hover:not-group-focus-within:not-data-[state=open]:sr-only"
+            class="size-10 justify-center rounded-full border border-white/20 bg-black/60 p-0 text-white backdrop-blur-sm hover:bg-black/80 lg:size-9"
             :aria-label="`Actions pour ${work.title}`"
           />
         </UDropdownMenu>

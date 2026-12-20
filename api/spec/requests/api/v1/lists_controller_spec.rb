@@ -342,7 +342,7 @@ RSpec.describe Api::V1::ListsController do
         it_behaves_like 'unprocessable_entity status'
 
         it 'returns an error' do
-          expect(json_response['errors']).to include('Cannot delete the favorites list')
+          expect(json_response['errors']).to include('Cannot delete a default list')
         end
 
         it 'does not delete the list' do
@@ -353,10 +353,20 @@ RSpec.describe Api::V1::ListsController do
       context 'when deleting the to watch default list' do
         before { delete '/api/v1/lists/to-watch' }
 
-        it_behaves_like 'no_content status'
+        it_behaves_like 'unprocessable_entity status'
 
-        it 'deletes the list' do
-          expect(user.lists.exists?(slug: 'to-watch')).to be false
+        it 'does not delete the list' do
+          expect(user.lists.exists?(slug: 'to-watch')).to be true
+        end
+      end
+
+      context 'when deleting the watched default list' do
+        before { delete '/api/v1/lists/watched' }
+
+        it_behaves_like 'unprocessable_entity status'
+
+        it 'does not delete the list' do
+          expect(user.lists.exists?(slug: 'watched')).to be true
         end
       end
     end

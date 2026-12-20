@@ -3,6 +3,36 @@
 require 'rails_helper'
 
 RSpec.describe Work do
+  describe 'tmdb_id uniqueness' do
+    it 'rejects a second movie with the same TMDB id' do
+      create(:work, work_type: 'movie', tmdb_id: 68_734)
+
+      expect(build(:work, work_type: 'movie', tmdb_id: 68_734)).not_to be_valid
+    end
+
+    it 'rejects a series and an anime with the same TMDB id, both TV shows on TMDB' do
+      create(:work, work_type: 'serie', tmdb_id: 68_734)
+
+      expect(build(:work, work_type: 'anime', tmdb_id: 68_734)).not_to be_valid
+    end
+
+    it 'accepts a movie and a series with the same TMDB id, numbered separately on TMDB' do
+      create(:work, work_type: 'serie', tmdb_id: 68_734)
+
+      expect(build(:work, work_type: 'movie', tmdb_id: 68_734)).to be_valid
+    end
+  end
+
+  describe '.with_tmdb_id' do
+    let!(:movie) { create(:work, work_type: 'movie', tmdb_id: 68_734) }
+
+    it 'returns the work of the given TMDB type' do
+      create(:work, work_type: 'serie', tmdb_id: 68_734)
+
+      expect(described_class.with_tmdb_id(68_734, :movie)).to eq([movie])
+    end
+  end
+
   describe 'franchise of a season' do
     let(:main_work) { create(:work) }
 

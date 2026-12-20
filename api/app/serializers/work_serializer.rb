@@ -30,6 +30,12 @@ class WorkSerializer < ApplicationSerializer
     options[:next_seasons]&.[](work.id)
   end
 
+  # Given by the works list for the signed in user (see List.watched_work_ids_for), null elsewhere
+  field :watched, default: nil do |work, options|
+    watched_ids = options[:watched_work_ids]
+    watched_ids && [work.id, work.parent_work_id].any? { |id| watched_ids.include?(id) }
+  end
+
   field :genres do |work|
     work.genres.map do |genre|
       {

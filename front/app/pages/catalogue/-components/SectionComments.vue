@@ -89,7 +89,7 @@ async function handleDeleteComment(comment: WorkComment) {
 </script>
 
 <template>
-  <section class="app-container my-8">
+  <section class="app-container mb-8 pt-2">
     <div class="border-border mb-6 gap-6 border-t pt-12">
       <p class="subtext mb-1">Espace membres</p>
 

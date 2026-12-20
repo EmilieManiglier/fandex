@@ -75,7 +75,11 @@ export default defineNuxtConfig({
     release: { name: SENTRY_RELEASE },
     telemetry: false
   },
+  // Images are resized by TMDB rather than by Vercel, whose image optimization is billed per transformation
   image: {
-    domains: ['image.tmdb.org']
+    provider: 'tmdb',
+    providers: {
+      tmdb: { provider: '~/providers/tmdb' }
+    }
   }
 });

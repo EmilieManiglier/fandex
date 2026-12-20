@@ -4,9 +4,9 @@
 # It belongs to a user and has many seasons through user season entries.
 # It also has many works through list_works.
 # A list is uniquely identified by its slug within a user.
-# Default lists ("Favoris", "À voir", "Vu") are auto-lists created for every user.
+# Default lists ("Favoris", "À voir", "Vu") are auto-lists created for every user, which cannot be deleted.
 # Their slug never changes so they stay identifiable once renamed.
-# "Favoris" is locked: its name and slug are reserved and it cannot be renamed or deleted.
+# "Favoris" is locked: its name and slug are reserved and it cannot be renamed.
 class List < ApplicationRecord
   FAVORITES_SLUG = 'favorites'
   TO_WATCH_SLUG = 'to-watch'
@@ -41,12 +41,25 @@ class List < ApplicationRecord
   validate :cannot_have_favorites_name, unless: :favorites?
 
   before_validation :generate_slug, if: :should_generate_slug?
-  before_destroy :prevent_favorites_deletion
+  before_destroy :prevent_default_list_deletion
 
   scope :favorites, -> { where(slug: FAVORITES_SLUG, is_auto_list: true) }
   scope :default_lists, -> { where(slug: DEFAULT_LISTS.keys, is_auto_list: true) }
   scope :custom, -> { where(is_auto_list: false) }
   scope :default_first, -> { order(is_auto_list: :desc, created_at: :asc, id: :asc) }
+
+  # Ids of the given works in the "Vu" list of the user, a season counting as watched with its main work.
+  # Nil without user, so that the works of a signed out visitor are neither watched nor unwatched.
+  def self.watched_work_ids_for(user:, works:)
+    return nil unless user
+
+    work_ids = works.flat_map { |work| [work.id, work.parent_work_id] }.compact
+    Set.new(
+      ListWork.joins(:list)
+              .where(work_id: work_ids, lists: { user_id: user.id, slug: WATCHED_SLUG, is_auto_list: true })
+              .pluck(:work_id)
+    )
+  end
 
   def favorites?
     slug == FAVORITES_SLUG && is_auto_list?
@@ -87,10 +100,10 @@ class List < ApplicationRecord
   end
 
   # Still deleted along with its user, when the account is deleted
-  def prevent_favorites_deletion
-    return if !favorites? || destroyed_by_association
+  def prevent_default_list_deletion
+    return if !is_auto_list? || !DEFAULT_LISTS.key?(slug) || destroyed_by_association
 
-    errors.add(:base, 'Cannot delete the favorites list')
+    errors.add(:base, 'Cannot delete a default list')
     throw(:abort)
   end
 end

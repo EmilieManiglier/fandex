@@ -133,6 +133,9 @@ const worksCountLabel = computed(() => {
   return `${formatExactCount(count)} œuvre${count > 1 ? 's' : ''}`;
 });
 
+// Default lists ("À voir", "Vu") can be renamed but not deleted
+const isDeletable = computed(() => !list.value?.is_auto_list);
+
 // Managing the list is secondary: its actions are grouped in a menu next to the main action
 const listMenuItems = computed<DropdownMenuItem[]>(() => [
   {
@@ -140,12 +143,16 @@ const listMenuItems = computed<DropdownMenuItem[]>(() => [
     icon: 'lucide:pencil',
     onSelect: () => (listModalOpen.value = true)
   },
-  {
-    label: 'Supprimer la liste',
-    icon: 'lucide:trash-2',
-    color: 'error',
-    onSelect: () => (deleteModalOpen.value = true)
-  }
+  ...(isDeletable.value
+    ? [
+        {
+          label: 'Supprimer la liste',
+          icon: 'lucide:trash-2',
+          color: 'error' as const,
+          onSelect: () => (deleteModalOpen.value = true)
+        }
+      ]
+    : [])
 ]);
 
 function openRemoveWorkModal(work: Work) {
@@ -221,7 +228,7 @@ async function handleDeleteList() {
       </UModal>
 
       <ConfirmModal
-        v-if="!isFavoritesList"
+        v-if="isDeletable"
         v-model:open="deleteModalOpen"
         title="Supprimer cette liste ?"
         description="Cette action est irréversible. Les œuvres qu'elle contient ne seront pas supprimées."
