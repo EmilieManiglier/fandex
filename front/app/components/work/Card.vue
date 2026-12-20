@@ -166,7 +166,14 @@ async function handleFavoriteClick() {
 
         <p class="mt-2 mb-1 line-clamp-3 text-sm font-semibold">{{ work.title }}</p>
 
-        <div v-if="isWatched || nextSeasonLabel" class="mb-1 flex flex-wrap gap-1">
+        <div
+          v-if="work.global_rating || isWatched || nextSeasonLabel"
+          class="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+        >
+          <div v-if="work.global_rating" class="flex items-center gap-1">
+            <UIcon name="i-ph-star-fill" class="text-warning h-3 w-3 shrink-0" />
+            <span class="text-warning text-xs">{{ work.global_rating }}</span>
+          </div>
           <UBadge v-if="isWatched" color="success" variant="subtle" size="sm" icon="lucide:eye">
             Vu
           </UBadge>
@@ -179,11 +186,6 @@ async function handleFavoriteClick() {
           >
             {{ nextSeasonLabel }}
           </UBadge>
-        </div>
-
-        <div v-if="work.global_rating" class="flex items-center gap-1">
-          <UIcon name="i-ph-star-fill" class="text-warning h-3 w-3 shrink-0" />
-          <span class="text-warning text-xs">{{ work.global_rating }}</span>
         </div>
 
         <p class="flex flex-wrap items-center gap-1 text-xs text-gray-400">
