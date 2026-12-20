@@ -56,7 +56,7 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_movie(tmdb_movie, results, client)
-    existing = Work.find_by(tmdb_id: tmdb_movie['id'])
+    existing = Work.with_tmdb_id(tmdb_movie['id'], :movie).first
     return results[:skipped] += 1 if existing && !options[:update_existing]
 
     english_title = tmdb_english_title(client, :movie, tmdb_movie, existing)
@@ -122,7 +122,7 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_tv_show(tmdb_tv, results, client)
-    existing = Work.find_by(tmdb_id: tmdb_tv['id'])
+    existing = Work.with_tmdb_id(tmdb_tv['id'], :tv).first
     return results[:skipped] += 1 if existing && !options[:update_existing]
 
     english_title = tmdb_english_title(client, :tv, tmdb_tv, existing)
@@ -286,7 +286,11 @@ class WorkImporter < ApplicationService
       :with_genres,
       :'primary_release_date.gte',
       :'first_air_date.gte'
-    ).merge(sort_by: 'popularity.desc', include_adult: false)
+    ).merge(
+      sort_by: 'popularity.desc',
+      include_adult: false,
+      without_keywords: ExternalApis::Tmdb::Client::SEXUAL_CONTENT_KEYWORD_IDS
+    )
     return filters.merge(without_genres: EXCLUDED_TV_GENRE_IDS) if discovery_method == :discover_tv
 
     filters.merge('vote_count.gte': MIN_TMDB_MOVIE_VOTES)

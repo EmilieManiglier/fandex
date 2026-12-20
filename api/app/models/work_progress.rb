@@ -19,8 +19,29 @@ class WorkProgress < ApplicationRecord
     transaction do
       User.where(id: user.id).lock.pick(:id)
       progress = find_or_initialize_by(user: user, work: work)
-      progress.update(current_unit: current_unit)
+      add_to_watched_list(user: user, work: work) if progress.update(current_unit: current_unit) && progress.completed?
       progress
+    end
+  end
+
+  # A completed work goes to the "Vu" list of the user, when they still have it. Default lists hold main works
+  # only: a season adds its main work, once every season of it is completed (specials aside).
+  def self.add_to_watched_list(user:, work:)
+    watched_list = user.lists.find_by(slug: List::WATCHED_SLUG, is_auto_list: true)
+    main_work = work.season_group
+    return unless watched_list
+    return if work.parent_work_id? && !seasons_completed?(user: user, main_work: main_work)
+
+    watched_list.list_works.find_or_create_by(work: main_work)
+  end
+
+  def self.seasons_completed?(user:, main_work:)
+    seasons = main_work.seasons.reject { |season| season.season_number&.zero? }
+    current_units = user.work_progresses.where(work: seasons).pluck(:work_id, :current_unit).to_h
+
+    seasons.all? do |season|
+      total = known_total_of(season)
+      total && current_units[season.id].to_i >= total
     end
   end
 
@@ -105,6 +126,12 @@ class WorkProgress < ApplicationRecord
     return nil unless total
 
     [((current_unit.to_f / total) * 100).round, 100].min
+  end
+
+  # Every episode or chapter reached, never when the total is unknown
+  def completed?
+    total = known_total
+    total.present? && current_unit >= total
   end
 
   # Percentage of the work completed, nil when the total is unknown (e.g. an ongoing manga)

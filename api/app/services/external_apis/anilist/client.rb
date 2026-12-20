@@ -23,12 +23,15 @@ module ExternalApis
         bannerImage
       GRAPHQL
 
+      # Pornographic mangas, also excluded by isAdult: the genre is a safety net should AniList stop flagging one
+      EXCLUDED_GENRES = ['Hentai'].freeze
+
       # Variables left out (search, country) are ignored by AniList
       MANGA_PAGE_QUERY = <<~GRAPHQL.freeze
         query ($page: Int, $perPage: Int, $country: CountryCode, $search: String, $sort: [MediaSort]) {
           Page(page: $page, perPage: $perPage) {
             pageInfo { currentPage hasNextPage }
-            media(type: MANGA, format: MANGA, countryOfOrigin: $country, search: $search, isAdult: false, sort: $sort) {
+            media(type: MANGA, format: MANGA, countryOfOrigin: $country, search: $search, isAdult: false, genre_not_in: #{EXCLUDED_GENRES.to_json}, sort: $sort) {
               #{MEDIA_FIELDS}
             }
           }

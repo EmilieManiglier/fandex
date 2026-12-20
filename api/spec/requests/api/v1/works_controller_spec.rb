@@ -455,6 +455,38 @@ RSpec.describe Api::V1::WorksController do
         end
       end
 
+      describe 'watched' do
+        let(:user) { create(:user) }
+        let!(:watched_work) { create(:work) }
+        let!(:unwatched_work) { create(:work) }
+        let(:returned_works) { json_response['works'].to_h { |work| [work['slug'], work['watched']] } }
+
+        before { user.lists.find_by!(slug: List::WATCHED_SLUG).list_works.create!(work: watched_work) }
+
+        context 'when authenticated' do
+          before do
+            sign_in(user)
+            get '/api/v1/works', params: { limit: 100 }
+          end
+
+          it 'marks the work of the "Vu" list as watched' do
+            expect(returned_works[watched_work.slug]).to be(true)
+          end
+
+          it 'marks the other works as not watched' do
+            expect(returned_works[unwatched_work.slug]).to be(false)
+          end
+        end
+
+        context 'when not authenticated' do
+          before { get '/api/v1/works', params: { limit: 100 } }
+
+          it 'returns null' do
+            expect(returned_works.values.uniq).to eq([nil])
+          end
+        end
+      end
+
       describe 'user_rating' do
         let(:user) { create(:user) }
         let!(:high_rating_work) { create(:work) }

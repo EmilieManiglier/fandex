@@ -14,7 +14,8 @@ RSpec.describe 'api/v1/works', type: :request do
     get('list the catalogue works, or the works of a list of the current user') do
       tags 'Works'
       description 'For a signed in user, next_season gives the next season to follow of the main works ' \
-                  'they started (a season in progress, or the first one not watched).'
+                  'they started (a season in progress, or the first one not watched), and watched tells whether ' \
+                  'the work (or the main work of a season) is in their "Vu" list.'
       produces 'application/json'
       parameter name: :list, in: :query, type: :string, required: false, description: 'Slug of a list'
 
@@ -44,9 +45,10 @@ RSpec.describe 'api/v1/works', type: :request do
                            status: { type: :string, enum: ['to_watch', 'watching'] }
                          },
                          required: ['season_number', 'slug', 'status']
-                       }
+                       },
+                       watched: { type: :boolean, nullable: true, description: 'Null when signed out' }
                      },
-                     required: ['slug', 'next_season']
+                     required: ['slug', 'next_season', 'watched']
                    }
                  },
                  meta: { type: :object }

@@ -19,7 +19,9 @@ module Api
 
         render json: {
           works: WorkSerializer.render_as_json(
-            works, next_seasons: WorkProgress.next_seasons_for(user: current_user, works: works)
+            works,
+            next_seasons: WorkProgress.next_seasons_for(user: current_user, works: works),
+            watched_work_ids: current_user && List.watched_work_ids_for(user: current_user, works: works)
           ),
           meta: pagy_meta(pagy)
         }, status: :ok

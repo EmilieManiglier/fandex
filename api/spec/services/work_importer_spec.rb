@@ -48,6 +48,13 @@ RSpec.describe WorkImporter do
         expect(client).to have_received(discovery_method).with(hash_including(include_adult: false)).at_least(:once)
       end
 
+      it 'excludes the works with a sexual content keyword from the discovery' do
+        results
+        expect(client).to have_received(discovery_method)
+          .with(hash_including(without_keywords: ExternalApis::Tmdb::Client::SEXUAL_CONTENT_KEYWORD_IDS))
+          .at_least(:once)
+      end
+
       it 'imports works without imposing an absolute popularity threshold' do
         results
         expect(importer).to have_received(import_method).with(response['results'].last, any_args)
@@ -104,7 +111,11 @@ RSpec.describe WorkImporter do
       end
 
       define_method(:media_filters) do
-        base = { sort_by: 'popularity.desc', include_adult: false }
+        base = {
+          sort_by: 'popularity.desc',
+          include_adult: false,
+          without_keywords: ExternalApis::Tmdb::Client::SEXUAL_CONTENT_KEYWORD_IDS
+        }
         next base.merge(without_genres: described_class::EXCLUDED_TV_GENRE_IDS) if media_type == :tv
 
         base.merge('vote_count.gte': described_class::MIN_TMDB_MOVIE_VOTES)
@@ -192,6 +203,18 @@ RSpec.describe WorkImporter do
       create(:work, tmdb_id: 120)
       importer.call
       expect(client).not_to have_received(:movie_details)
+    end
+
+    it 'imports a movie sharing the TMDB id of a TV show' do
+      create(:work, work_type: 'serie', tmdb_id: 120)
+      expect(importer.call[:imported]).to eq(1)
+    end
+
+    it 'leaves the TV show sharing the TMDB id of the movie unchanged' do
+      show = create(:work, work_type: 'serie', title: 'Une série', tmdb_id: 120)
+      described_class.new(source: :tmdb, media_type: :movies, pages: 1, with_origin_country: 'US',
+                          update_existing: true).tap { |movie_importer| allow(movie_importer).to receive(:sleep) }.call
+      expect(show.reload.title).to eq('Une série')
     end
 
     it 'imports the movie when TMDB fails to return its details' do

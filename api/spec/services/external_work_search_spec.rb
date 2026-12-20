@@ -79,8 +79,13 @@ RSpec.describe ExternalWorkSearch do
     end
 
     it 'flags a work already in the catalog' do
-      create(:work, slug: 'solo-leveling-anime', tmdb_id: 127_532)
+      create(:work, work_type: 'anime', slug: 'solo-leveling-anime', tmdb_id: 127_532)
       expect(results.first[:existing_work_slug]).to eq('solo-leveling-anime')
+    end
+
+    it 'does not flag a movie sharing the TMDB id of the show' do
+      create(:work, work_type: 'movie', tmdb_id: 127_532)
+      expect(results.first[:existing_work_slug]).to be_nil
     end
   end
 

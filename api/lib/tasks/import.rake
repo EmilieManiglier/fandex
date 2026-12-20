@@ -76,6 +76,29 @@ namespace :import do
       puts "#{TmdbEnglishTitleBackfill.call} work(s) renamed"
     end
 
+    desc 'List the TMDB works with a sexual content keyword: rails import:tmdb:purge_sexual_content[confirm] ' \
+         'deletes them'
+    task :purge_sexual_content, [:confirm] => :environment do |_task, args|
+      dry_run = args[:confirm] != 'confirm'
+      works = TmdbSexualContentPurge.call(dry_run: dry_run)
+
+      works.each { |work| puts "- #{work.title} (#{work.work_type}, TMDB #{work.tmdb_id})" }
+      puts "#{works.size} work(s) #{dry_run ? 'to delete, run again with [confirm] to delete them' : 'deleted'}"
+    end
+
+    desc 'List the TV shows overwritten by the TMDB movie sharing their id: ' \
+         'rails import:tmdb:repair_overwritten_shows[confirm] repairs them from TMDB'
+    task :repair_overwritten_shows, [:confirm] => :environment do |_task, args|
+      dry_run = args[:confirm] != 'confirm'
+      shows = TmdbOverwrittenShowsRepair.call(dry_run: dry_run)
+
+      shows.each do |show|
+        franchise = show.franchise ? ", franchise #{show.franchise.name} to check" : ''
+        puts "- #{show.title} (TMDB #{show.tmdb_id}, seasons: #{show.seasons.map(&:title).join(', ')}#{franchise})"
+      end
+      puts "#{shows.size} show(s) #{dry_run ? 'to repair, run again with [confirm] to repair them' : 'repaired'}"
+    end
+
     desc 'Update existing works from TMDB'
     task update: :environment do
       tmdb_works = Work.where(source: 'tmdb').where.not(tmdb_id: nil)
@@ -110,7 +133,7 @@ namespace :import do
       client = ExternalApis::Tmdb::Client.new
       tmdb_movie = client.movie_details(tmdb_id)
 
-      if Work.exists?(tmdb_id: tmdb_id)
+      if Work.with_tmdb_id(tmdb_id, :movie).exists?
         puts "Work with TMDB ID #{tmdb_id} already exists"
       else
         attributes = ExternalApis::Tmdb::Mapper.movie_to_work(tmdb_movie)
@@ -131,7 +154,7 @@ namespace :import do
       client = ExternalApis::Tmdb::Client.new
       tmdb_tv = client.tv_details(tmdb_id)
 
-      existing = Work.find_by(tmdb_id: tmdb_id)
+      existing = Work.with_tmdb_id(tmdb_id, :tv).first
       if existing
         puts "Work with TMDB ID #{tmdb_id} already exists: #{existing.title}"
       else

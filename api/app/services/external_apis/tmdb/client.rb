@@ -7,6 +7,21 @@ module ExternalApis
     class Client
       BASE_URL = 'https://api.themoviedb.org/3/'
       IMAGE_BASE_URL = 'https://image.tmdb.org/t/p'
+      # Keywords of pornographic works, which TMDB rarely flags as adult. Broader ones (erotic, erotica, erotic
+      # romance, sexploitation, ecchi, nudity) are left out: they also tag mainstream works (Mushoku Tensei,
+      # L'Amant, Tampopo)
+      SEXUAL_CONTENT_KEYWORDS = {
+        155_477 => 'softcore',
+        382_870 => 'gay softcore',
+        390_308 => 'softcore psychosexual',
+        381_597 => 'pinku eiga',
+        374_679 => 'gay pinku',
+        198_385 => 'hentai',
+        384_581 => 'hentai adaptation',
+        155_139 => 'porn parody'
+      }.freeze
+      # Pipe separated: matches the works having any of these keywords
+      SEXUAL_CONTENT_KEYWORD_IDS = SEXUAL_CONTENT_KEYWORDS.keys.join('|').freeze
 
       def initialize
         @connection = build_connection

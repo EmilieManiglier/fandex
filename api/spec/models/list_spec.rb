@@ -303,4 +303,21 @@ RSpec.describe List do
       expect(user.lists.default_first.last).to eq(custom_list)
     end
   end
+
+  describe '.watched_work_ids_for' do
+    let(:user) { create(:user) }
+    let(:main_work) { create(:work, work_type: 'serie') }
+    let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+    let(:other_work) { create(:work) }
+
+    before { user.lists.find_by!(slug: described_class::WATCHED_SLUG).list_works.create!(work: main_work) }
+
+    it 'returns the ids of the works in the "Vu" list of the user, with the main works of seasons' do
+      expect(described_class.watched_work_ids_for(user: user, works: [season, other_work])).to eq(Set[main_work.id])
+    end
+
+    it 'ignores the "Vu" list of other users' do
+      expect(described_class.watched_work_ids_for(user: create(:user), works: [main_work])).to be_empty
+    end
+  end
 end
