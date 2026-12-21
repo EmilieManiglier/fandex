@@ -181,7 +181,7 @@ watch([trimmedTerm, workType], ([term]) => {
 // The API leaves out the content hidden by the user and gives their "Vu" / "À voir" statuses: when the
 // preferences or the user change, the cached and displayed suggestions are outdated. Compared by value, as the
 // user object is replaced on every reload.
-const userKey = computed(() => `${currentUser.value?.id ?? ''}:${hiddenContentKey.value}`);
+const userKey = computed(() => `${currentUser.value?.email ?? ''}:${hiddenContentKey.value}`);
 
 watch(userKey, () => {
   suggestionsCache.clear();
