@@ -105,6 +105,26 @@ namespace :import do
       puts "#{shows.size} show(s) #{dry_run ? 'to repair, run again with [confirm] to repair them' : 'repaired'}"
     end
 
+    desc 'Import the movies and TV shows released recently or about to be: rails import:tmdb:releases[pages]'
+    task :releases, [:pages] => :environment do |_task, args|
+      pages = (args[:pages] || ENV.fetch('TMDB_RELEASES_PAGES', TmdbReleasesSyncJob::PAGES)).to_i
+      unless pages.between?(1, WorkImporter::MAX_TMDB_PAGES)
+        abort "Pages must be between 1 and #{WorkImporter::MAX_TMDB_PAGES}"
+      end
+
+      TmdbReleasesSyncJob.perform_now(pages: pages).each do |kind, results|
+        puts "#{kind}: #{results[:imported]} imported, #{results[:updated]} updated"
+      end
+    end
+
+    desc 'Refresh the listed works whose release may still change: rails import:tmdb:refresh_listed[limit]'
+    task :refresh_listed, [:limit] => :environment do |_task, args|
+      limit = args[:limit].presence&.to_i
+      results = TmdbListedWorksRefreshJob.perform_now(limit: limit)
+
+      puts "#{results[:refreshed]} work(s) refreshed, #{results[:failed]} failed"
+    end
+
     desc 'Update existing works from TMDB'
     task update: :environment do
       tmdb_works = Work.where(source: 'tmdb').where.not(tmdb_id: nil)

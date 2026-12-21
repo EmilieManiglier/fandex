@@ -46,7 +46,8 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         </li>
         <li>pseudo, prénom, nom et, si vous en ajoutez un, avatar ;</li>
         <li>
-          préférences d’affichage (contenus masqués, affichage de votre nom réel) et acceptation des
+          préférences d’affichage (contenus masqués, affichage de votre nom réel), choix de recevoir
+          ou non les sorties par e-mail et acceptation des
           <NuxtLink :to="ROUTES.terms">conditions générales d’utilisation</NuxtLink> (version et
           date).
         </li>
@@ -60,6 +61,13 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         masqué par la modération.
       </p>
 
+      <h3>Notifications de sortie</h3>
+      <p>
+        Lorsqu’une œuvre de vos listes sort, une notification est enregistrée pour votre compte :
+        l’œuvre concernée, sa date de sortie, la date à laquelle vous l’avez lue et, le cas échéant,
+        la date à laquelle elle vous a été envoyée par e-mail.
+      </p>
+
       <h3>Signalements de commentaires</h3>
       <p>
         Si vous signalez le commentaire public d’un autre utilisateur, le motif choisi, les
@@ -70,6 +78,10 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
       <h3>Données techniques</h3>
       <ul>
         <li>adresse IP et date de vos deux dernières connexions, ainsi que leur nombre ;</li>
+        <li>
+          date de votre dernière visite sur le site, à l’heure près, pour savoir s’il faut vous
+          envoyer les sorties par e-mail ;
+        </li>
         <li>
           adresse IP lors des inscriptions, des saisies de code de confirmation, des demandes de
           réinitialisation de mot de passe, des envois du formulaire de contact, des signalements de
@@ -100,6 +112,13 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         <li>
           <strong>Envoyer les e-mails liés au compte</strong> (réinitialisation du mot de passe,
           notifications de service) : exécution des conditions d’utilisation.
+        </li>
+        <li>
+          <strong>Vous prévenir des sorties des œuvres de vos listes</strong> : notification sur le
+          site et, si vous ne vous êtes pas connecté depuis deux semaines, e-mail récapitulatif que
+          vous pouvez désactiver dans
+          <NuxtLink :to="ROUTES.profilePreferences">vos préférences</NuxtLink> : exécution des
+          conditions d’utilisation.
         </li>
         <li>
           <strong>Modérer les commentaires publics</strong> (traitement des signalements, masquage
@@ -190,6 +209,7 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
           d’acceptation, sans lien avec votre compte ;
         </li>
         <li>adresses IP utilisées pour limiter les abus : une heure au maximum ;</li>
+        <li>notifications de sortie : 30 jours, qu’elles aient été lues ou non ;</li>
         <li>rapports d’erreurs techniques : 90 jours au maximum ;</li>
         <li>code de confirmation de l’adresse e-mail : valable trente minutes ;</li>
         <li>lien de réinitialisation du mot de passe : valable six heures ;</li>
@@ -254,8 +274,8 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         </li>
         <li>
           portabilité, dans un format structuré et lisible par machine (fichier JSON téléchargeable
-          depuis votre profil, qui comprend vos commentaires et les signalements que vous avez
-          envoyés) ;
+          depuis votre profil, qui comprend vos commentaires, les signalements que vous avez envoyés
+          et vos notifications de sortie) ;
         </li>
         <li>
           opposition aux traitements fondés sur l’intérêt légitime et limitation du traitement ;

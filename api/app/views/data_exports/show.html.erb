@@ -40,7 +40,8 @@
       <%= render 'data_exports/records', records: list['seasons'] %>
     <% end %>
 
-    <% ['work_ratings', 'season_ratings', 'progresses', 'watch_dates', 'comments', 'comment_reports'].each do |section| %>
+    <% ['work_ratings', 'season_ratings', 'progresses', 'watch_dates', 'comments', 'comment_reports',
+        'release_notifications'].each do |section| %>
       <h2><%= t("data_export.sections.#{section}") %></h2>
       <%= render 'data_exports/records', records: @export[section] %>
     <% end %>

@@ -24,6 +24,8 @@ export type User = {
   lastname: string | null;
   // Whether the firstname and lastname are published to the other users
   show_real_name: boolean;
+  // Whether the releases of the listed works are sent by email after a while without visit
+  release_email_notifications: boolean;
   username: string;
   // New email chosen on the profile, waiting for its confirmation code (empty when none)
   readonly unconfirmed_email: string;

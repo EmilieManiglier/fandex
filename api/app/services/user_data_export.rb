@@ -22,7 +22,9 @@ class UserDataExport < ApplicationService
       'current_sign_in_at' => :latest_sign_in_at,
       'current_sign_in_ip' => :latest_sign_in_ip,
       'last_sign_in_at' => :previous_sign_in_at,
-      'last_sign_in_ip' => :previous_sign_in_ip
+      'last_sign_in_ip' => :previous_sign_in_ip,
+      'last_seen_at' => :latest_visit_at,
+      'release_email_notifications' => :release_emails_enabled
     },
     UserTerm => { 'created_at' => :accepted_at },
     List => {
@@ -41,7 +43,9 @@ class UserDataExport < ApplicationService
     WorkWatchDate => { 'year' => :year, 'month' => :month, 'day' => :day },
     Comment => { 'content' => :content, 'visibility' => :visibility, 'spoiler' => :spoiler,
                  'moderated_at' => :moderated_at, 'created_at' => :created_at, 'updated_at' => :updated_at },
-    CommentReport => { 'reason' => :reason, 'message' => :message, 'status' => :status, 'created_at' => :reported_at }
+    CommentReport => { 'reason' => :reason, 'message' => :message, 'status' => :status, 'created_at' => :reported_at },
+    Notification => { 'released_on' => :released_on, 'read_at' => :read_at, 'emailed_at' => :emailed_at,
+                      'created_at' => :notified_at }
   }.freeze
 
   # Identifiers (replaced by the references to the works), counters and technical dates are left out everywhere
@@ -66,7 +70,9 @@ class UserDataExport < ApplicationService
     WorkWatchDate => ['id', 'user_id', 'work_id', 'created_at', 'updated_at'],
     Comment => ['id', 'user_id', 'work_id'],
     # The reported comment belongs to another user: only its work is exported
-    CommentReport => ['id', 'user_id', 'comment_id', 'updated_at']
+    CommentReport => ['id', 'user_id', 'comment_id', 'updated_at'],
+    # A single kind of notification so far: the release of a work
+    Notification => ['id', 'user_id', 'work_id', 'kind', 'updated_at']
   }.freeze
 
   def initialize(user:)
@@ -89,9 +95,8 @@ class UserDataExport < ApplicationService
       progresses: with_work(user.work_progresses),
       watch_dates: with_work(user.work_watch_dates),
       comments: with_work(user.comments.order(:created_at)),
-      comment_reports: user.comment_reports.includes(comment: :work).order(:created_at).map do |report|
-        exported(report).merge(work: work_reference(report.comment.work))
-      end
+      comment_reports: comment_reports,
+      release_notifications: with_work(user.notifications.order(:created_at))
     }.as_json
   end
 
@@ -105,6 +110,12 @@ class UserDataExport < ApplicationService
         works: list.list_works.map { exported(it).merge(work: work_reference(it.work)) },
         seasons: list.user_season_entries.map { exported(it).merge(season: season_reference(it.season)) }
       )
+    end
+  end
+
+  def comment_reports
+    user.comment_reports.includes(comment: :work).order(:created_at).map do |report|
+      exported(report).merge(work: work_reference(report.comment.work))
     end
   end
 

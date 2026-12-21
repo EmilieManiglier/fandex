@@ -84,6 +84,12 @@ RSpec.describe UserDataExport do
     expect(export['comment_reports'].to_json).not_to include('Not mine')
   end
 
+  it 'exports the release notifications' do
+    create(:notification, user: user, work: work, released_on: Date.new(2026, 12, 21))
+    expect(export['release_notifications'].first)
+      .to include('released_on' => '2026-12-21', 'work' => include('title' => 'Dune'))
+  end
+
   it 'does not export the data of other users' do
     create(:comment, work: work)
     expect(export['comments']).to be_empty

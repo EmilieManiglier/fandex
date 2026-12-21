@@ -24,6 +24,10 @@ describe 'api/v1/users/profile', type: :request do
               show_real_name: {
                 type: :boolean, description: 'Publishes the firstname and lastname to the other users'
               },
+              release_email_notifications: {
+                type: :boolean,
+                description: 'Sends the releases of the listed works by email after a while without visit'
+              },
               hidden_content: { '$ref' => '#/components/schemas/hidden_content' },
               avatar_options: {
                 type: :object,
@@ -47,6 +51,12 @@ describe 'api/v1/users/profile', type: :request do
 
       response(204, 'hidden content updated') do
         let(:user) { { user: { hidden_content: { movie: ['ko'], manhwa: ['en', 'fr', 'ko', 'ja', 'other'] } } } }
+
+        run_test!
+      end
+
+      response(204, 'release emails turned off') do
+        let(:user) { { user: { release_email_notifications: false } } }
 
         run_test!
       end

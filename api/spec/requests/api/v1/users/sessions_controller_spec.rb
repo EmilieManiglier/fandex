@@ -90,6 +90,10 @@ RSpec.describe Api::V1::Users::SessionsController do
         expect(json_response['show_real_name']).to be(false)
       end
 
+      it 'returns whether the current user gets the release emails' do
+        expect(json_response['release_email_notifications']).to be(true)
+      end
+
       it 'returns the content hidden by the current user' do
         expect(json_response['hidden_content']).to eq({ 'movie' => ['ko'] })
       end

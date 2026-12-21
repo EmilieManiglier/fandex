@@ -23,6 +23,7 @@ class User < ApplicationRecord
   has_many :work_watch_dates, dependent: :delete_all
   has_many :comments, dependent: :delete_all
   has_many :comment_reports, dependent: :delete_all
+  has_many :notifications, dependent: :delete_all
 
   has_one_attached :avatar_image
 
@@ -32,6 +33,11 @@ class User < ApplicationRecord
   MAX_AVATAR_SIZE = 2.megabytes
   # Comment of an admin sent to the user when suspending or deleting their account
   ADMIN_COMMENT_MAX_LENGTH = 2000
+
+  # Without a visit for this long, the user is told about the releases by email rather than on the site only
+  INACTIVITY_DELAY = 14.days
+  # Visits are stored at most once per period, so that every request does not write the user
+  LAST_SEEN_PRECISION = 1.hour
 
   # DiceBear "initial-face" avatars, drawn by the front app server: the mouth is the initial of the seed,
   # the username here. Must match front/shared/avatar.ts
@@ -118,6 +124,19 @@ class User < ApplicationRecord
 
   def suspended?
     suspended_at.present?
+  end
+
+  # Called on every authenticated request: Devise only tracks the sign ins, which are rare with remembered sessions
+  def track_visit!
+    return if last_seen_at&.after?(LAST_SEEN_PRECISION.ago)
+
+    update_column(:last_seen_at, Time.current) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # Users who have not visited the site recently, the last sign in standing for the visits tracked before.
+  # GREATEST ignores NULL values in PostgreSQL: the latest known activity wins.
+  def self.inactive_since(time)
+    where('GREATEST(users.last_seen_at, users.current_sign_in_at, users.created_at) < ?', time)
   end
 
   # The user is told by email, with the comment of the admin if any. Suspending again sends nothing.

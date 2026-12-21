@@ -207,3 +207,24 @@ fr:
       comment: Commentaire
       message: Précisions du membre
       review: Examiner le signalement
+    # Sent to the users who have not visited the site for a while (see ReleaseNotifier)
+    releases:
+      subject:
+        one: « %{work} » vient de sortir
+        other: "%{count} œuvres de vos listes viennent de sortir"
+      preheader:
+        one: Une œuvre de vos listes vient de sortir.
+        other: "%{count} œuvres de vos listes viennent de sortir."
+      eyebrow: Nouvelles sorties
+      title:
+        one: Une œuvre de vos listes est sortie
+        other: Des œuvres de vos listes sont sorties
+      hello: Bonjour %{username},
+      text1:
+        one: "Pendant votre absence, une œuvre de vos listes est sortie :"
+        other: "Pendant votre absence, %{count} œuvres de vos listes sont sorties :"
+      season_title: "%{work} - Saison %{number}"
+      released_on: sortie le %{date}
+      see_lists: Voir mes listes
+      settings: "Vous ne souhaitez plus recevoir ces emails ?"
+      settings_link: Gérer mes préférences

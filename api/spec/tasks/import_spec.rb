@@ -62,6 +62,81 @@ RSpec.describe Rake::Task, :aggregate_failures do
     expect(TmdbSyncJob).not_to have_received(:perform_now)
   end
 
+  describe 'import:tmdb:releases' do
+    subject(:run_releases) { Rake::Task['import:tmdb:releases'].invoke(pages) }
+
+    let(:pages) { nil }
+    let(:results) { { movies: { imported: 2, updated: 1 } } }
+
+    before do
+      allow(TmdbReleasesSyncJob).to receive(:perform_now).and_return(results)
+      allow($stdout).to receive(:puts)
+    end
+
+    it 'imports the default number of pages' do
+      run_releases
+
+      expect(TmdbReleasesSyncJob).to have_received(:perform_now).with(pages: TmdbReleasesSyncJob::PAGES)
+    end
+
+    it 'prints the results' do
+      run_releases
+
+      expect($stdout).to have_received(:puts).with('movies: 2 imported, 1 updated')
+    end
+
+    context 'with a number of pages' do
+      let(:pages) { '10' }
+
+      it 'passes the pages to the job' do
+        run_releases
+
+        expect(TmdbReleasesSyncJob).to have_received(:perform_now).with(pages: 10)
+      end
+    end
+
+    context 'with an invalid number of pages' do
+      let(:pages) { '101' }
+
+      it 'aborts before requesting TMDB' do
+        expect { run_releases }.to raise_error(SystemExit)
+      end
+    end
+  end
+
+  describe 'import:tmdb:refresh_listed' do
+    subject(:run_refresh) { Rake::Task['import:tmdb:refresh_listed'].invoke(limit) }
+
+    let(:limit) { nil }
+
+    before do
+      allow(TmdbListedWorksRefreshJob).to receive(:perform_now).and_return({ refreshed: 4, failed: 1 })
+      allow($stdout).to receive(:puts)
+    end
+
+    it 'refreshes every listed work without limit' do
+      run_refresh
+
+      expect(TmdbListedWorksRefreshJob).to have_received(:perform_now).with(limit: nil)
+    end
+
+    it 'prints the results' do
+      run_refresh
+
+      expect($stdout).to have_received(:puts).with('4 work(s) refreshed, 1 failed')
+    end
+
+    context 'with a limit' do
+      let(:limit) { '50' }
+
+      it 'passes the limit to the job' do
+        run_refresh
+
+        expect(TmdbListedWorksRefreshJob).to have_received(:perform_now).with(limit: 50)
+      end
+    end
+  end
+
   describe 'import:tmdb:runtimes' do
     subject(:run_runtimes) { Rake::Task['import:tmdb:runtimes'].invoke(limit) }
 

@@ -17,6 +17,8 @@ class Work < ApplicationRecord
   has_many :work_progresses, dependent: :destroy
   has_many :work_watch_dates, dependent: :destroy
   has_many :comments, dependent: :destroy
+  # Deleted in one query: they have no destroy callbacks
+  has_many :notifications, dependent: :delete_all
   has_many :duplicate_reports, class_name: 'WorkDuplicate', dependent: :destroy
   has_many :reported_as_duplicate, class_name: 'WorkDuplicate', foreign_key: :duplicate_work_id,
                                    dependent: :destroy, inverse_of: :duplicate_work

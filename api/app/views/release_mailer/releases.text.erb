@@ -1,0 +1,12 @@
+<%= t('mailer.releases.hello', username: @user.username) %>
+
+<%= t('mailer.releases.text1', count: @notifications.size) %>
+
+<% @notifications.each do |notification| %>
+- <%= release_title(notification.work) %> (<%= release_details(notification) %>)
+  <%= front_url("catalogue/#{notification.work.slug}") %>
+<% end %>
+
+<%= t('mailer.releases.see_lists') %> : <%= front_url('profil/mes-listes') %>
+
+<%= t('mailer.releases.settings') %> <%= front_url('profil/mes-preferences') %>
