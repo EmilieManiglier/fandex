@@ -3,8 +3,13 @@ const languageDisplayNames = new Intl.DisplayNames(['fr'], {
   fallback: 'none'
 });
 
+// A malformed code (e.g. typed by hand) makes Intl throw a RangeError: it has no name
 export const getLanguageName = (code: string): string => {
-  return languageDisplayNames.of(code.toLowerCase()) ?? '';
+  try {
+    return languageDisplayNames.of(code.toLowerCase()) ?? '';
+  } catch {
+    return '';
+  }
 };
 
 export const getLanguageOptions = () => {

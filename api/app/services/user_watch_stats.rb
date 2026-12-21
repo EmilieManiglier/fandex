@@ -4,9 +4,12 @@
 # to the user progression otherwise. A runtime TMDB does not know (and the reading time of the mangas and manhwas,
 # no source gives) is estimated: a season takes the runtime of its main work, else the standard runtime of the
 # work type is used. The time estimated this way is returned apart, so that it can be shown as an estimate.
+# Each work type also details its time by original language and by genre, and lists the works left out of it.
 class UserWatchStats < ApplicationService
   # Standard runtimes in minutes: a whole movie, an episode, or the reading of a chapter
   DEFAULT_RUNTIMES = { 'movie' => 110, 'serie' => 45, 'anime' => 24, 'manga' => 5, 'manhwa' => 4 }.freeze
+
+  MAIN_WORK_PRELOADS = [:genres].freeze
 
   def initialize(user:)
     super()
@@ -14,15 +17,10 @@ class UserWatchStats < ApplicationService
   end
 
   def call
-    totals = Work.work_types.keys.index_with { { minutes: 0, estimated_minutes: 0, units_count: 0 } }
-    work_ids = Work.work_types.keys.index_with { { counted: Set.new, uncounted: Set.new } }
-
-    parts.each { |part| add_part(totals[part[:work_type]], work_ids[part[:work_type]], part) }
-
-    by_type = totals.to_h do |work_type, type_totals|
-      ids = work_ids[work_type]
-      [work_type, type_totals.merge(works_count: (ids[:counted] | ids[:uncounted]).size,
-                                    uncounted_works_count: ids[:uncounted].size)]
+    works = parts.group_by { |part| part[:main_work] }.map { |main_work, work_parts| work_stats(main_work, work_parts) }
+    preload_posters(works.select { |stats| stats[:uncounted] }.pluck(:work))
+    by_type = Work.work_types.keys.index_with do |work_type|
+      type_stats(works.select { |stats| stats[:work].work_type == work_type })
     end
 
     {
@@ -40,7 +38,8 @@ class UserWatchStats < ApplicationService
   def parts
     watched = watched_works
     watched_ids = watched.to_set(&:id)
-    progresses = @user.work_progresses.where(current_unit: 1..).includes(work: :parent_work).to_a
+    progresses = @user.work_progresses.where(current_unit: 1..)
+                      .includes(work: [*MAIN_WORK_PRELOADS, { parent_work: MAIN_WORK_PRELOADS }]).to_a
     units_by_work_id = progresses.to_h { |progress| [progress.work_id, progress.current_unit] }
 
     started = progresses.map(&:work).reject { |work| watched_ids.include?(main_work_of(work).id) }
@@ -51,15 +50,24 @@ class UserWatchStats < ApplicationService
   # Main works only: the default lists never hold seasons
   def watched_works
     list = @user.lists.find_by(slug: List::WATCHED_SLUG, is_auto_list: true)
-    list ? list.works.includes(:seasons).to_a : []
+    list ? list.works.includes(:seasons, *MAIN_WORK_PRELOADS).to_a : []
   end
 
-  # Specials (season 0) are left out, as everywhere the progression is counted
+  # Specials (season 0) are left out, as everywhere the progression is counted. So are the seasons not aired yet:
+  # a work whose seasons are all upcoming counts nothing
   def watched_parts(work, units_by_work_id)
     return [part(work, 1)] if work.movie?
 
     seasons = work.seasons.select { |season| season.season_number.to_i.positive? }
-    seasons.presence&.map { |season| watched_part(season, units_by_work_id) } || [watched_part(work, units_by_work_id)]
+    return [watched_part(work, units_by_work_id)] if seasons.empty?
+
+    seasons.select { |season| aired_or_started?(season, units_by_work_id) }
+           .map { |season| watched_part(season, units_by_work_id) }
+  end
+
+  # A season without known total is not aired yet, unless the user already started it
+  def aired_or_started?(season, units_by_work_id)
+    WorkProgress.known_total_of(season).present? || units_by_work_id.key?(season.id)
   end
 
   # A watched work counts all its episodes or chapters, or the user progression while their number is unknown
@@ -73,23 +81,87 @@ class UserWatchStats < ApplicationService
     main_work = main_work_of(work)
     runtime = work.runtime || main_work.runtime || DEFAULT_RUNTIMES.fetch(main_work.work_type)
 
-    { work_type: main_work.work_type, main_work_id: main_work.id, units: units, runtime: runtime,
-      estimated: work.runtime.nil? }
+    { main_work: main_work, units: units, runtime: runtime, estimated: work.runtime.nil? }
   end
 
   def main_work_of(work)
     work.parent_work || work
   end
 
-  # A part with an unknown number of episodes or chapters cannot be timed: its work is reported as not (fully)
-  # counted, even when its other seasons are
-  def add_part(totals, work_ids, part)
-    return work_ids[:uncounted] << part[:main_work_id] unless part[:units]
+  # A part with an unknown number of episodes or chapters cannot be timed: its work is reported as not counted
+  def work_stats(main_work, work_parts)
+    counted, uncounted = work_parts.partition { |part| part[:units] }
 
-    minutes = part[:units] * part[:runtime]
-    work_ids[:counted] << part[:main_work_id]
-    totals[:units_count] += part[:units]
-    totals[:minutes] += minutes
-    totals[:estimated_minutes] += minutes if part[:estimated]
+    {
+      work: main_work,
+      minutes: minutes_of(counted),
+      estimated_minutes: minutes_of(counted.select { |part| part[:estimated] }),
+      units_count: counted.sum { |part| part[:units] },
+      uncounted: uncounted.any?
+    }
+  end
+
+  def minutes_of(work_parts)
+    work_parts.sum { |part| part[:units] * part[:runtime] }
+  end
+
+  def type_stats(works)
+    timed_works = works.select { |stats| stats[:minutes].positive? }
+
+    {
+      minutes: works.sum { |stats| stats[:minutes] },
+      estimated_minutes: works.sum { |stats| stats[:estimated_minutes] },
+      units_count: works.sum { |stats| stats[:units_count] },
+      works_count: works.size,
+      uncounted_works: works.select { |stats| stats[:uncounted] }.map { |stats| uncounted_work(stats) }
+                            .sort_by { |work| I18n.transliterate(work[:title]).downcase },
+      languages: languages_of(timed_works),
+      genres: genres_of(timed_works)
+    }
+  end
+
+  def languages_of(works)
+    breakdown(works) { |work| [work.original_language.presence] }
+      .map { |language, group| { language: language, **group } }
+      .sort_by { |group| most_watched_first(group, group[:language].to_s) }
+  end
+
+  # A work counts in each of its genres
+  def genres_of(works)
+    breakdown(works, &:genres)
+      .map { |genre, group| { slug: genre.slug, name: genre.name, **group } }
+      .sort_by { |group| most_watched_first(group, group[:name]) }
+  end
+
+  # Time of the works grouped by the keys each work gives
+  def breakdown(works)
+    works.flat_map { |stats| yield(stats[:work]).map { |key| [key, stats] } }
+         .group_by(&:first)
+         .map { |key, entries| [key, group_stats(entries.map(&:last))] }
+  end
+
+  # Sort key of a group: the most watched first, ties ordered by label so that the order stays the same
+  def most_watched_first(group, label)
+    [-group[:minutes], -group[:works_count], label]
+  end
+
+  def group_stats(works)
+    {
+      minutes: works.sum { |stats| stats[:minutes] },
+      estimated_minutes: works.sum { |stats| stats[:estimated_minutes] },
+      works_count: works.size
+    }
+  end
+
+  # Only the works to complete show their poster: an uploaded one needs its attachment
+  def preload_posters(works)
+    ActiveRecord::Associations::Preloader.new(records: works, associations: { poster_image_attachment: :blob }).call
+  end
+
+  # A work whose number of episodes or chapters is unknown: the user can fill in their progression instead
+  def uncounted_work(stats)
+    work = stats[:work]
+
+    { id: work.id, title: work.title, slug: work.slug, poster: work.poster_url }
   end
 end

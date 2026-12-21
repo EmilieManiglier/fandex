@@ -1954,16 +1954,80 @@ paths:
                             description: Movies, episodes or chapters counted
                           works_count:
                             type: integer
-                          uncounted_works_count:
-                            type: integer
-                            description: Works with an unknown number of episodes
-                              or chapters, left out of the time
+                          uncounted_works:
+                            type: array
+                            description: Works in the "Vu" list with an unknown number
+                              of episodes or chapters and no progression, left out
+                              of the time
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                title:
+                                  type: string
+                                slug:
+                                  type: string
+                                poster:
+                                  type: string
+                                  nullable: true
+                              required:
+                              - id
+                              - title
+                              - slug
+                              - poster
+                          languages:
+                            type: array
+                            description: Time by original language of the works, the
+                              most watched first
+                            items:
+                              type: object
+                              properties:
+                                language:
+                                  type: string
+                                  nullable: true
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - language
+                              - minutes
+                              - estimated_minutes
+                              - works_count
+                          genres:
+                            type: array
+                            description: 'Time by genre, the most watched first: a
+                              work counts in each of its genres'
+                            items:
+                              type: object
+                              properties:
+                                slug:
+                                  type: string
+                                name:
+                                  type: string
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - slug
+                              - name
+                              - minutes
+                              - estimated_minutes
+                              - works_count
                         required:
                         - minutes
                         - estimated_minutes
                         - units_count
                         - works_count
-                        - uncounted_works_count
+                        - uncounted_works
+                        - languages
+                        - genres
                       serie:
                         type: object
                         properties:
@@ -1980,16 +2044,80 @@ paths:
                             description: Movies, episodes or chapters counted
                           works_count:
                             type: integer
-                          uncounted_works_count:
-                            type: integer
-                            description: Works with an unknown number of episodes
-                              or chapters, left out of the time
+                          uncounted_works:
+                            type: array
+                            description: Works in the "Vu" list with an unknown number
+                              of episodes or chapters and no progression, left out
+                              of the time
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                title:
+                                  type: string
+                                slug:
+                                  type: string
+                                poster:
+                                  type: string
+                                  nullable: true
+                              required:
+                              - id
+                              - title
+                              - slug
+                              - poster
+                          languages:
+                            type: array
+                            description: Time by original language of the works, the
+                              most watched first
+                            items:
+                              type: object
+                              properties:
+                                language:
+                                  type: string
+                                  nullable: true
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - language
+                              - minutes
+                              - estimated_minutes
+                              - works_count
+                          genres:
+                            type: array
+                            description: 'Time by genre, the most watched first: a
+                              work counts in each of its genres'
+                            items:
+                              type: object
+                              properties:
+                                slug:
+                                  type: string
+                                name:
+                                  type: string
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - slug
+                              - name
+                              - minutes
+                              - estimated_minutes
+                              - works_count
                         required:
                         - minutes
                         - estimated_minutes
                         - units_count
                         - works_count
-                        - uncounted_works_count
+                        - uncounted_works
+                        - languages
+                        - genres
                       anime:
                         type: object
                         properties:
@@ -2006,16 +2134,80 @@ paths:
                             description: Movies, episodes or chapters counted
                           works_count:
                             type: integer
-                          uncounted_works_count:
-                            type: integer
-                            description: Works with an unknown number of episodes
-                              or chapters, left out of the time
+                          uncounted_works:
+                            type: array
+                            description: Works in the "Vu" list with an unknown number
+                              of episodes or chapters and no progression, left out
+                              of the time
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                title:
+                                  type: string
+                                slug:
+                                  type: string
+                                poster:
+                                  type: string
+                                  nullable: true
+                              required:
+                              - id
+                              - title
+                              - slug
+                              - poster
+                          languages:
+                            type: array
+                            description: Time by original language of the works, the
+                              most watched first
+                            items:
+                              type: object
+                              properties:
+                                language:
+                                  type: string
+                                  nullable: true
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - language
+                              - minutes
+                              - estimated_minutes
+                              - works_count
+                          genres:
+                            type: array
+                            description: 'Time by genre, the most watched first: a
+                              work counts in each of its genres'
+                            items:
+                              type: object
+                              properties:
+                                slug:
+                                  type: string
+                                name:
+                                  type: string
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - slug
+                              - name
+                              - minutes
+                              - estimated_minutes
+                              - works_count
                         required:
                         - minutes
                         - estimated_minutes
                         - units_count
                         - works_count
-                        - uncounted_works_count
+                        - uncounted_works
+                        - languages
+                        - genres
                       manga:
                         type: object
                         properties:
@@ -2032,16 +2224,80 @@ paths:
                             description: Movies, episodes or chapters counted
                           works_count:
                             type: integer
-                          uncounted_works_count:
-                            type: integer
-                            description: Works with an unknown number of episodes
-                              or chapters, left out of the time
+                          uncounted_works:
+                            type: array
+                            description: Works in the "Vu" list with an unknown number
+                              of episodes or chapters and no progression, left out
+                              of the time
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                title:
+                                  type: string
+                                slug:
+                                  type: string
+                                poster:
+                                  type: string
+                                  nullable: true
+                              required:
+                              - id
+                              - title
+                              - slug
+                              - poster
+                          languages:
+                            type: array
+                            description: Time by original language of the works, the
+                              most watched first
+                            items:
+                              type: object
+                              properties:
+                                language:
+                                  type: string
+                                  nullable: true
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - language
+                              - minutes
+                              - estimated_minutes
+                              - works_count
+                          genres:
+                            type: array
+                            description: 'Time by genre, the most watched first: a
+                              work counts in each of its genres'
+                            items:
+                              type: object
+                              properties:
+                                slug:
+                                  type: string
+                                name:
+                                  type: string
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - slug
+                              - name
+                              - minutes
+                              - estimated_minutes
+                              - works_count
                         required:
                         - minutes
                         - estimated_minutes
                         - units_count
                         - works_count
-                        - uncounted_works_count
+                        - uncounted_works
+                        - languages
+                        - genres
                       manhwa:
                         type: object
                         properties:
@@ -2058,16 +2314,80 @@ paths:
                             description: Movies, episodes or chapters counted
                           works_count:
                             type: integer
-                          uncounted_works_count:
-                            type: integer
-                            description: Works with an unknown number of episodes
-                              or chapters, left out of the time
+                          uncounted_works:
+                            type: array
+                            description: Works in the "Vu" list with an unknown number
+                              of episodes or chapters and no progression, left out
+                              of the time
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                title:
+                                  type: string
+                                slug:
+                                  type: string
+                                poster:
+                                  type: string
+                                  nullable: true
+                              required:
+                              - id
+                              - title
+                              - slug
+                              - poster
+                          languages:
+                            type: array
+                            description: Time by original language of the works, the
+                              most watched first
+                            items:
+                              type: object
+                              properties:
+                                language:
+                                  type: string
+                                  nullable: true
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - language
+                              - minutes
+                              - estimated_minutes
+                              - works_count
+                          genres:
+                            type: array
+                            description: 'Time by genre, the most watched first: a
+                              work counts in each of its genres'
+                            items:
+                              type: object
+                              properties:
+                                slug:
+                                  type: string
+                                name:
+                                  type: string
+                                minutes:
+                                  type: integer
+                                estimated_minutes:
+                                  type: integer
+                                works_count:
+                                  type: integer
+                              required:
+                              - slug
+                              - name
+                              - minutes
+                              - estimated_minutes
+                              - works_count
                         required:
                         - minutes
                         - estimated_minutes
                         - units_count
                         - works_count
-                        - uncounted_works_count
+                        - uncounted_works
+                        - languages
+                        - genres
                     required:
                     - movie
                     - serie
@@ -2345,7 +2665,8 @@ paths:
       - Works
       description: For a signed in user, next_season gives the next season to follow
         of the main works they started (a season in progress, or the first one not
-        watched).
+        watched), and to_watch / watched tell whether the work (or the main work of
+        a season) is in their "À voir" / "Vu" list.
       parameters:
       - name: list
         in: query
@@ -2385,9 +2706,19 @@ paths:
                           - season_number
                           - slug
                           - status
+                        to_watch:
+                          type: boolean
+                          nullable: true
+                          description: Null when signed out
+                        watched:
+                          type: boolean
+                          nullable: true
+                          description: Null when signed out
                       required:
                       - slug
                       - next_season
+                      - to_watch
+                      - watched
                   meta:
                     type: object
                 required:
@@ -2423,19 +2754,20 @@ paths:
         required: false
         schema:
           type: string
-      - name: work_type
+      - name: work_type[]
         in: query
         required: false
-        enum:
-        - movie
-        - serie
-        - anime
-        - manga
-        - manhwa
-        schema:
+        items:
           type: string
-        description: ":\n * `movie` \n * `serie` \n * `anime` \n * `manga` \n * `manhwa`
-          \n "
+          enum:
+          - movie
+          - serie
+          - anime
+          - manga
+          - manhwa
+        description: Works of any of these types
+        schema:
+          type: array
       - name: genres[]
         in: query
         items:
@@ -2460,6 +2792,8 @@ paths:
         - upcoming
         schema:
           type: string
+        description: ":\n * `finished` \n * `ongoing` \n * `cancelled` \n * `upcoming`
+          \n "
       - name: min_rating
         in: query
         required: false

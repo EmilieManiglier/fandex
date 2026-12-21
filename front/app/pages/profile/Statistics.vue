@@ -4,11 +4,15 @@ import {
   progressUnitByWorkType,
   progressUnitLabels,
   workTypeLabelPlurals,
+  workTypeLabels,
   workTypes,
+  type WatchGroupStats,
   type WatchStats,
+  type WatchTypeStats,
   type WorkType
 } from '~/types/work';
 import EstimateMark from './-components/EstimateMark.vue';
+import StatsBreakdown, { type BreakdownItem } from './-components/StatsBreakdown.vue';
 
 definePageMeta({ path: '/profil/mes-statistiques', layout: 'profile-layout' });
 
@@ -47,6 +51,25 @@ const barClasses: Record<WorkType, string> = {
   manhwa: 'bg-pink'
 };
 
+const breakdownItem = (key: string, label: string, group: WatchGroupStats): BreakdownItem => ({
+  key,
+  label,
+  minutes: group.minutes,
+  estimated: group.estimated_minutes > 0
+});
+
+const languageItems = (typeStats: WatchTypeStats) =>
+  typeStats.languages.map((group) =>
+    breakdownItem(
+      group.language ?? 'unknown',
+      (group.language && getLanguageName(group.language)) || group.language || 'Inconnue',
+      group
+    )
+  );
+
+const genreItems = (typeStats: WatchTypeStats) =>
+  typeStats.genres.map((group) => breakdownItem(group.slug, group.name, group));
+
 const pluralize = (count: number, { singular, plural }: UnitLabels) =>
   `${formatExactCount(count)} ${count > 1 ? plural : singular}`;
 
@@ -58,7 +81,9 @@ const rows = computed(() =>
     return {
       workType,
       ...typeStats,
-      share: totalMinutes.value ? (typeStats.minutes / totalMinutes.value) * 100 : 0
+      share: totalMinutes.value ? (typeStats.minutes / totalMinutes.value) * 100 : 0,
+      languageItems: languageItems(typeStats),
+      genreItems: genreItems(typeStats)
     };
   }).filter((row) => row.works_count > 0)
 );
@@ -86,10 +111,31 @@ const summaries = computed(() => [
   }
 ]);
 
+// Works in the "Vu" list whose time is not (fully) counted, for the user to fill in their progression
+const worksToComplete = computed(() =>
+  rows.value.flatMap((row) =>
+    row.uncounted_works.map((work) => ({ ...work, workType: row.workType }))
+  )
+);
+
+const TO_COMPLETE_ANCHOR = 'a-completer';
+
 // Only the standard runtimes actually used are listed
 const estimatedTypes = computed(() =>
   rows.value.filter((row) => row.estimated_minutes > 0).map((row) => row.workType)
 );
+
+const collapsedTypes = ref(new Set<WorkType>());
+
+const isCollapsed = (workType: WorkType) => collapsedTypes.value.has(workType);
+
+const toggleCollapsed = (workType: WorkType) => {
+  const collapsed = new Set(collapsedTypes.value);
+  if (!collapsed.delete(workType)) collapsed.add(workType);
+  collapsedTypes.value = collapsed;
+};
+
+const hasGenreItems = computed(() => rows.value.some((row) => row.genreItems.length));
 </script>
 
 <template>
@@ -152,6 +198,37 @@ const estimatedTypes = computed(() =>
       </div>
 
       <UAlert
+        v-if="worksToComplete.length"
+        class="mt-6"
+        color="warning"
+        variant="subtle"
+        icon="lucide:circle-alert"
+        :title="`${pluralize(worksToComplete.length, { singular: 'contenu', plural: 'contenus' })} à compléter`"
+      >
+        <template #description>
+          <p>
+            {{
+              worksToComplete.length > 1
+                ? 'Ces œuvres de votre liste « Vu » ont un nombre'
+                : 'Cette œuvre de votre liste « Vu » a un nombre'
+            }}
+            d'épisodes ou de chapitres inconnu : leur temps n'est pas compté tant que vous ne
+            renseignez pas votre progression.
+          </p>
+          <UButton
+            class="mt-2 px-0"
+            size="sm"
+            variant="link"
+            color="warning"
+            :to="`#${TO_COMPLETE_ANCHOR}`"
+            trailing-icon="lucide:arrow-down"
+          >
+            Voir la liste
+          </UButton>
+        </template>
+      </UAlert>
+
+      <UAlert
         v-if="estimatedTypes.length"
         class="mt-6"
         color="info"
@@ -178,10 +255,13 @@ const estimatedTypes = computed(() =>
 
       <h3 class="title-sm mt-10 mb-4 font-bold">Par type</h3>
 
-      <p class="mt-3 mb-6 text-sm text-gray-400">
-        Les œuvres de votre liste « Vu » sont comptées en entier, les autres selon votre
-        progression. Les revisionnages ne sont pas comptés.
-      </p>
+      <div class="mt-3 mb-6 flex flex-col gap-2 text-sm text-gray-400">
+        <p>
+          Les œuvres de votre liste « Vu » sont comptées en entier, les autres selon votre
+          progression. Les revisionnages ne sont pas comptés.
+        </p>
+        <p v-if="hasGenreItems">Une œuvre est comptée dans chacun de ses genres.</p>
+      </div>
 
       <ul class="flex flex-col gap-5">
         <li
@@ -189,13 +269,27 @@ const estimatedTypes = computed(() =>
           :key="row.workType"
           class="bg-surface-light border-border rounded-xl border p-5"
         >
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <span class="font-bold">{{ workTypeLabelPlurals[row.workType] }}</span>
+          <button
+            type="button"
+            class="flex w-full cursor-pointer flex-wrap items-baseline justify-between gap-2 text-left"
+            :aria-expanded="!isCollapsed(row.workType)"
+            :aria-controls="`stats-${row.workType}`"
+            @click="toggleCollapsed(row.workType)"
+          >
+            <span class="flex items-center gap-2 font-bold">
+              <UIcon
+                name="lucide:chevron-down"
+                class="shrink-0 self-center transition-transform"
+                :class="{ '-rotate-90': isCollapsed(row.workType) }"
+                aria-hidden="true"
+              />
+              {{ workTypeLabelPlurals[row.workType] }}
+            </span>
             <span class="font-bold">
               <EstimateMark v-if="row.estimated_minutes > 0" />
               {{ formatDuration(row.minutes) }}
             </span>
-          </div>
+          </button>
 
           <div class="bg-surface-elevated mt-3 h-2 overflow-hidden rounded-full">
             <div
@@ -205,29 +299,88 @@ const estimatedTypes = computed(() =>
             />
           </div>
 
-          <div class="mt-3 flex flex-wrap justify-between gap-2 text-sm text-gray-300">
-            <span>
-              {{ pluralize(row.works_count, { singular: 'œuvre', plural: 'œuvres' }) }}
-              · {{ pluralize(row.units_count, unitLabelsOf(row.workType)) }}
-            </span>
-            <span v-if="row.estimated_minutes > 0 && row.estimated_minutes < row.minutes">
-              dont {{ formatDuration(row.estimated_minutes) }} estimées
-            </span>
-            <span v-else-if="row.estimated_minutes > 0">Durée estimée</span>
-          </div>
+          <div v-show="!isCollapsed(row.workType)" :id="`stats-${row.workType}`">
+            <div class="mt-3 flex flex-wrap justify-between gap-2 text-sm text-gray-300">
+              <span>
+                {{ pluralize(row.works_count, { singular: 'œuvre', plural: 'œuvres' }) }}
+                · {{ pluralize(row.units_count, unitLabelsOf(row.workType)) }}
+              </span>
+              <span v-if="row.estimated_minutes > 0 && row.estimated_minutes < row.minutes">
+                dont {{ formatDuration(row.estimated_minutes) }} estimées
+              </span>
+              <span v-else-if="row.estimated_minutes > 0">Durée estimée</span>
+            </div>
 
-          <p
-            v-if="row.uncounted_works_count > 0"
-            class="mt-2 flex items-center gap-2 text-sm text-gray-400"
-          >
-            <UIcon name="lucide:circle-alert" class="shrink-0" aria-hidden="true" />
-            {{ pluralize(row.uncounted_works_count, { singular: 'œuvre', plural: 'œuvres' }) }}
-            dont le nombre de {{ unitLabelsOf(row.workType).plural }} est inconnu
-            {{ row.uncounted_works_count > 1 ? 'ne sont' : "n'est" }} pas
-            {{ row.uncounted_works_count > 1 ? 'comptées' : 'comptée' }} en entier.
-          </p>
+            <p
+              v-if="row.uncounted_works.length > 0"
+              class="mt-2 flex items-center gap-2 text-sm text-gray-400"
+            >
+              <UIcon name="lucide:circle-alert" class="shrink-0" aria-hidden="true" />
+              <NuxtLink :to="`#${TO_COMPLETE_ANCHOR}`" class="underline">
+                {{ pluralize(row.uncounted_works.length, { singular: 'œuvre', plural: 'œuvres' }) }}
+                à compléter
+              </NuxtLink>
+            </p>
+
+            <div
+              v-if="row.languageItems.length || row.genreItems.length"
+              class="border-border mt-4 grid grid-cols-1 gap-6 border-t pt-4 sm:grid-cols-2"
+            >
+              <StatsBreakdown
+                v-if="row.languageItems.length"
+                title="Par langue d'origine"
+                :items="row.languageItems"
+                :total-minutes="row.minutes"
+                :bar-class="barClasses[row.workType]"
+              />
+              <StatsBreakdown
+                v-if="row.genreItems.length"
+                title="Par genre"
+                :items="row.genreItems"
+                :total-minutes="row.minutes"
+                :bar-class="barClasses[row.workType]"
+              />
+            </div>
+          </div>
         </li>
       </ul>
+
+      <template v-if="worksToComplete.length">
+        <h3 :id="TO_COMPLETE_ANCHOR" class="title-sm mt-10 mb-4 scroll-mt-24 font-bold">
+          Contenus à compléter
+        </h3>
+
+        <ul class="flex flex-col gap-3">
+          <li v-for="work in worksToComplete" :key="work.id">
+            <NuxtLink
+              :to="`${ROUTES.catalogue}/${work.slug}`"
+              class="bg-surface-light border-border hover:border-primary flex items-center gap-4 rounded-xl border p-3 transition-colors"
+            >
+              <img
+                v-if="work.poster"
+                :src="work.poster"
+                alt=""
+                class="h-16 w-11 shrink-0 rounded object-cover"
+                loading="lazy"
+              />
+              <div
+                v-else
+                class="bg-surface-elevated flex h-16 w-11 shrink-0 items-center justify-center rounded"
+              >
+                <UIcon name="lucide:image-off" class="text-gray-400" aria-hidden="true" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-bold">{{ work.title }}</p>
+                <p class="text-sm text-gray-400">{{ workTypeLabels[work.workType] }}</p>
+              </div>
+              <span class="flex shrink-0 items-center gap-1 text-sm text-gray-300">
+                <span class="max-sm:sr-only">Renseigner ma progression</span>
+                <UIcon name="lucide:chevron-right" aria-hidden="true" />
+              </span>
+            </NuxtLink>
+          </li>
+        </ul>
+      </template>
     </template>
   </div>
 </template>
