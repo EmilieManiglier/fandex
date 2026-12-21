@@ -62,8 +62,8 @@ class WorkSerializer < ApplicationSerializer
       WorkWatchDate.summary_for(user: options[:current_user], work: work)
     end
 
-    field :seasons do |work|
-      WorkSerializer.render_as_json(work.season_group.seasons.with_serialized_associations.order(:season_number))
+    field :seasons do |work, options|
+      WorkSerializer.seasons_of(work, options[:current_user])
     end
 
     field :parent_work, default: nil do |work|
@@ -88,6 +88,15 @@ class WorkSerializer < ApplicationSerializer
         )
       }
     end
+  end
+
+  # Seasons of the main work, with the "Vu" / "À voir" status of each one for the user
+  def self.seasons_of(work, user)
+    main_work = work.season_group
+    seasons = main_work.seasons.with_serialized_associations.order(:season_number).to_a
+    render_as_json(seasons,
+                   status_work_ids: WorkProgress.season_status_ids_for(user: user, main_work: main_work,
+                                                                       seasons: seasons))
   end
 
   def self.in_status_list?(work, options, slug)

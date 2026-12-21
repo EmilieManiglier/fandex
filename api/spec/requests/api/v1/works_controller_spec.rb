@@ -1417,6 +1417,37 @@ RSpec.describe Api::V1::WorksController do
       end
     end
 
+    context 'when the current user finished a season of the work' do
+      include_context 'with authenticated user'
+
+      let!(:work) { create(:work, work_type: 'serie') }
+      let!(:finished_season) do
+        create(:work, work_type: 'serie', parent_work: work, season_number: 1, episode_count: 10)
+      end
+
+      before do
+        create(:work, work_type: 'serie', parent_work: work, season_number: 2, episode_count: 10)
+        create(:work_progress, user: user, work: finished_season, current_unit: 10)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the seasons with their watched status' do
+        expect(json_response['seasons'].to_h { |season| [season['season_number'], season['watched']] })
+          .to eq(1 => true, 2 => false)
+      end
+    end
+
+    context 'when the work is shown without user' do
+      before do
+        create(:work, work_type: 'serie', parent_work: work, season_number: 1)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns null statuses for the seasons' do
+        expect(json_response['seasons'].first.values_at('watched', 'to_watch')).to eq([nil, nil])
+      end
+    end
+
     context 'when the current user has a watch date for the work' do
       include_context 'with authenticated user'
 

@@ -82,6 +82,39 @@ class WorkProgress < ApplicationRecord
     end.to_h
   end
 
+  # Statuses of the seasons of a main work, by list slug like List.status_work_ids_for (nil without user).
+  # The work status alone is not enough: it goes to "Vu" from the first episode watched.
+  def self.season_status_ids_for(user:, main_work:, seasons:)
+    return nil if user.nil? || seasons.empty?
+
+    added_at_by_slug = ListWork.joins(:list)
+                               .where(work: main_work, lists: { user_id: user.id, slug: List::EXCLUSIVE_LIST_SLUGS.keys,
+                                                                is_auto_list: true })
+                               .pluck('lists.slug', :created_at).to_h
+    current_units = user.work_progresses.where(work: seasons).pluck(:work_id, :current_unit).to_h
+    watched_ids = watched_season_ids(seasons, current_units, added_at_by_slug[List::WATCHED_SLUG])
+    to_watch_ids = added_at_by_slug.key?(List::TO_WATCH_SLUG) ? seasons.to_set(&:id) - watched_ids : Set.new
+
+    { List::WATCHED_SLUG => watched_ids, List::TO_WATCH_SLUG => to_watch_ids }
+  end
+
+  # Seasons whose episodes (or chapters) are all watched. A work put in "Vu" without any progress was watched
+  # at once: its seasons released by then are watched too, not the ones released later.
+  def self.watched_season_ids(seasons, current_units, watched_at)
+    watched = if watched_at && current_units.values.none?(&:positive?)
+                seasons.select { |season| season.release_date.nil? || season.release_date <= watched_at.to_date }
+              else
+                seasons.select { |season| finished?(season, current_units[season.id]) }
+              end
+    watched.to_set(&:id)
+  end
+
+  def self.finished?(season, current_unit)
+    total = known_total_of(season)
+    total.present? && current_unit.to_i >= total
+  end
+  private_class_method :watched_season_ids, :finished?
+
   # Seasons are ordered by number: the first one left is the next to follow
   def self.next_season_of(seasons, current_units)
     return nil if seasons.none? { |season| current_units.key?(season.id) }

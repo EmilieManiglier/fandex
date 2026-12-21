@@ -233,6 +233,54 @@ RSpec.describe WorkProgress do
     end
   end
 
+  describe '.season_status_ids_for' do
+    subject(:statuses) do
+      described_class.season_status_ids_for(user: user, main_work: main_work, seasons: [first_season, second_season])
+    end
+
+    let(:user) { create(:user) }
+    let(:main_work) { create(:work, work_type: 'serie') }
+    let(:first_season) do
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 1, episode_count: 10)
+    end
+    let(:second_season) do
+      create(:work, work_type: 'serie', parent_work: main_work, season_number: 2, episode_count: 8)
+    end
+
+    def add_to_list(slug)
+      user.lists.find_by!(slug: slug).list_works.create!(work: main_work)
+    end
+
+    it 'returns nil without user' do
+      expect(described_class.season_status_ids_for(user: nil, main_work: main_work, seasons: [])).to be_nil
+    end
+
+    it 'marks the finished seasons as watched' do
+      create(:work_progress, user: user, work: first_season, current_unit: 10)
+
+      expect(statuses['watched']).to eq(Set[first_season.id])
+    end
+
+    it 'does not mark the other seasons as watched once the work is in "Vu"' do
+      create(:work_progress, user: user, work: first_season, current_unit: 10)
+      create(:work_progress, user: user, work: second_season, current_unit: 1)
+
+      expect(statuses['watched']).to eq(Set[first_season.id])
+    end
+
+    it 'marks every season as watched for a work in "Vu" without progress' do
+      add_to_list(List::WATCHED_SLUG)
+
+      expect(statuses['watched']).to eq(Set[first_season.id, second_season.id])
+    end
+
+    it 'marks the seasons as to watch for a work in "À voir"' do
+      add_to_list(List::TO_WATCH_SLUG)
+
+      expect(statuses['to-watch']).to eq(Set[first_season.id, second_season.id])
+    end
+  end
+
   describe '.next_seasons_for' do
     subject(:next_seasons) { described_class.next_seasons_for(user: user, works: [main_work]) }
 
