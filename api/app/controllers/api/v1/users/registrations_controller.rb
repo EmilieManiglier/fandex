@@ -103,6 +103,7 @@ module Api
             :firstname,
             :lastname,
             :show_real_name,
+            :release_email_notifications,
             :username,
             :email,
             :avatar_image,

@@ -1,0 +1,100 @@
+name: Release notifications
+
+on:
+  schedule:
+    # Daily, in the morning in France
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+    inputs:
+      releases_pages:
+        description: 'Pages of upcoming and recent releases per type and country (1-100)'
+        required: true
+        default: '3'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-notifications-production
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: production
+    defaults:
+      run:
+        working-directory: api
+    env:
+      RAILS_ENV: production
+      SENTRY_ENV: Production
+      BUNDLE_WITHOUT: development:test
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
+      NO_REPLY_EMAIL: ${{ vars.NO_REPLY_EMAIL || 'no-reply@fandex.fr' }}
+      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL || 'contact@fandex.fr' }}
+      # Links of the emails lead to the front app, uploaded posters to the API
+      WEB_BASE_URL: ${{ vars.WEB_BASE_URL || 'https://fandex.fr' }}
+      API_BASE_URL: ${{ vars.API_BASE_URL || 'https://api.fandex.fr' }}
+      # The notifications never read nor write files: R2 only needs placeholder values to boot the app
+      R2_ACCESS_KEY_ID: unused
+      R2_SECRET_ACCESS_KEY: unused
+      R2_BUCKET: unused
+      R2_ENDPOINT: https://unused.r2.cloudflarestorage.com
+    steps:
+      # Scheduled runs start from the default branch (staging): always run the production code
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: api
+          bundler-cache: true
+
+      - name: Check configuration
+        id: configuration
+        # The Mailjet secrets are given to the steps using them only, not to the gems installation nor to TMDB
+        env:
+          MAILJET_API_KEY: ${{ secrets.MAILJET_API_KEY }}
+          MAILJET_SECRET_KEY: ${{ secrets.MAILJET_SECRET_KEY }}
+        run: |
+          : "${DATABASE_URL:?Missing DATABASE_URL secret in the production environment}"
+          : "${TMDB_API_TOKEN:?Missing TMDB_API_TOKEN secret in the production environment}"
+          : "${MAILJET_API_KEY:?Missing MAILJET_API_KEY secret in the production environment}"
+          : "${MAILJET_SECRET_KEY:?Missing MAILJET_SECRET_KEY secret in the production environment}"
+
+      # The release dates of the listed works must be up to date before the users are notified
+      - name: Refresh listed works
+        timeout-minutes: 30
+        run: |
+          # Signs nothing, but Rails refuses to boot in production without it
+          SECRET_KEY_BASE="$(openssl rand -hex 64)"
+          export SECRET_KEY_BASE
+          bin/rails import:tmdb:refresh_listed
+
+      # Runs even when the refresh failed: the users can then list the upcoming works
+      - name: Import upcoming and recent releases
+        if: ${{ !cancelled() && steps.configuration.outcome == 'success' }}
+        timeout-minutes: 40
+        env:
+          TMDB_RELEASES_PAGES: ${{ inputs.releases_pages || '3' }}
+        run: |
+          SECRET_KEY_BASE="$(openssl rand -hex 64)"
+          export SECRET_KEY_BASE
+          bin/rails import:tmdb:releases
+
+      # Runs even when a TMDB step failed: the release dates already known are worth notifying
+      - name: Notify releases
+        if: ${{ !cancelled() && steps.configuration.outcome == 'success' }}
+        env:
+          MAILJET_API_KEY: ${{ secrets.MAILJET_API_KEY }}
+          MAILJET_SECRET_KEY: ${{ secrets.MAILJET_SECRET_KEY }}
+        run: |
+          SECRET_KEY_BASE="$(openssl rand -hex 64)"
+          export SECRET_KEY_BASE
+          bin/rails notifications:releases

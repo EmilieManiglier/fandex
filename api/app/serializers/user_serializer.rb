@@ -16,6 +16,8 @@ class UserSerializer < ApplicationSerializer
            :firstname,
            :hidden_content,
            :lastname,
+           # Whether the releases of the listed works are sent by email after a while without visit
+           :release_email_notifications,
            :show_real_name,
            # New email chosen on the profile, waiting for its confirmation code
            :unconfirmed_email,

@@ -127,6 +127,19 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function updateReleaseEmailNotifications(enabled: boolean): Promise<boolean> {
+    try {
+      await useApiFetchRaw()('/users/profile', {
+        method: 'PUT',
+        body: { user: { release_email_notifications: enabled } }
+      });
+      await getCurrentUser();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function updateAvatar(avatar: AvatarOptions | File): Promise<boolean> {
     try {
       await useApiFetchRaw()('/users/profile', { method: 'PUT', body: avatarBody(avatar) });
@@ -186,6 +199,7 @@ export const useAuthStore = defineStore('auth', () => {
     updateProfile,
     updatePassword,
     updateHiddenContent,
+    updateReleaseEmailNotifications,
     updateAvatar,
     cancelEmailChange,
     deleteAccount,

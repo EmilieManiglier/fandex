@@ -91,8 +91,7 @@ class TmdbSyncJob < ApplicationJob
       pages: full_sync ? batch_size : pages,
       page_start: page_start,
       update_existing: true,
-      'primary_release_date.gte': minimum_release_date,
-      sort_by: full_sync ? 'release_date.asc' : 'release_date.desc'
+      'primary_release_date.gte': minimum_release_date
     )
 
     log_results('Movies', results)
@@ -108,8 +107,7 @@ class TmdbSyncJob < ApplicationJob
       page_start: page_start,
       import_seasons: true,
       update_existing: true,
-      'first_air_date.gte': minimum_release_date,
-      sort_by: full_sync ? 'first_air_date.asc' : 'first_air_date.desc'
+      'first_air_date.gte': minimum_release_date
     )
     log_results('TV Shows', tv_results)
 
@@ -132,8 +130,7 @@ class TmdbSyncJob < ApplicationJob
       with_genres: '16',
       import_seasons: true,
       update_existing: true,
-      'first_air_date.gte': minimum_release_date,
-      sort_by: full_sync ? 'first_air_date.asc' : 'first_air_date.desc'
+      'first_air_date.gte': minimum_release_date
     )
     log_results('Anime', results)
     results

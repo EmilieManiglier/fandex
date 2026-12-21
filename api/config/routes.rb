@@ -62,6 +62,9 @@ Rails.application.routes.draw do
         end
       end
       resource :watch_stats, only: :show
+      resources :notifications, only: [:index, :update] do
+        post :read_all, on: :collection
+      end
       resource :data_export, only: :show
       resources :seasons, only: [:index, :show]
       resources :sessions, only: [:index]

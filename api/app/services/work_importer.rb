@@ -75,7 +75,8 @@ class WorkImporter < ApplicationService
       results[:imported] += 1
       register_potential_duplicate(work)
     end
-  rescue ActiveRecord::RecordInvalid => e
+  # A work may be created at the same time by another TMDB sync (e.g. the daily releases sync during the monthly one)
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
     results[:errors] << { tmdb_id: tmdb_movie['id'], title: tmdb_movie['title'], error: e.message }
   end
 
@@ -144,7 +145,7 @@ class WorkImporter < ApplicationService
       results[:imported] += 1
       register_potential_duplicate(work)
     end
-  rescue ActiveRecord::RecordInvalid => e
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
     results[:errors] << { tmdb_id: tmdb_tv['id'], title: tmdb_tv['name'], error: e.message }
   end
 
@@ -173,34 +174,14 @@ class WorkImporter < ApplicationService
     existing&.title
   end
 
-  # Seasons imported together share the progression the main work had: the actions of the main work move
-  # once they all exist, even when the import stops halfway
   def import_seasons_for_work(work, client)
     return unless work.tmdb_id
 
-    first_seasons = !work.seasons.exists?(season_number: 1..)
-    save_seasons(work, client)
-  rescue ExternalApis::Tmdb::TmdbError => e
-    Rails.logger.error "[WorkImporter] Error importing seasons for #{work.title}: #{e.message}"
-  ensure
-    MainWorkActionsTransfer.call(work) if first_seasons
-  end
-
-  def save_seasons(work, client)
     tv_details = client.tv_details(work.tmdb_id)
     sleep(TMDB_REQUEST_DELAY)
-    (tv_details['seasons'] || []).each do |season_data|
-      next if season_data['season_number'].zero? && !options[:include_specials]
-
-      season_attrs = ExternalApis::Tmdb::Mapper.tv_season_to_work(season_data, work)
-      existing_season = work.seasons.find_by(season_number: season_attrs[:season_number])
-
-      if existing_season
-        existing_season.update!(season_attrs.except(:parent_work_id, :source))
-      else
-        Work.create!(season_attrs.merge(skip_main_work_actions_transfer: true))
-      end
-    end
+    TmdbSeasonsImporter.call(work: work, tv_details: tv_details, include_specials: options[:include_specials])
+  rescue ExternalApis::Tmdb::TmdbError => e
+    Rails.logger.error "[WorkImporter] Error importing seasons for #{work.title}: #{e.message}"
   end
 
   def import_from_anilist
@@ -287,13 +268,19 @@ class WorkImporter < ApplicationService
     title.to_s.downcase.parameterize(separator: ' ')
   end
 
+  # Always ranked by popularity: within a release window (see TmdbReleasesSyncJob), the most awaited works first
   def discovery_options(discovery_method)
     filters = options.slice(
       :year,
       :first_air_date_year,
       :with_genres,
+      :with_release_type,
       :'primary_release_date.gte',
-      :'first_air_date.gte'
+      :'primary_release_date.lte',
+      :'first_air_date.gte',
+      # Shows with an episode aired in the window, e.g. a new season of an old show
+      :'air_date.gte',
+      :'air_date.lte'
     ).merge(
       sort_by: 'popularity.desc',
       include_adult: false,
@@ -301,6 +288,8 @@ class WorkImporter < ApplicationService
     )
     return filters.merge(without_genres: EXCLUDED_TV_GENRE_IDS) if discovery_method == :discover_tv
 
-    filters.merge('vote_count.gte': MIN_TMDB_MOVIE_VOTES)
+    # Upcoming movies have no votes yet: the releases sync keeps the softcore films out otherwise
+    min_votes = options.fetch(:min_movie_votes, MIN_TMDB_MOVIE_VOTES)
+    min_votes ? filters.merge('vote_count.gte': min_votes) : filters
   end
 end

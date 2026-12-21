@@ -16,6 +16,7 @@ module ApiConcern
 
     protect_from_forgery with: :exception, prepend: true, unless: -> { developing_webhooks }
 
+    before_action :track_user_visit
     after_action :set_csrf_cookie
 
     def set_csrf_cookie
@@ -26,10 +27,6 @@ module ApiConcern
         same_site: :strict,
         secure: Rails.env.production? || request.ssl?
       }
-    end
-
-    def pagy_meta(pagy, optional_keys = [])
-      pagy.data_hash(data_keys: [:page, :limit, :next, :previous, :count, *optional_keys].uniq)
     end
 
     private
@@ -45,5 +42,16 @@ module ApiConcern
     def developing_webhooks
       App::RunIn::DEVELOPMENT && ENV['WEB_BASE_URL'].include?('fandex.fr')
     end
+  end
+
+  def pagy_meta(pagy, optional_keys = [])
+    pagy.data_hash(data_keys: [:page, :limit, :next, :previous, :count, *optional_keys].uniq)
+  end
+
+  private
+
+  # Tells the release notifications whether the user is still around (see ReleaseNotifier)
+  def track_user_visit
+    current_user&.track_visit!
   end
 end

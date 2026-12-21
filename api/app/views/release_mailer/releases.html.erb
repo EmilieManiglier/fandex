@@ -1,0 +1,32 @@
+<% content_for :preheader, t('mailer.releases.preheader', count: @notifications.size) %>
+<% content_for :eyebrow, t('mailer.releases.eyebrow') %>
+<% content_for :title, t('mailer.releases.title', count: @notifications.size) %>
+
+<p style="margin: 0 0 16px; color: #f0f0f3; font-weight: 500;"><%= t('mailer.releases.hello', username: @user.username) %></p>
+<p style="margin: 0 0 24px;"><%= t('mailer.releases.text1', count: @notifications.size) %></p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 8px;">
+  <% @notifications.each do |notification| %>
+    <% work = notification.work %>
+    <tr>
+      <td width="56" style="padding: 0 16px 16px 0; vertical-align: top;">
+        <% if (poster_url = release_poster_url(notification)) %>
+          <a href="<%= front_url("catalogue/#{work.slug}") %>" target="_blank">
+            <img src="<%= poster_url %>" alt="" width="56" style="display: block; width: 56px; border-radius: 6px; border: 0;">
+          </a>
+        <% end %>
+      </td>
+      <td style="padding: 0 0 16px; vertical-align: top;">
+        <a href="<%= front_url("catalogue/#{work.slug}") %>" target="_blank" style="color: #f0f0f3; font-weight: 700; text-decoration: none; word-break: break-word;"><%= release_title(work) %></a>
+        <p style="margin: 4px 0 0; font-size: 13px; color: #9aa2b6;"><%= release_details(notification) %></p>
+      </td>
+    </tr>
+  <% end %>
+</table>
+
+<%= render 'mailer/call_to_action', url: front_url('profil/mes-listes'), label: t('mailer.releases.see_lists') %>
+
+<p style="margin: 0; font-size: 13px; color: #9aa2b6;">
+  <%= t('mailer.releases.settings') %>
+  <a href="<%= front_url('profil/mes-preferences') %>" target="_blank" style="color: #929cfa; text-decoration: underline;"><%= t('mailer.releases.settings_link') %></a>
+</p>

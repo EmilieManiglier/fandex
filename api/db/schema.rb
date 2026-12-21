@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_140200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -151,6 +151,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120100) do
     t.index ["user_id"], name: "index_lists_on_user_id"
   end
 
+  create_table "notifications", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "work_id", null: false
+    t.string "kind", default: "release", null: false
+    t.date "released_on", null: false
+    t.datetime "read_at"
+    t.datetime "emailed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_notifications_on_created_at"
+    t.index ["user_id", "created_at"], name: "index_notifications_on_user_id_and_created_at"
+    t.index ["user_id", "work_id", "kind"], name: "index_notifications_on_user_id_and_work_id_and_kind", unique: true
+    t.index ["work_id"], name: "index_notifications_on_work_id"
+  end
+
   create_table "ratings", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.float "score", default: 0.0, null: false
@@ -257,6 +272,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120100) do
     t.integer "confirmation_attempts", default: 0, null: false
     t.jsonb "avatar_options"
     t.datetime "suspended_at"
+    t.datetime "last_seen_at"
+    t.boolean "release_email_notifications", default: true, null: false
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["invitation_token"], name: "index_users_on_invitation_token", unique: true
@@ -353,10 +370,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120100) do
     t.float "anilist_rating"
     t.integer "runtime"
     t.datetime "runtime_synced_at"
+    t.datetime "tmdb_refreshed_at"
     t.index ["anilist_id"], name: "index_works_on_anilist_id", unique: true
     t.index ["franchise_id"], name: "index_works_on_franchise_id"
     t.index ["parent_work_id", "season_number"], name: "index_works_on_parent_work_id_and_season_number", unique: true
     t.index ["parent_work_id"], name: "index_works_on_parent_work_id"
+    t.index ["release_date"], name: "index_works_on_release_date"
     t.index ["search_document"], name: "index_works_on_search_document", opclass: :gin_trgm_ops, using: :gin
     t.index ["search_title"], name: "index_works_on_search_title_prefix", opclass: :text_pattern_ops
     t.index ["slug"], name: "index_works_on_slug", unique: true
@@ -375,6 +394,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120100) do
   add_foreign_key "list_works", "lists"
   add_foreign_key "list_works", "works"
   add_foreign_key "lists", "users"
+  add_foreign_key "notifications", "users", on_delete: :cascade
+  add_foreign_key "notifications", "works", on_delete: :cascade
   add_foreign_key "ratings", "seasons"
   add_foreign_key "ratings", "users"
   add_foreign_key "seasons", "works"

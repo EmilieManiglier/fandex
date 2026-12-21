@@ -19,6 +19,7 @@ fr:
       watch_dates: Dates de visionnage
       comments: Commentaires
       comment_reports: Commentaires signalés
+      release_notifications: Notifications de sortie
     fields:
       email: Adresse email
       pending_email: Nouvelle adresse email en attente de confirmation
@@ -36,6 +37,8 @@ fr:
       latest_sign_in_ip: Adresse IP de la dernière connexion
       previous_sign_in_at: Connexion précédente
       previous_sign_in_ip: Adresse IP de la connexion précédente
+      latest_visit_at: Dernière visite
+      release_emails_enabled: Sorties reçues par email
       avatar_url: Image de profil
       accepted_at: Acceptée le
       version: Version
@@ -62,6 +65,10 @@ fr:
       reason: Motif
       message: Précisions
       reported_at: Signalé le
+      released_on: Sortie le
+      read_at: Lue le
+      emailed_at: Envoyée par email le
+      notified_at: Notifiée le
       work: Œuvre
       season: Saison
     values:

@@ -581,4 +581,43 @@ RSpec.describe User do
       expect(user.reload.avatar_image).not_to be_attached
     end
   end
+
+  describe '#track_visit!' do
+    let(:user) { create(:user) }
+
+    it 'stores the time of the visit' do
+      freeze_time
+      user.track_visit!
+      expect(user.reload.last_seen_at).to eq(Time.current)
+    end
+
+    it 'keeps a visit stored less than an hour ago' do
+      user.update!(last_seen_at: 30.minutes.ago.change(usec: 0))
+      expect { user.track_visit! }.not_to(change { user.reload.last_seen_at })
+    end
+
+    it 'replaces a visit stored more than an hour ago' do
+      user.update!(last_seen_at: 2.hours.ago)
+      expect { user.track_visit! }.to(change { user.reload.last_seen_at })
+    end
+  end
+
+  describe '.inactive_since' do
+    let!(:recent_visitor) { create(:user, last_seen_at: 1.day.ago) }
+    let!(:old_visitor) { create(:user, created_at: 2.months.ago, last_seen_at: 1.month.ago) }
+    let!(:old_sign_in) { create(:user, created_at: 2.months.ago, current_sign_in_at: 1.month.ago) }
+
+    it 'lists the users without recent visit' do
+      expect(described_class.inactive_since(2.weeks.ago)).to contain_exactly(old_visitor, old_sign_in)
+    end
+
+    it 'leaves out the users who signed in since their last visit' do
+      user = create(:user, created_at: 2.months.ago, last_seen_at: 1.month.ago, current_sign_in_at: 1.day.ago)
+      expect(described_class.inactive_since(2.weeks.ago)).not_to include(user)
+    end
+
+    it 'leaves out the users who just signed up' do
+      expect(described_class.inactive_since(2.weeks.ago)).not_to include(recent_visitor)
+    end
+  end
 end

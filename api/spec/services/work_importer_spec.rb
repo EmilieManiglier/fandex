@@ -145,6 +145,74 @@ RSpec.describe WorkImporter do
       expect(client).to have_received(:discover_movies)
         .with(hash_including('vote_count.gte': described_class::MIN_TMDB_MOVIE_VOTES))
     end
+
+    context 'without minimum number of votes' do
+      let(:importer) do
+        described_class.new(source: :tmdb, media_type: :movies, pages: 1, with_origin_country: 'KR',
+                            min_movie_votes: nil, with_release_type: '2|3')
+      end
+
+      it 'does not require votes' do
+        importer.call
+        expect(client).to have_received(:discover_movies).with(hash_excluding(:'vote_count.gte'))
+      end
+
+      it 'passes the release types' do
+        importer.call
+        expect(client).to have_received(:discover_movies).with(hash_including(with_release_type: '2|3'))
+      end
+    end
+
+    context 'with a release window' do
+      let(:importer) do
+        described_class.new(source: :tmdb, media_type: :movies, pages: 1, with_origin_country: 'KR',
+                            'primary_release_date.gte': '2026-11-21', 'primary_release_date.lte': '2027-06-19')
+      end
+
+      it 'requests the movies released in the window' do
+        importer.call
+        expect(client).to have_received(:discover_movies)
+          .with(hash_including('primary_release_date.gte': '2026-11-21', 'primary_release_date.lte': '2027-06-19'))
+      end
+    end
+  end
+
+  describe 'TV show discovery filters' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:importer) do
+      described_class.new(source: :tmdb, media_type: :tv, pages: 1, with_origin_country: 'KR',
+                          'air_date.gte': '2026-11-21', 'air_date.lte': '2027-06-19')
+    end
+
+    before do
+      allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:discover_tv).and_return({ 'total_pages' => 1, 'results' => [] })
+      allow(importer).to receive(:sleep)
+    end
+
+    it 'requests the shows with an episode aired in the window' do
+      importer.call
+      expect(client).to have_received(:discover_tv)
+        .with(hash_including('air_date.gte': '2026-11-21', 'air_date.lte': '2027-06-19'))
+    end
+  end
+
+  describe 'work created at the same time by another TMDB sync' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:importer) { described_class.new(source: :tmdb, media_type: :movies, pages: 1, with_origin_country: 'US') }
+
+    before do
+      allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:discover_movies).and_return(
+        { 'total_pages' => 1, 'results' => [{ 'id' => 4242, 'title' => 'Dune', 'original_title' => 'Dune' }] }
+      )
+      allow(importer).to receive(:sleep)
+      allow(Work).to receive(:create!).and_raise(ActiveRecord::RecordNotUnique)
+    end
+
+    it 'reports the conflict as an import error instead of stopping the sync' do
+      expect(importer.call[:errors].pluck(:tmdb_id)).to eq([4242])
+    end
   end
 
   describe 'search columns of imported works' do

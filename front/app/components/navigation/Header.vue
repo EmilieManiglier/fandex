@@ -93,6 +93,8 @@ function isLinkActive(path: string): boolean {
           show-shortcut-hint
         />
 
+        <NavigationNotificationBell />
+
         <ThemeToggle />
 
         <div class="hidden lg:block">

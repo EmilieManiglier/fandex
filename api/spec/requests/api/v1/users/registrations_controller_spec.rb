@@ -311,6 +311,16 @@ RSpec.describe Api::V1::Users::RegistrationsController do
       end
     end
 
+    context 'with release emails turned off' do
+      let(:params) { { release_email_notifications: false } }
+
+      it_behaves_like 'no_content status'
+
+      it 'turns the release emails off without requiring the current password' do
+        expect(user.release_email_notifications).to be(false)
+      end
+    end
+
     context 'with hidden content updated' do
       let(:params) { { hidden_content: { movie: ['ko', 'ja'], book: ['fr'] } } }
 
