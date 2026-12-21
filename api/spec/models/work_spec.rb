@@ -372,4 +372,32 @@ RSpec.describe Work do
       expect(work.slug).to eq('new-recruit-1')
     end
   end
+
+  describe '#tmdb_tv_show?' do
+    it 'is true for a main TV show from TMDB' do
+      expect(build(:work, work_type: 'anime', tmdb_id: 209_867).tmdb_tv_show?).to be(true)
+    end
+
+    it 'is false for a movie' do
+      expect(build(:work, work_type: 'movie', tmdb_id: 438_631).tmdb_tv_show?).to be(false)
+    end
+
+    it 'is false without TMDB id' do
+      expect(build(:work, work_type: 'serie', tmdb_id: nil).tmdb_tv_show?).to be(false)
+    end
+
+    it 'is false for a season' do
+      expect(build(:work, work_type: 'serie', tmdb_id: 1, parent_work: create(:work)).tmdb_tv_show?).to be(false)
+    end
+  end
+
+  describe '.tmdb_tv_shows' do
+    it 'returns the main TV shows from TMDB only' do
+      show = create(:work, work_type: 'serie', tmdb_id: 70_523)
+      create(:work, work_type: 'serie', tmdb_id: 1, parent_work: show, season_number: 1)
+      create(:work, work_type: 'movie', tmdb_id: 438_631)
+      create(:work, work_type: 'serie', tmdb_id: nil)
+      expect(described_class.tmdb_tv_shows).to contain_exactly(show)
+    end
+  end
 end

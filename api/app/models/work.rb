@@ -97,6 +97,7 @@ class Work < ApplicationRecord
   validate :parent_work_cannot_be_self
 
   scope :by_work_type, ->(type) { where(work_type: type) }
+  scope :tmdb_tv_shows, -> { where(work_type: TMDB_TV_WORK_TYPES, parent_work_id: nil).where.not(tmdb_id: nil) }
   scope :with_poster, lambda {
     left_joins(:poster_image_attachment)
       .where.not(active_storage_attachments: { id: nil })
@@ -194,6 +195,11 @@ class Work < ApplicationRecord
 
   def trackable_progress?
     progress_unit.present?
+  end
+
+  # Main work of a TV show whose seasons can be imported from TMDB, like the `tmdb_tv_shows` scope
+  def tmdb_tv_show?
+    TMDB_TV_WORK_TYPES.include?(work_type) && parent_work_id.nil? && tmdb_id.present?
   end
 
   # A main work with seasons is tracked and rated season by season: its own number of episodes is often unknown

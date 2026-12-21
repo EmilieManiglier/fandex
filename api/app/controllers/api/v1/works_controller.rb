@@ -90,6 +90,7 @@ module Api
         if work.save
           assign_genres(work)
           link_tmdb_franchise_later(work)
+          import_tmdb_seasons_later(work)
           render json: WorkSerializer.render(work, view: :show, current_user: current_user), status: :created
         else
           render json: { errors: work.errors.full_messages }, status: :unprocessable_content
@@ -101,6 +102,7 @@ module Api
 
         if @work.update(work_update_params)
           assign_genres(@work)
+          import_tmdb_seasons_later(@work) if @work.saved_change_to_tmdb_id?
           render json: WorkSerializer.render(@work.reload, view: :show, current_user: current_user), status: :ok
         else
           render json: { errors: @work.errors.full_messages }, status: :unprocessable_content
@@ -192,6 +194,11 @@ module Api
         return unless work.movie? && work.tmdb_id.present? && work.franchise_id.blank?
 
         TmdbFranchiseLinkJob.perform_later(work_ids: [work.id])
+      end
+
+      # The seasons require one more TMDB request: they are imported in background to keep the creation fast
+      def import_tmdb_seasons_later(work)
+        TmdbSeasonsImportJob.perform_later(work_id: work.id) if work.tmdb_tv_show?
       end
 
       def assign_genres(work)

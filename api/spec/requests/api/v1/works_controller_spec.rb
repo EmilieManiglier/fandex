@@ -1585,6 +1585,34 @@ RSpec.describe Api::V1::WorksController do
         it 'links the movie to the franchise of its TMDB collection in background' do
           expect(TmdbFranchiseLinkJob).to have_been_enqueued.with(work_ids: [Work.find_by!(title: 'Dune').id])
         end
+
+        it 'does not import seasons for a movie' do
+          expect(TmdbSeasonsImportJob).not_to have_been_enqueued
+        end
+      end
+
+      context 'when a TV show is prefilled from TMDB' do
+        before { post '/api/v1/works', params: { title: 'Dark', work_type: 'serie', tmdb_id: 70_523 } }
+
+        it 'imports its seasons in background' do
+          expect(TmdbSeasonsImportJob).to have_been_enqueued.with(work_id: Work.find_by!(title: 'Dark').id)
+        end
+      end
+
+      context 'when an anime is prefilled from TMDB' do
+        before { post '/api/v1/works', params: { title: 'Frieren', work_type: 'anime', tmdb_id: 209_867 } }
+
+        it 'imports its seasons in background' do
+          expect(TmdbSeasonsImportJob).to have_been_enqueued.with(work_id: Work.find_by!(title: 'Frieren').id)
+        end
+      end
+
+      context 'when a TV show is created without TMDB id' do
+        before { post '/api/v1/works', params: { title: 'Manual show', work_type: 'serie' } }
+
+        it 'does not import its seasons' do
+          expect(TmdbSeasonsImportJob).not_to have_been_enqueued
+        end
       end
 
       context 'when prefilled from AniList' do
@@ -1661,6 +1689,21 @@ RSpec.describe Api::V1::WorksController do
 
         it 'returns validation errors' do
           expect(json_response['errors']).to be_present
+        end
+      end
+
+      context 'when a TMDB id is given to a TV show' do
+        let!(:show) { create(:work, title: 'Dark', work_type: 'serie', tmdb_id: nil) }
+
+        it 'imports its seasons in background' do
+          patch "/api/v1/works/#{show.slug}", params: { tmdb_id: 70_523 }
+          expect(TmdbSeasonsImportJob).to have_been_enqueued.with(work_id: show.id)
+        end
+
+        it 'does not import its seasons again when its TMDB id is unchanged' do
+          show.update!(tmdb_id: 70_523)
+          patch "/api/v1/works/#{show.slug}", params: { title: 'Dark (2017)' }
+          expect(TmdbSeasonsImportJob).not_to have_been_enqueued
         end
       end
 

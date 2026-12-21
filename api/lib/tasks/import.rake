@@ -125,6 +125,11 @@ namespace :import do
       puts "#{results[:refreshed]} work(s) refreshed, #{results[:failed]} failed"
     end
 
+    desc 'Import the seasons of the TMDB TV shows without any (e.g. created from the admin)'
+    task missing_seasons: :environment do
+      puts "#{TmdbMissingSeasonsImport.call} show(s) got their seasons"
+    end
+
     desc 'Update existing works from TMDB'
     task update: :environment do
       tmdb_works = Work.where(source: 'tmdb').where.not(tmdb_id: nil)
