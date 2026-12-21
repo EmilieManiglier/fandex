@@ -79,13 +79,44 @@ export const progressUnitLabels: Record<ProgressUnit, { singular: string; plural
   chapter: { singular: 'Chapitre', plural: 'chapitres' }
 } as const;
 
+export type CommentVisibility = 'private' | 'public';
+
 export type WorkComment = {
   author: PublicUser;
   readonly id: number;
   content: string;
-  visibility: 'private' | 'public';
+  visibility: CommentVisibility;
+  spoiler: boolean;
+  // Hidden from the community by the moderation: it can no longer be published
+  moderated: boolean;
+  // Written by the signed in user
+  own: boolean;
   created_at: string;
   updated_at: string;
+};
+
+export type PaginatedComments = {
+  comments: WorkComment[];
+  // next is missing on the last page
+  meta: { count: number; page: number; limit: number; next?: number };
+};
+
+export const COMMENT_REPORT_REASONS = [
+  'spoiler',
+  'offensive',
+  'harassment',
+  'spam',
+  'other'
+] as const;
+
+export type CommentReportReason = (typeof COMMENT_REPORT_REASONS)[number];
+
+export const commentReportReasonLabels: Record<CommentReportReason, string> = {
+  spoiler: 'Spoiler non signalé',
+  offensive: 'Propos injurieux ou haineux',
+  harassment: 'Harcèlement',
+  spam: 'Spam ou publicité',
+  other: 'Autre motif'
 };
 
 export type PaginatedWorks = {

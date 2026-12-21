@@ -57,7 +57,9 @@ Rails.application.routes.draw do
         resource :rating, only: [:create, :update, :destroy], controller: :work_ratings
         resource :progress, only: [:update, :destroy], controller: :work_progresses
         resource :watch_date, only: [:update, :destroy], controller: :work_watch_dates
-        resources :comments, only: [:index, :create, :update, :destroy]
+        resources :comments, only: [:index, :create, :update, :destroy] do
+          resource :report, only: :create, controller: :comment_reports
+        end
       end
       resource :watch_stats, only: :show
       resource :data_export, only: :show

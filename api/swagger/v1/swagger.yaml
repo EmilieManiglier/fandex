@@ -126,6 +126,392 @@ components:
 security:
 - cookie_auth: []
 paths:
+  "/api/v1/works/{work_id}/comments/{comment_id}/report":
+    parameters:
+    - name: work_id
+      in: path
+      description: Work slug
+      required: true
+      schema:
+        type: string
+    - name: comment_id
+      in: path
+      description: Comment id
+      required: true
+      schema:
+        type: integer
+    post:
+      summary: report a published comment of another user
+      tags:
+      - Comments
+      description: Alerts the admins, who may hide the comment from the community.
+        A user reports a comment once.
+      parameters: []
+      responses:
+        '201':
+          description: created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  reason:
+                    type: string
+                    enum:
+                    - spoiler
+                    - offensive
+                    - harassment
+                    - spam
+                    - other
+                  message:
+                    type: string
+                    nullable: true
+                  status:
+                    type: string
+                    enum:
+                    - pending
+                    - resolved
+                    - dismissed
+                  created_at:
+                    type: string
+                    format: date-time
+                required:
+                - id
+                - reason
+                - message
+                - status
+                - created_at
+        '401':
+          description: unauthorized
+        '404':
+          description: private comment of another user
+        '422':
+          description: own comment or comment already reported
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum:
+                  - spoiler
+                  - offensive
+                  - harassment
+                  - spam
+                  - other
+                message:
+                  type: string
+                  maxLength: 1000
+              required:
+              - reason
+  "/api/v1/works/{work_id}/comments":
+    parameters:
+    - name: work_id
+      in: path
+      description: Work slug
+      required: true
+      schema:
+        type: string
+    get:
+      summary: list the comments of a work
+      tags:
+      - Comments
+      description: Returns the published comments of the work, along with the private
+        ones of the signed in user, newest first. Available without authentication.
+      parameters:
+      - name: page
+        in: query
+        required: false
+        description: Page number, 1 by default
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Comments per page, 10 by default and 50 at most
+        schema:
+          type: integer
+      - name: before
+        in: query
+        required: false
+        description: 'Id of the last comment already loaded: lists the older ones,
+          then count is what is left'
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  comments:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        content:
+                          type: string
+                        visibility:
+                          type: string
+                          enum:
+                          - private
+                          - public
+                        spoiler:
+                          type: boolean
+                        moderated:
+                          type: boolean
+                        own:
+                          type: boolean
+                          description: Written by the signed in user
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                        author:
+                          type: object
+                          properties:
+                            username:
+                              type: string
+                            avatar:
+                              type: string
+                              nullable: true
+                            firstname:
+                              type: string
+                              nullable: true
+                            lastname:
+                              type: string
+                              nullable: true
+                          required:
+                          - username
+                      required:
+                      - id
+                      - content
+                      - visibility
+                      - spoiler
+                      - moderated
+                      - own
+                      - created_at
+                      - updated_at
+                      - author
+                  meta:
+                    type: object
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      count:
+                        type: integer
+                      next:
+                        type: integer
+                        description: Missing on the last page
+                      previous:
+                        type: integer
+                        description: Missing on the first page
+                    required:
+                    - page
+                    - limit
+                    - count
+                required:
+                - comments
+                - meta
+    post:
+      summary: create a comment on a work
+      tags:
+      - Comments
+      description: A comment is private unless published with the public visibility.
+      parameters: []
+      responses:
+        '201':
+          description: created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  content:
+                    type: string
+                  visibility:
+                    type: string
+                    enum:
+                    - private
+                    - public
+                  spoiler:
+                    type: boolean
+                  moderated:
+                    type: boolean
+                  own:
+                    type: boolean
+                    description: Written by the signed in user
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                  author:
+                    type: object
+                    properties:
+                      username:
+                        type: string
+                      avatar:
+                        type: string
+                        nullable: true
+                      firstname:
+                        type: string
+                        nullable: true
+                      lastname:
+                        type: string
+                        nullable: true
+                    required:
+                    - username
+                required:
+                - id
+                - content
+                - visibility
+                - spoiler
+                - moderated
+                - own
+                - created_at
+                - updated_at
+                - author
+        '401':
+          description: unauthorized
+        '422':
+          description: invalid comment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  maxLength: 5000
+                visibility:
+                  type: string
+                  enum:
+                  - private
+                  - public
+                spoiler:
+                  type: boolean
+              required:
+              - content
+  "/api/v1/works/{work_id}/comments/{id}":
+    parameters:
+    - name: work_id
+      in: path
+      description: Work slug
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      description: Comment id
+      required: true
+      schema:
+        type: integer
+    patch:
+      summary: update an own comment
+      tags:
+      - Comments
+      description: A comment hidden by the moderation cannot be published again.
+      parameters: []
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  content:
+                    type: string
+                  visibility:
+                    type: string
+                    enum:
+                    - private
+                    - public
+                  spoiler:
+                    type: boolean
+                  moderated:
+                    type: boolean
+                  own:
+                    type: boolean
+                    description: Written by the signed in user
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                  author:
+                    type: object
+                    properties:
+                      username:
+                        type: string
+                      avatar:
+                        type: string
+                        nullable: true
+                      firstname:
+                        type: string
+                        nullable: true
+                      lastname:
+                        type: string
+                        nullable: true
+                    required:
+                    - username
+                required:
+                - id
+                - content
+                - visibility
+                - spoiler
+                - moderated
+                - own
+                - created_at
+                - updated_at
+                - author
+        '404':
+          description: comment of another user
+        '422':
+          description: moderated comment published again
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  maxLength: 5000
+                visibility:
+                  type: string
+                  enum:
+                  - private
+                  - public
+                spoiler:
+                  type: boolean
+    delete:
+      summary: delete an own comment
+      tags:
+      - Comments
+      responses:
+        '204':
+          description: no content
   "/api/v1/contact_messages":
     post:
       summary: send a message to the contact mailbox
@@ -231,6 +617,10 @@ paths:
                     type: array
                     items:
                       type: object
+                  comment_reports:
+                    type: array
+                    items:
+                      type: object
                 required:
                 - exported_at
                 - account
@@ -241,6 +631,7 @@ paths:
                 - progresses
                 - watch_dates
                 - comments
+                - comment_reports
         '401':
           description: not authenticated
   "/api/v1/data_export.html":

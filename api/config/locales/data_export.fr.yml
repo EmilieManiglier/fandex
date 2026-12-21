@@ -18,6 +18,7 @@ fr:
       progresses: Progression
       watch_dates: Dates de visionnage
       comments: Commentaires
+      comment_reports: Commentaires signalés
     fields:
       email: Adresse email
       pending_email: Nouvelle adresse email en attente de confirmation
@@ -56,6 +57,11 @@ fr:
       day: Jour
       content: Commentaire
       visibility: Visibilité
+      spoiler: Contient des spoilers
+      moderated_at: Masqué par la modération le
+      reason: Motif
+      message: Précisions
+      reported_at: Signalé le
       work: Œuvre
       season: Saison
     values:
@@ -67,9 +73,18 @@ fr:
         completed: Terminée
         dropped: Abandonnée
         paused: En pause
+        pending: En attente
+        resolved: Traité
+        dismissed: Classé sans suite
       visibility:
         private: Privé
         public: Public
+      reason:
+        spoiler: Spoiler non signalé
+        offensive: Propos injurieux ou haineux
+        harassment: Harcèlement
+        spam: Spam ou publicité
+        other: Autre motif
     work_types:
       movie: Film
       serie: Série

@@ -1,5 +1,23 @@
 fr:
   active_admin:
+    # Modal asking for a comment sent by email to the user an admin acts on
+    comment_modal:
+      label: Commentaire (facultatif)
+      hint: Visible par l'utilisateur dans l'email qui le prévient.
+      cancel: Annuler
+    comment_reports:
+      moderate: Masquer le commentaire
+      moderate_confirm: >-
+        Le commentaire ne sera plus visible par la communauté et son auteur sera prévenu par email.
+        Continuer ?
+      moderate_one:
+        title: Masquer le commentaire de %{username} ?
+        text: >-
+          Le commentaire ne sera plus visible par la communauté et ne pourra plus être publié.
+          Son auteur est prévenu par email, avec le motif du signalement.
+      dismiss: Ignorer
+      moderated: Commentaire masqué.
+      dismissed: Signalement ignoré.
     custom_dashboard:
       user_count: Utilisateurs
     batch_actions:
@@ -10,9 +28,6 @@ fr:
       suspend: Suspendre
       reactivate: Réactiver
       destroy: Supprimer définitivement
-      cancel: Annuler
-      comment_label: Commentaire (facultatif)
-      comment_hint: Visible par l'utilisateur dans l'email qui le prévient.
       suspend_one:
         title: Suspendre le compte de %{username} ?
         text: L'utilisateur ne pourra plus se connecter et sera prévenu par email. Ses données sont conservées.

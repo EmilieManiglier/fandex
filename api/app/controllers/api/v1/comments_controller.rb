@@ -2,23 +2,31 @@
 
 module Api
   module V1
-    # Controller for a user's comments on a work.
+    # Controller for the comments on a work: the published ones are read by anyone,
+    # the private ones only by their author.
     class CommentsController < ApiController
-      before_action :require_authentication
+      before_action :require_authentication, except: :index
       before_action :set_work
       before_action :set_comment, only: [:update, :destroy]
 
-      def index
-        comments = current_user.comments.where(work: @work).order(created_at: :desc)
+      DEFAULT_LIMIT = 10
+      MAX_LIMIT = 50
 
-        render json: CommentSerializer.render_as_json(comments), status: :ok
+      def index
+        comments = Comment.visible_to(current_user).where(work: @work)
+        # The id breaks the ties, so that a comment is never repeated or skipped between two pages
+        comments = after_cursor(comments).includes(user: { avatar_image_attachment: :blob })
+                                         .order(created_at: :desc, id: :desc)
+        pagy, comments = pagy(comments, limit: index_limit, page: [params[:page].to_i, 1].max)
+
+        render json: { comments: render_comments(comments), meta: pagy_meta(pagy) }, status: :ok
       end
 
       def create
         comment = current_user.comments.build(comment_params.merge(work: @work))
 
         if comment.save
-          render json: CommentSerializer.render(comment), status: :created
+          render json: render_comments(comment), status: :created
         else
           render json: { errors: comment.errors.full_messages }, status: :unprocessable_content
         end
@@ -26,7 +34,7 @@ module Api
 
       def update
         if @comment.update(comment_params)
-          render json: CommentSerializer.render(@comment), status: :ok
+          render json: render_comments(@comment), status: :ok
         else
           render json: { errors: @comment.errors.full_messages }, status: :unprocessable_content
         end
@@ -51,8 +59,27 @@ module Api
         @comment = current_user.comments.find_by!(id: params.expect(:id), work: @work)
       end
 
+      # With before (the id of the last comment already loaded), only the older comments are listed: unlike a page
+      # number, the cursor does not shift when a comment is added or deleted in between
+      def after_cursor(comments)
+        return comments if params[:before].blank?
+
+        cursor = comments.find(params.expect(:before))
+        comments.where('(comments.created_at, comments.id) < (?, ?)', cursor.created_at, cursor.id)
+      end
+
+      def render_comments(comments)
+        CommentSerializer.render_as_hash(comments, current_user: current_user)
+      end
+
+      def index_limit
+        return DEFAULT_LIMIT if params[:limit].blank?
+
+        params[:limit].to_i.clamp(1, MAX_LIMIT)
+      end
+
       def comment_params
-        params.permit(:content)
+        params.permit(:content, :visibility, :spoiler)
       end
     end
   end

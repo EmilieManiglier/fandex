@@ -5,5 +5,9 @@ FactoryBot.define do
     content { 'A personal note about this work.' }
     user
     work
+
+    trait :published do
+      visibility { 'public' }
+    end
   end
 end

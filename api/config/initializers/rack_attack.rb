@@ -42,6 +42,18 @@ module Rack
       req.ip if req.post? && req.path.match?(contact_messages_path)
     end
 
+    # Throttle new comments to 20 per 10 minutes per IP address: the public ones are read by every visitor
+    comments_path = %r{\A/api/v1/works/[^/]+/comments(?:\.[^/]+)?\z}
+    throttle('comments/ip', limit: 20, period: 10.minutes) do |req|
+      req.ip if req.post? && req.path.match?(comments_path)
+    end
+
+    # Throttle comment reports to 10 per hour per IP address: each one sends an email to the contact mailbox
+    comment_report_path = %r{\A/api/v1/works/[^/]+/comments/[^/]+/report(?:\.[^/]+)?\z}
+    throttle('comment_reports/ip', limit: 10, period: 1.hour) do |req|
+      req.ip if req.post? && req.path.match?(comment_report_path)
+    end
+
     # Every request form running WorksController#suggestions: GET and HEAD (Rails routes HEAD to GET actions),
     # with or without a format suffix (the route rejects suffixes, but the throttle must not depend on it).
     # Rack::Attack already normalizes the path like the router (trailing and duplicate slashes).
@@ -77,6 +89,8 @@ module Rack
                 when 'confirmation_resend/ip' then 'Too many confirmation codes requested. Please try again later.'
                 when 'confirmation/ip' then 'Too many confirmation attempts. Please try again later.'
                 when 'contact_messages/ip' then 'Too many contact messages sent. Please try again later.'
+                when 'comments/ip' then 'Too many comments sent. Please try again later.'
+                when 'comment_reports/ip' then 'Too many comment reports sent. Please try again later.'
                 when 'works_suggestions/ip' then 'Too many search requests. Please try again later.'
                 when 'works_facets/ip' then 'Too many filter requests. Please try again later.'
                 when 'data_export/ip' then 'Too many data exports. Please try again later.'

@@ -168,3 +168,42 @@ fr:
       work_title: Œuvre demandée
       message: Message
       reply: Répondez directement à cet email pour écrire à %{name}.
+    # Sent to the author of a published comment hidden by an admin after a report
+    comment_moderated:
+      subject: Votre commentaire sur « %{work} » a été masqué
+      preheader: Un de vos commentaires sur « %{work} » a été masqué par la modération.
+      eyebrow: Modération
+      title: Votre commentaire a été masqué
+      hello: Bonjour %{username},
+      text1: >-
+        Votre commentaire public sur « %{work} » a été signalé par un membre, puis masqué par
+        un administrateur car il ne respecte pas les conditions générales d'utilisation.
+      reason: Motif
+      comment: Commentaire masqué
+      text2: >-
+        Il n'est plus visible par la communauté. Vous le retrouvez sur la page de l'œuvre en
+        commentaire privé, mais il ne peut plus être publié.
+      see_work: Voir l'œuvre
+      text3: >-
+        Pour contester cette décision, répondez simplement à cet email : un administrateur
+        reviendra vers vous.
+    # Sent to the contact mailbox when a user reports a published comment
+    comment_report:
+      subject: "[Signalement] %{reason} - %{work}"
+      preheader: Un commentaire public a été signalé par un membre.
+      eyebrow: Modération
+      title: Commentaire signalé
+      reasons:
+        spoiler: Spoiler non signalé
+        offensive: Propos injurieux ou haineux
+        harassment: Harcèlement
+        spam: Spam ou publicité
+        other: Autre motif
+      reason: Motif
+      work: Œuvre
+      author: Auteur du commentaire
+      reporter: Signalé par
+      reports_count: Signalements en attente
+      comment: Commentaire
+      message: Précisions du membre
+      review: Examiner le signalement

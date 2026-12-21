@@ -48,19 +48,42 @@ const ALLOWED_CSS_PROPERTIES = [
   'list-style-type'
 ];
 
-const sanitizer = new FilterXSS({
-  allowList: Object.fromEntries(ALLOWED_TAGS.map((tag) => [tag, ALLOWED_ATTRIBUTES])),
-  css: {
-    whiteList: Object.fromEntries(ALLOWED_CSS_PROPERTIES.map((property) => [property, true]))
-  },
+const COMMON_OPTIONS = {
   // Drop disallowed tags but keep their text, except for tags whose content is code
   stripIgnoreTag: true,
   stripIgnoreTagBody: ['script', 'style']
+};
+
+const sanitizer = new FilterXSS({
+  ...COMMON_OPTIONS,
+  allowList: Object.fromEntries(ALLOWED_TAGS.map((tag) => [tag, ALLOWED_ATTRIBUTES])),
+  css: {
+    whiteList: Object.fromEntries(ALLOWED_CSS_PROPERTIES.map((property) => [property, true]))
+  }
+});
+
+// Comments are written by any user and published to every visitor: no inline style, which could
+// deface the page, and the spoiler marker on the passages hidden by their author (see SpoilerMark)
+const COMMENT_ATTRIBUTES = ALLOWED_ATTRIBUTES.filter((attribute) => attribute !== 'style');
+
+const commentSanitizer = new FilterXSS({
+  ...COMMON_OPTIONS,
+  allowList: Object.fromEntries(
+    ALLOWED_TAGS.map((tag) => [
+      tag,
+      tag === 'span' ? [...COMMENT_ATTRIBUTES, 'data-spoiler'] : COMMENT_ATTRIBUTES
+    ])
+  )
 });
 
 export function sanitizeHtml(html: string): string {
   if (!html) return '';
   return sanitizer.process(html);
+}
+
+export function sanitizeCommentHtml(html: string): string {
+  if (!html) return '';
+  return commentSanitizer.process(html);
 }
 
 export function sanitizeTextContent(html?: string | null): string {

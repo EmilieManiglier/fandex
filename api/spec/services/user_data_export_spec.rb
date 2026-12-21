@@ -69,6 +69,21 @@ RSpec.describe UserDataExport do
     expect(export['comments'].first).to include('content' => 'Un chef-d’œuvre', 'visibility' => 'private')
   end
 
+  it 'exports whether the comments contain spoilers' do
+    create(:comment, user: user, work: work, spoiler: true)
+    expect(export['comments'].first['spoiler']).to be(true)
+  end
+
+  it 'exports the comment reports with the work of the reported comment' do
+    create(:comment_report, user: user, comment: create(:comment, :published, work: work), reason: 'spam')
+    expect(export['comment_reports'].first).to include('reason' => 'spam', 'work' => hash_including('title' => 'Dune'))
+  end
+
+  it 'does not export the content of the reported comment, written by another user' do
+    create(:comment_report, user: user, comment: create(:comment, :published, content: 'Not mine'))
+    expect(export['comment_reports'].to_json).not_to include('Not mine')
+  end
+
   it 'does not export the data of other users' do
     create(:comment, work: work)
     expect(export['comments']).to be_empty

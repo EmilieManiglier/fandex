@@ -24,10 +24,11 @@ RSpec.describe 'api/v1/data_export', type: :request do
                  season_ratings: { type: :array, items: { type: :object } },
                  progresses: { type: :array, items: { type: :object } },
                  watch_dates: { type: :array, items: { type: :object } },
-                 comments: { type: :array, items: { type: :object } }
+                 comments: { type: :array, items: { type: :object } },
+                 comment_reports: { type: :array, items: { type: :object } }
                },
                required: ['exported_at', 'account', 'terms_acceptances', 'lists', 'work_ratings', 'season_ratings',
-                          'progresses', 'watch_dates', 'comments']
+                          'progresses', 'watch_dates', 'comments', 'comment_reports']
 
         run_test!
       end

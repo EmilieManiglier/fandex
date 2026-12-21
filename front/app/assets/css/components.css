@@ -79,6 +79,56 @@
   }
 }
 
+.html-content [data-spoiler] {
+  border-radius: 0.25rem;
+  padding: 0 0.125rem;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.html-content [data-spoiler]:not([data-revealed]) {
+  cursor: pointer;
+  user-select: none;
+  color: transparent !important;
+  background-color: var(--color-border-strong);
+
+  * {
+    color: transparent !important;
+  }
+
+  &:hover {
+    background-color: var(--color-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.html-content [data-spoiler][data-revealed] {
+  background-color: var(--color-surface-light);
+}
+
+.html-content [data-spoiler][data-revealed][role='button'] {
+  cursor: pointer;
+
+  &:hover {
+    outline: 1px dashed var(--color-border-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.editor-content [data-spoiler] {
+  border-radius: 0.25rem;
+  background-color: var(--color-surface-light);
+  outline: 1px dashed var(--color-warning);
+}
+
 /* Ding toaster */
 .tst-viewport {
   --tst-success: var(--text-color-success);

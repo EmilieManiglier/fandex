@@ -55,6 +55,16 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
       <h3>Données d’utilisation du service</h3>
       <p>
         Vos listes, favoris, progressions, notes et commentaires, que vous renseignez vous-même.
+        Pour chaque commentaire, sa visibilité (privé ou public), les passages ou le commentaire
+        entier que vous signalez comme spoiler et, le cas échéant, la date à laquelle il a été
+        masqué par la modération.
+      </p>
+
+      <h3>Signalements de commentaires</h3>
+      <p>
+        Si vous signalez le commentaire public d’un autre utilisateur, le motif choisi, les
+        précisions que vous ajoutez éventuellement, la date du signalement et son statut de
+        traitement sont enregistrés et rattachés à votre compte.
       </p>
 
       <h3>Données techniques</h3>
@@ -62,8 +72,8 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         <li>adresse IP et date de vos deux dernières connexions, ainsi que leur nombre ;</li>
         <li>
           adresse IP lors des inscriptions, des saisies de code de confirmation, des demandes de
-          réinitialisation de mot de passe, des envois du formulaire de contact et des recherches,
-          pour limiter les abus ;
+          réinitialisation de mot de passe, des envois du formulaire de contact, des signalements de
+          commentaires et des recherches, pour limiter les abus ;
         </li>
         <li>
           en cas d’erreur technique : adresse IP, pseudo et adresse e-mail du compte connecté,
@@ -92,6 +102,12 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
           notifications de service) : exécution des conditions d’utilisation.
         </li>
         <li>
+          <strong>Modérer les commentaires publics</strong> (traitement des signalements, masquage
+          des commentaires contraires aux
+          <NuxtLink :to="ROUTES.terms">conditions générales d’utilisation</NuxtLink>) : intérêt
+          légitime de l’éditeur à préserver un espace d’échange respectueux.
+        </li>
+        <li>
           <strong>Sécuriser le site et prévenir les abus</strong> (limitation des tentatives, suivi
           des connexions) : intérêt légitime de l’éditeur.
         </li>
@@ -112,10 +128,16 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
     <section>
       <h2>Ce qui est visible par les autres utilisateurs</h2>
       <p>
-        Votre pseudo, votre avatar et les commentaires que vous publiez en visibilité publique
-        peuvent être vus par les autres utilisateurs. Vos prénom et nom ne sont affichés que si vous
-        activez l’option correspondante dans votre profil. Votre adresse e-mail n’est jamais
+        Les commentaires que vous publiez en visibilité publique, accompagnés de votre pseudo et de
+        votre avatar, peuvent être lus par tous les visiteurs du site, connectés ou non. Vos
+        commentaires privés ne sont visibles que par vous. Vos prénom et nom ne sont affichés que si
+        vous activez l’option correspondante dans votre profil. Votre adresse e-mail n’est jamais
         affichée.
+      </p>
+      <p>
+        Les signalements ne sont jamais communiqués à l’auteur du commentaire signalé ni aux autres
+        utilisateurs : seul l’éditeur en a connaissance. Un commentaire masqué par la modération
+        redevient privé et reste visible par son auteur.
       </p>
     </section>
 
@@ -130,7 +152,10 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         <li>Render Services, Inc. (serveurs à Francfort, Allemagne) : hébergement de l’API ;</li>
         <li>Neon, Inc. : hébergement de la base de données ;</li>
         <li>Cloudflare, Inc. : stockage des fichiers envoyés, dont les avatars ;</li>
-        <li>Mailjet SAS (France, groupe Sinch) : envoi des e-mails ;</li>
+        <li>
+          Mailjet SAS (France, groupe Sinch) : envoi des e-mails, dont les alertes de signalement
+          adressées à l’éditeur (motif, précisions, commentaire signalé et pseudos concernés) ;
+        </li>
         <li>OVH SAS (France) : messagerie de l’adresse de contact ;</li>
         <li>Functional Software, Inc. (Sentry) : détection des erreurs techniques.</li>
       </ul>
@@ -170,7 +195,12 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         <li>lien de réinitialisation du mot de passe : valable six heures ;</li>
         <li>
           messages envoyés via le formulaire de contact : le temps de traiter la demande, puis un an
-          au maximum dans la messagerie de l’éditeur.
+          au maximum dans la messagerie de l’éditeur ;
+        </li>
+        <li>
+          signalements de commentaires : tant que le commentaire signalé et votre compte existent.
+          Ils sont supprimés avec l’un ou l’autre. Les e-mails d’alerte reçus par l’éditeur sont
+          conservés un an au maximum dans sa messagerie.
         </li>
       </ul>
     </section>
@@ -224,7 +254,8 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         </li>
         <li>
           portabilité, dans un format structuré et lisible par machine (fichier JSON téléchargeable
-          depuis votre profil) ;
+          depuis votre profil, qui comprend vos commentaires et les signalements que vous avez
+          envoyés) ;
         </li>
         <li>
           opposition aux traitements fondés sur l’intérêt légitime et limitation du traitement ;
