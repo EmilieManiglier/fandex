@@ -142,6 +142,8 @@ export type WorkSuggestion = Pick<
   | 'slug'
   | 'title'
   | 'work_type'
+  | 'watched'
+  | 'to_watch'
 >;
 
 export type WorkSuggestions = {

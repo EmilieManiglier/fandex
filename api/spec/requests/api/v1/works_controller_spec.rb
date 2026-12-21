@@ -26,8 +26,31 @@ RSpec.describe Api::V1::WorksController do
 
       it 'returns a lightweight payload' do
         expect(json_response['works'].first.keys).to contain_exactly(
-          'alternative_titles', 'id', 'poster', 'release_date', 'release_year', 'slug', 'title', 'work_type'
+          'alternative_titles', 'id', 'poster', 'release_date', 'release_year', 'slug', 'title', 'work_type',
+          'to_watch', 'watched'
         )
+      end
+    end
+
+    context 'when the current user has a work in their "Vu" list' do
+      include_context 'with authenticated user'
+
+      before do
+        user.lists.find_by!(slug: List::WATCHED_SLUG).list_works.create!(work: Work.find_by!(title: 'Batman'))
+        get path, params: { search: 'batman' }
+      end
+
+      it 'returns the status of each work' do
+        expect(json_response['works'].to_h { |work| [work['title'], work.values_at('watched', 'to_watch')] })
+          .to include('Batman' => [true, false], 'Another Batman Story' => [false, false])
+      end
+    end
+
+    context 'when signed out' do
+      before { get path, params: { search: 'batman' } }
+
+      it 'returns null statuses' do
+        expect(json_response['works'].flat_map { |work| work.values_at('watched', 'to_watch') }.uniq).to eq([nil])
       end
     end
 

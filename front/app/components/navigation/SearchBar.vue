@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ROUTES } from '~/constants/routeNames';
 import {
+  progressUnitByWorkType,
   workTypeLabels,
   type WorkSuggestion,
   type WorkSuggestions,
@@ -177,16 +178,23 @@ watch([trimmedTerm, workType], ([term]) => {
   updateSuggestions(term);
 });
 
-// The API leaves out the content hidden by the user: when it changes (saved preferences, other user
-// signed in), the cached and displayed suggestions are outdated. Compared by value, as the user object
-// is replaced on every reload.
-watch(hiddenContentKey, () => {
+// The API leaves out the content hidden by the user and gives their "Vu" / "À voir" statuses: when the
+// preferences or the user change, the cached and displayed suggestions are outdated. Compared by value, as the
+// user object is replaced on every reload.
+const userKey = computed(() => `${currentUser.value?.id ?? ''}:${hiddenContentKey.value}`);
+
+watch(userKey, () => {
   suggestionsCache.clear();
   // A hidden work must not stay displayed while the new suggestions load
   results.value = [];
   totalCount.value = 0;
   updateSuggestions(trimmedTerm.value);
 });
+
+// A work added to a list, or tracked on its page (put in "Vu" from the first episode), changes its status:
+// the next search must not show the cached one
+const { savedAt } = useAddToListModal();
+watch(savedAt, () => suggestionsCache.clear());
 
 onBeforeUnmount(() => {
   if (debounceTimeout) clearTimeout(debounceTimeout);
@@ -343,7 +351,10 @@ function handleFocusOut(event: FocusEvent) {
 
 watch(
   () => route.fullPath,
-  () => close()
+  () => {
+    close();
+    suggestionsCache.clear();
+  }
 );
 
 // Explains why a work matches when the term is not in its title.
@@ -360,6 +371,14 @@ function matchHint(work: WorkSuggestion): string | null {
   if (matchesSearchTerm(work.slug, trimmedTerm.value)) return "Correspondance dans l'identifiant";
 
   return 'Correspondance dans le synopsis';
+}
+
+// Same label as on the work cards, "Lu" / "À lire" for the works that are read
+function listStatusLabel(work: WorkSuggestion): string | null {
+  const isRead = progressUnitByWorkType[work.work_type] === 'chapter';
+  if (work.watched) return isRead ? 'Lu' : 'Vu';
+  if (work.to_watch) return isRead ? 'À lire' : 'À voir';
+  return null;
 }
 
 function releaseYear(work: WorkSuggestion): number | string | null {
@@ -590,6 +609,16 @@ function highlightParts(text: string): HighlightPart[] {
                     <UIcon name="ci:dot-01-xs" />
                     <span>{{ releaseYear(work) }}</span>
                   </template>
+                  <UBadge
+                    v-if="listStatusLabel(work)"
+                    :color="work.watched ? 'success' : 'info'"
+                    variant="subtle"
+                    size="sm"
+                    :icon="work.watched ? 'lucide:eye' : 'lucide:bookmark'"
+                    class="ml-1"
+                  >
+                    {{ listStatusLabel(work) }}
+                  </UBadge>
                 </p>
               </div>
             </NuxtLink>

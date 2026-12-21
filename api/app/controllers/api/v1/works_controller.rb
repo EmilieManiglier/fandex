@@ -53,7 +53,9 @@ module Api
                             .limit(suggestions_limit)
 
         render json: {
-          works: WorkSuggestionSerializer.render_as_json(ranked_works),
+          works: WorkSuggestionSerializer.render_as_json(
+            ranked_works, status_work_ids: List.status_work_ids_for(user: current_user, works: ranked_works)
+          ),
           meta: { count: works.count }
         }, status: :ok
       end
