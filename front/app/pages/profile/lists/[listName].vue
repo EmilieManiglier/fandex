@@ -276,6 +276,7 @@ async function handleDeleteList() {
           :key="work.slug"
           :work="work"
           :actions="workActions(work)"
+          :list-slug="list?.is_auto_list ? list.slug : null"
           fluid
         />
       </div>

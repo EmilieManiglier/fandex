@@ -45,16 +45,25 @@ RSpec.describe SearchQuery do
     end
   end
 
-  describe '#word_patterns' do
-    it 'builds one escaped contains pattern per word' do
-      expect(described_class.new('Hunter Hunter').word_patterns).to eq(['%hunter%'])
+  describe '#indexed_words' do
+    it 'keeps the words long enough for the trigram index' do
+      expect(described_class.new('Spy x Family').indexed_words).to eq(['spy', 'family'])
     end
   end
 
   describe '#all_words_condition' do
     it 'requires every word in the column' do
-      expect(described_class.new('spy family').all_words_condition('title'))
-        .to eq("title LIKE '%spy%' AND title LIKE '%family%'")
+      expect(described_class.new('spy family').all_words_condition('works.search_title'))
+        .to eq("works.search_title LIKE '%spy%' AND works.search_title LIKE '%family%'")
+    end
+
+    it 'only requires the given words' do
+      expect(described_class.new('spy x').all_words_condition('works.search_title', only: ['spy']))
+        .to eq("works.search_title LIKE '%spy%'")
+    end
+
+    it 'rejects an unknown column' do
+      expect { described_class.new('spy').all_words_condition('users.email') }.to raise_error(ArgumentError)
     end
   end
 

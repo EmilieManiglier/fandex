@@ -124,7 +124,8 @@ class Work < ApplicationRecord
   # Matches the term (String or SearchQuery), case, accent and punctuation insensitive:
   # - 3+ characters: the whole term in the title, alternative titles, slug or synopsis, or all its words in any
   #   order in the title, alternative titles or slug ("looney cartoons" finds "Looney Tunes Cartoons").
-  #   Each word is also looked for in `search_document`, indexed with pg_trgm (GIN) for LIKE '%word%';
+  #   Each word of 3+ characters is also looked for in `search_document`, indexed with pg_trgm (GIN)
+  #   for LIKE '%word%';
   # - 1-2 characters: titles starting with the term only (trigrams need 3 characters),
   #   through the `search_title` text_pattern_ops index.
   scope :search, lambda { |term|
@@ -134,10 +135,12 @@ class Work < ApplicationRecord
 
     words_conditions = ['works.search_title', 'works.search_alternative_titles', 'works.search_slug']
                        .map { |column| "(#{query.all_words_condition(column)})" }
+    # Words shorter than a trigram cannot narrow the index scan: only the per field conditions check them
+    indexed_words = query.indexed_words
+    works = indexed_words.empty? ? all : where(query.all_words_condition('works.search_document', only: indexed_words))
 
-    where(query.all_words_condition('works.search_document'))
-      .where("works.search_document LIKE :contains OR #{words_conditions.join(' OR ')}",
-             contains: query.contains_pattern)
+    works.where("works.search_document LIKE :contains OR #{words_conditions.join(' OR ')}",
+                contains: query.contains_pattern)
   }
 
   # Orders works by search relevance: exact title > title prefix > title contains > title with all the words >

@@ -23,6 +23,8 @@ const workStatus = computed(() => {
   return '';
 });
 
+const SHRINKABLE_CRUMB_UI = { item: 'min-w-0 shrink' };
+
 const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   const label = workTypeLabelPlurals[props.work.work_type];
 
@@ -42,11 +44,12 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
       ? [
           {
             label: props.work.parent_work.title,
-            to: `${ROUTES.catalogue}/${props.work.parent_work.slug}`
+            to: `${ROUTES.catalogue}/${props.work.parent_work.slug}`,
+            ui: SHRINKABLE_CRUMB_UI
           }
         ]
       : []),
-    { label: props.work.title }
+    { label: props.work.title, ui: SHRINKABLE_CRUMB_UI }
   ];
 });
 
@@ -55,9 +58,9 @@ const parentCrumb = computed(() => breadcrumbs.value.at(-2));
 const breadcrumbUi = {
   root: 'rounded-full px-4 py-2.5 max-w-full',
   list: 'flex-nowrap min-w-0',
-  item: 'min-w-0',
+  item: 'shrink-0',
   link: 'min-w-0',
-  linkLabel: 'truncate max-w-56 lg:max-w-80'
+  linkLabel: 'truncate'
 };
 </script>
 
@@ -70,7 +73,9 @@ const breadcrumbUi = {
         class="bg-surface-light/90 border-border flex w-fit max-w-full items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs text-gray-300 md:hidden"
       >
         <UIcon name="lucide:chevron-left" class="size-4 shrink-0" aria-hidden="true" />
-        <span class="truncate">{{ parentCrumb.label }}</span>
+        <span class="truncate">
+          <span class="sr-only">Retour à </span>{{ parentCrumb.label }}
+        </span>
       </NuxtLink>
 
       <UBreadcrumb

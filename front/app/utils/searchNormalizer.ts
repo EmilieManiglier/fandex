@@ -96,11 +96,17 @@ export function normalizeForSearch(text: string): string {
   return normalizeForSearchWithOffsets(text).text;
 }
 
-// Whether `text` holds the whole `term`, or all its words in any order, like the API search (both normalized)
+// Like the API (SearchQuery::TRIGRAM_MIN_LENGTH), a shorter term only matches the start of a title
+const SHORT_TERM_MAX_LENGTH = 2;
+
+// Whether `text` matches `term` like the API search (both normalized): a short term starts the text,
+// a longer one is in it, whole or as all its words in any order
 export function matchesSearchTerm(text: string, term: string): boolean {
   const normalizedTerm = normalizeForSearch(term);
   const normalizedText = normalizeForSearch(text);
   if (!normalizedTerm) return false;
+  if (normalizedTerm.length <= SHORT_TERM_MAX_LENGTH)
+    return normalizedText.startsWith(normalizedTerm);
 
   return (
     normalizedText.includes(normalizedTerm) ||
@@ -109,11 +115,16 @@ export function matchesSearchTerm(text: string, term: string): boolean {
 }
 
 // Splits `text` around the match of `term` (both normalized), on original grapheme boundaries: the whole term
-// when found, otherwise the first occurrence of each of its words
+// when found (only at the start for a short term), otherwise the first occurrence of each of its words
 export function highlightSearchMatch(text: string, term: string): HighlightPart[] {
   const normalizedTerm = normalizeForSearch(term);
   const normalizedText = normalizeForSearchWithOffsets(text);
   if (!normalizedTerm) return [{ text, match: false }];
+  if (
+    normalizedTerm.length <= SHORT_TERM_MAX_LENGTH &&
+    !normalizedText.text.startsWith(normalizedTerm)
+  )
+    return [{ text, match: false }];
 
   const searched = normalizedText.text.includes(normalizedTerm)
     ? [normalizedTerm]

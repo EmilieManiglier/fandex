@@ -356,6 +356,9 @@ function matchHint(work: WorkSuggestion): string | null {
   );
   if (alternativeTitle) return `Aussi connu sous : ${alternativeTitle}`;
 
+  // A custom slug can differ from the title (e.g. "batman-begins" for a translated title)
+  if (matchesSearchTerm(work.slug, trimmedTerm.value)) return "Correspondance dans l'identifiant";
+
   return 'Correspondance dans le synopsis';
 }
 
