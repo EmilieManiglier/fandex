@@ -48,17 +48,19 @@ class List < ApplicationRecord
   scope :custom, -> { where(is_auto_list: false) }
   scope :default_first, -> { order(is_auto_list: :desc, created_at: :asc, id: :asc) }
 
-  # Ids of the given works in the "Vu" list of the user, a season counting as watched with its main work.
-  # Nil without user, so that the works of a signed out visitor are neither watched nor unwatched.
-  def self.watched_work_ids_for(user:, works:)
+  # Ids of the given works in the "À voir" and "Vu" lists of the user, by list slug, a season counting with its
+  # main work. Nil without user, so that the works of a signed out visitor are neither in nor out of these lists.
+  def self.status_work_ids_for(user:, works:)
     return nil unless user
 
     work_ids = works.flat_map { |work| [work.id, work.parent_work_id] }.compact
-    Set.new(
-      ListWork.joins(:list)
-              .where(work_id: work_ids, lists: { user_id: user.id, slug: WATCHED_SLUG, is_auto_list: true })
-              .pluck(:work_id)
-    )
+    slug_and_work_ids = ListWork.joins(:list)
+                                .where(work_id: work_ids,
+                                       lists: { user_id: user.id, slug: EXCLUSIVE_LIST_SLUGS.keys, is_auto_list: true })
+                                .pluck('lists.slug', :work_id)
+    EXCLUSIVE_LIST_SLUGS.keys.index_with do |slug|
+      slug_and_work_ids.filter_map { |list_slug, work_id| work_id if list_slug == slug }.to_set
+    end
   end
 
   def favorites?

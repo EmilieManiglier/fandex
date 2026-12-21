@@ -507,6 +507,27 @@ RSpec.describe Api::V1::WorksController do
         end
       end
 
+      describe 'to_watch' do
+        let(:user) { create(:user) }
+        let!(:to_watch_work) { create(:work) }
+        let!(:other_work) { create(:work) }
+        let(:returned_works) { json_response['works'].to_h { |work| [work['slug'], work['to_watch']] } }
+
+        before do
+          user.lists.find_by!(slug: List::TO_WATCH_SLUG).list_works.create!(work: to_watch_work)
+          sign_in(user)
+          get '/api/v1/works', params: { limit: 100 }
+        end
+
+        it 'marks the work of the "À voir" list as to watch' do
+          expect(returned_works[to_watch_work.slug]).to be(true)
+        end
+
+        it 'marks the other works as not to watch' do
+          expect(returned_works[other_work.slug]).to be(false)
+        end
+      end
+
       describe 'user_rating' do
         let(:user) { create(:user) }
         let!(:high_rating_work) { create(:work) }
