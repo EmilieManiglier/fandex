@@ -39,8 +39,9 @@ class UserDataExport < ApplicationService
     Rating => { 'score' => :score, 'updated_at' => :rated_at },
     WorkProgress => { 'current_unit' => :episodes_or_chapters_reached, 'updated_at' => :updated_at },
     WorkWatchDate => { 'year' => :year, 'month' => :month, 'day' => :day },
-    Comment => { 'content' => :content, 'visibility' => :visibility, 'created_at' => :created_at,
-                 'updated_at' => :updated_at }
+    Comment => { 'content' => :content, 'visibility' => :visibility, 'spoiler' => :spoiler,
+                 'moderated_at' => :moderated_at, 'created_at' => :created_at, 'updated_at' => :updated_at },
+    CommentReport => { 'reason' => :reason, 'message' => :message, 'status' => :status, 'created_at' => :reported_at }
   }.freeze
 
   # Identifiers (replaced by the references to the works), counters and technical dates are left out everywhere
@@ -63,7 +64,9 @@ class UserDataExport < ApplicationService
     Rating => ['id', 'user_id', 'season_id', 'created_at'],
     WorkProgress => ['id', 'user_id', 'work_id', 'created_at'],
     WorkWatchDate => ['id', 'user_id', 'work_id', 'created_at', 'updated_at'],
-    Comment => ['id', 'user_id', 'work_id']
+    Comment => ['id', 'user_id', 'work_id'],
+    # The reported comment belongs to another user: only its work is exported
+    CommentReport => ['id', 'user_id', 'comment_id', 'updated_at']
   }.freeze
 
   def initialize(user:)
@@ -85,7 +88,10 @@ class UserDataExport < ApplicationService
       end,
       progresses: with_work(user.work_progresses),
       watch_dates: with_work(user.work_watch_dates),
-      comments: with_work(user.comments.order(:created_at))
+      comments: with_work(user.comments.order(:created_at)),
+      comment_reports: user.comment_reports.includes(comment: :work).order(:created_at).map do |report|
+        exported(report).merge(work: work_reference(report.comment.work))
+      end
     }.as_json
   end
 

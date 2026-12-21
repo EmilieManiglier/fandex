@@ -152,7 +152,7 @@ ActiveAdmin.register User do
     end
 
     unless resource.suspended?
-      render 'active_admin/users/comment_modal',
+      render 'active_admin/shared/comment_modal',
              id: 'suspend-user-modal',
              title: I18n.t('active_admin.users.suspend_one.title', username: resource.username),
              text: I18n.t('active_admin.users.suspend_one.text'),
@@ -160,7 +160,7 @@ ActiveAdmin.register User do
              url: suspend_admin_user_path(resource),
              method: :put
     end
-    render 'active_admin/users/comment_modal',
+    render 'active_admin/shared/comment_modal',
            id: 'destroy-user-modal',
            title: I18n.t('active_admin.users.destroy_one.title', username: resource.username),
            text: I18n.t('active_admin.users.destroy_one.text'),

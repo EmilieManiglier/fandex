@@ -1,0 +1,13 @@
+<% @details.each do |label, value| %>
+<%= label %> : <%= value %>
+<% end %>
+
+<%= t('mailer.comment_report.comment') %> :
+<%= @comment_text %>
+<% if @report.message.present? %>
+
+<%= t('mailer.comment_report.message') %> :
+<%= @report.message %>
+<% end %>
+
+<%= t('mailer.comment_report.review') %> : <%= admin_comment_report_url(@report, **back_office_url_options) %>

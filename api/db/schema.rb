@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -65,6 +65,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
     t.index ["reset_password_token"], name: "index_admin_users_on_reset_password_token", unique: true
   end
 
+  create_table "comment_reports", force: :cascade do |t|
+    t.bigint "comment_id", null: false
+    t.bigint "user_id", null: false
+    t.string "reason", null: false
+    t.text "message"
+    t.string "status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["comment_id", "user_id"], name: "index_comment_reports_on_comment_id_and_user_id", unique: true
+    t.index ["comment_id"], name: "index_comment_reports_on_comment_id"
+    t.index ["status"], name: "index_comment_reports_on_status"
+    t.index ["user_id"], name: "index_comment_reports_on_user_id"
+  end
+
   create_table "comments", force: :cascade do |t|
     t.text "content", null: false
     t.datetime "created_at", null: false
@@ -72,8 +86,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
     t.bigint "user_id", null: false
     t.string "visibility", default: "private", null: false
     t.bigint "work_id", null: false
+    t.boolean "spoiler", default: false, null: false
+    t.datetime "moderated_at"
     t.index ["user_id"], name: "index_comments_on_user_id"
     t.index ["work_id", "user_id"], name: "index_comments_on_work_id_and_user_id"
+    t.index ["work_id", "visibility"], name: "index_comments_on_work_id_and_visibility"
     t.index ["work_id"], name: "index_comments_on_work_id"
   end
 
@@ -350,6 +367,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "comment_reports", "comments", on_delete: :cascade
+  add_foreign_key "comment_reports", "users"
   add_foreign_key "comments", "users"
   add_foreign_key "comments", "works"
   add_foreign_key "franchise_external_ids", "franchises"

@@ -22,6 +22,7 @@ class User < ApplicationRecord
   has_many :work_progresses, dependent: :delete_all
   has_many :work_watch_dates, dependent: :delete_all
   has_many :comments, dependent: :delete_all
+  has_many :comment_reports, dependent: :delete_all
 
   has_one_attached :avatar_image
 

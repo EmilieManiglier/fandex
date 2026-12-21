@@ -19,7 +19,7 @@ module Api
         direction = params[:sort_order] == 'desc' ? :desc : :asc
         franchises = franchises.order(name: direction)
 
-        pagy, franchises = pagy(franchises, limit: params[:limit] || 20, page: params[:page] || 1)
+        pagy, franchises = pagy(franchises, limit: params[:limit] || 20, page: [params[:page].to_i, 1].max)
 
         render json: { franchises: FranchiseSerializer.render_as_json(franchises), meta: pagy_meta(pagy) },
                status: :ok

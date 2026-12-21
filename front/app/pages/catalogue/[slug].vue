@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { toast } from '@yusufceng1z/ding-vue';
-import { type Work, type WorkComment } from '~/types/work';
+import { type Work } from '~/types/work';
 import { useAuthStore } from '~/stores/auth';
 import { ROUTES } from '~/constants/routeNames';
 import SectionComments from './-components/SectionComments.vue';
@@ -28,31 +27,23 @@ if (work.value.parent_work && work.value.seasons?.length === 1) {
 // A single season has nothing more to show than its main work page, where it is rated and tracked
 const showSeasons = computed(() => work.value.seasons?.length > 1);
 const {
-  data: comments,
-  status: commentsStatus,
-  refresh: refreshComments
-} = await useApiFetch<WorkComment[]>(`/works/${slug.value}/comments`, {
-  immediate: false,
-  onResponseError: () => toast.error('Impossible de charger les commentaires')
-});
+  comments,
+  count: commentsCount,
+  hasMore: hasMoreComments,
+  loading: commentsLoading,
+  loadingMore: commentsLoadingMore,
+  load: loadComments,
+  loadMore: loadMoreComments,
+  add: addComment,
+  update: updateComment,
+  remove: removeComment
+} = useWorkComments(slug);
 
-const commentsLoading = computed(() => commentsStatus.value === 'pending');
+// Comments are fetched on the client side only, so that the private ones of the user do not cause a hydration mismatch
+onMounted(loadComments);
 
-// Fetch user favorites only on client side to avoid hydration mismatch
-onMounted(async () => {
-  if (isAuthenticated.value && work.value) {
-    await refreshComments();
-  }
-});
-
-// Watch for authentication changes after mount
-watch(isAuthenticated, async (authenticated) => {
-  if (authenticated && work.value) {
-    await refreshComments();
-  } else {
-    comments.value = [];
-  }
-});
+// Signing in adds the private comments of the user, signing out removes them
+watch(isAuthenticated, loadComments);
 
 useSeoMeta({
   title: () => (work.value ? `${work.value.title} - Fandex` : 'Fandex'),
@@ -127,11 +118,15 @@ useSeoMeta({
   </section>
 
   <SectionComments
-    :comments="comments ?? []"
+    :comments="comments"
+    :count="commentsCount"
+    :has-more="hasMoreComments"
     :loading="commentsLoading"
+    :loading-more="commentsLoadingMore"
     :work-slug="work.slug"
-    @comment-added="refreshComments()"
-    @comment-deleted="refreshComments()"
-    @comment-updated="refreshComments()"
+    @comment-added="addComment"
+    @comment-deleted="removeComment"
+    @comment-updated="updateComment"
+    @load-more="loadMoreComments"
   />
 </template>

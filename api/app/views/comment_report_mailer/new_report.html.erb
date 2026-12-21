@@ -1,0 +1,28 @@
+<% content_for :preheader, t('mailer.comment_report.preheader') %>
+<% content_for :eyebrow, t('mailer.comment_report.eyebrow') %>
+<% content_for :title, t('mailer.comment_report.title') %>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 24px; font-size: 14px; line-height: 1.5;">
+  <% @details.each do |label, value| %>
+    <tr>
+      <td style="padding: 4px 16px 4px 0; color: #9aa2b6; white-space: nowrap; vertical-align: top;"><%= label %></td>
+      <td style="padding: 4px 0; color: #f0f0f3; word-break: break-word;"><%= value %></td>
+    </tr>
+  <% end %>
+</table>
+
+<p style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa2b6;">
+  <%= t('mailer.comment_report.comment') %>
+</p>
+<div style="margin: 0 0 24px; padding: 16px; background-color: #1b1d2b; border-radius: 8px; color: #f0f0f3; white-space: pre-wrap; word-break: break-word;"><%= @comment_text %></div>
+
+<% if @report.message.present? %>
+  <p style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa2b6;">
+    <%= t('mailer.comment_report.message') %>
+  </p>
+  <div style="margin: 0 0 24px; padding: 16px; background-color: #1b1d2b; border-radius: 8px; color: #f0f0f3; white-space: pre-wrap; word-break: break-word;"><%= @report.message %></div>
+<% end %>
+
+<%= render 'mailer/call_to_action',
+           url: admin_comment_report_url(@report, **back_office_url_options),
+           label: t('mailer.comment_report.review') %>

@@ -1,0 +1,20 @@
+<% content_for :replyable, true %>
+<%= t('mailer.comment_moderated.hello', username: @username) %>
+
+<%= t('mailer.comment_moderated.text1', work: @work_title) %>
+
+<%= t('mailer.comment_moderated.reason') %> : <%= @reason %>
+
+<%= t('mailer.comment_moderated.comment') %> :
+<%= @content %>
+<% if @comment.present? %>
+
+<%= t('mailer.admin_comment.label') %> :
+<%= @comment %>
+<% end %>
+
+<%= t('mailer.comment_moderated.text2') %>
+
+<%= t('mailer.comment_moderated.see_work') %> : <%= front_url("catalogue/#{@work_slug}") %>
+
+<%= t('mailer.comment_moderated.text3') %>
