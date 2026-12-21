@@ -3,6 +3,33 @@
 require 'rails_helper'
 
 RSpec.describe Work do
+  describe 'unit count update date' do
+    let(:work) { create(:work, work_type: 'manga', chapter_count: 100, unit_count_updated_on: Date.new(2026, 1, 1)) }
+
+    it 'refuses a date in the future' do
+      expect(build(:work, unit_count_updated_on: Date.current + 1)).not_to be_valid
+    end
+
+    it 'is moved to today when the count changes without a new date' do
+      work.update!(chapter_count: 110)
+
+      expect(work.reload.unit_count_updated_on).to eq(Date.current)
+    end
+
+    it 'keeps the date given along with the new count' do
+      work.update!(chapter_count: 110, unit_count_updated_on: Date.new(2026, 6, 1))
+
+      expect(work.reload.unit_count_updated_on).to eq(Date.new(2026, 6, 1))
+    end
+
+    it 'stays empty when the count changes on a work without date' do
+      undated_work = create(:work, work_type: 'manga', chapter_count: 100)
+      undated_work.update!(chapter_count: 110)
+
+      expect(undated_work.reload.unit_count_updated_on).to be_nil
+    end
+  end
+
   describe 'tmdb_id uniqueness' do
     it 'rejects a second movie with the same TMDB id' do
       create(:work, work_type: 'movie', tmdb_id: 68_734)

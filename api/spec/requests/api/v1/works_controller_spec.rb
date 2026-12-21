@@ -1341,7 +1341,7 @@ RSpec.describe Api::V1::WorksController do
       let(:nullable_fields) do
         ['chapter_count', 'episode_count', 'global_rating', 'original_language', 'parent_work_id', 'release_year',
          'season_number', 'status', 'synopsis', 'poster', 'banner', 'user_rating', 'user_watch_date', 'parent_work',
-         'franchise']
+         'franchise', 'unit_count_updated_on']
       end
 
       before { get "/api/v1/works/#{work.slug}" }
@@ -1719,6 +1719,18 @@ RSpec.describe Api::V1::WorksController do
 
         it 'returns the updated work' do
           expect(json_response['title']).to eq('After')
+        end
+      end
+
+      context 'with a number of chapters and its update date' do
+        let!(:work) { create(:work, work_type: 'manga', chapter_count: nil) }
+
+        before do
+          patch "/api/v1/works/#{work.slug}", params: { chapter_count: 120, unit_count_updated_on: '2026-12-01' }
+        end
+
+        it 'returns the update date of the number of chapters' do
+          expect(json_response).to include('chapter_count' => 120, 'unit_count_updated_on' => '2026-12-01')
         end
       end
 

@@ -10,6 +10,13 @@ module Api
       INDEX_DEFAULT_LIMIT = 20
       # Keeps a page cheap to serialize: the catalogue asks for 60 works
       INDEX_MAX_LIMIT = 100
+      # Attributes an admin can set when creating or updating a work
+      WORK_ATTRIBUTES = [
+        :title, :slug, :work_type, :status, :synopsis, :release_date, :release_year, :original_language,
+        :tmdb_id, :tmdb_rating, :anilist_id, :anilist_rating, :poster, :banner, :poster_image, :banner_image,
+        :franchise_id, :parent_work_id, :season_number, :episode_count, :chapter_count, :unit_count_updated_on,
+        :custom_genres
+      ].freeze
 
       before_action :require_admin, only: [:create, :update, :destroy]
       before_action :set_work, only: [:show, :update, :destroy]
@@ -86,7 +93,7 @@ module Api
       end
 
       def create
-        work = Work.new(work_create_params)
+        work = Work.new(work_attributes)
         work.source = creation_source(work)
 
         if work.save
@@ -102,7 +109,7 @@ module Api
       def update
         return render404 unless @work
 
-        if @work.update(work_update_params)
+        if @work.update(work_attributes)
           assign_genres(@work)
           import_tmdb_seasons_later(@work) if @work.saved_change_to_tmdb_id?
           render json: WorkSerializer.render(@work.reload, view: :show, current_user: current_user), status: :ok
@@ -152,31 +159,7 @@ module Api
       end
 
       def work_create_params
-        params.permit(
-          :title,
-          :slug,
-          :work_type,
-          :status,
-          :synopsis,
-          :release_date,
-          :release_year,
-          :original_language,
-          :tmdb_id,
-          :tmdb_rating,
-          :anilist_id,
-          :anilist_rating,
-          :poster,
-          :banner,
-          :poster_image,
-          :banner_image,
-          :franchise_id,
-          :parent_work_id,
-          :season_number,
-          :episode_count,
-          :chapter_count,
-          :custom_genres,
-          alternative_titles: []
-        )
+        params.permit(*WORK_ATTRIBUTES, alternative_titles: [])
       end
 
       # A work prefilled from an external API keeps its source, so the next sync updates it instead of duplicating it
@@ -187,8 +170,9 @@ module Api
         :manual
       end
 
-      def work_update_params
-        work_create_params
+      # The admin form always sends the date of the count: the model keeps it rather than moving it to today
+      def work_attributes
+        work_create_params.merge(unit_count_date_given: params.key?(:unit_count_updated_on))
       end
 
       # The TMDB collection requires one more TMDB request: it is fetched in background to keep the creation fast

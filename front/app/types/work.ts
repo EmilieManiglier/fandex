@@ -13,6 +13,8 @@ export type Work = {
   banner: string | null;
   chapter_count: number | null;
   episode_count: number | null;
+  // Date (YYYY-MM-DD) on which an admin last checked the number of episodes or chapters
+  unit_count_updated_on?: string | null;
   franchise: Franchise | null;
   genres: Genre[];
   global_rating: number | null;

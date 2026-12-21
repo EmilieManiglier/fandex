@@ -5,7 +5,7 @@ import { object, string, number, array } from 'yup';
 import type { InferType } from 'yup';
 import { ROUTES } from '~/constants/routeNames';
 import type { Work, Genre, ExternalWork, WorkType } from '~/types/work';
-import { externalSourceLabels, workTypeLabels } from '~/types/work';
+import { externalSourceLabels, progressUnitByWorkType, workTypeLabels } from '~/types/work';
 import ExternalWorkSearch from './ExternalWorkSearch.vue';
 import type { Franchise } from '~/types/franchise';
 
@@ -44,6 +44,7 @@ const schema = object({
   season_number: optionalNumber(),
   episode_count: optionalNumber().min(0, 'Min: 0'),
   chapter_count: optionalNumber().min(0, 'Min: 0'),
+  unit_count_updated_on: string(),
   genre_ids: array().of(number().required()).default([]),
   custom_genres: string(),
   alternative_titles_input: string(),
@@ -155,6 +156,7 @@ const form = reactive<FormState>({
   season_number: null,
   episode_count: null,
   chapter_count: null,
+  unit_count_updated_on: '',
   genre_ids: [],
   custom_genres: '',
   alternative_titles_input: '',
@@ -165,6 +167,22 @@ const form = reactive<FormState>({
 });
 
 const prefilledFrom = ref<ExternalWork | null>(null);
+
+// The number of episodes or chapters of an ongoing work changes: the admin dates it, today by default.
+// Today in Paris, the time zone in which the API checks that the date is not in the future
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+const unitCountUnit = computed(() => progressUnitByWorkType[form.work_type as WorkType] ?? null);
+const unitCountDateLabel = computed(() =>
+  unitCountUnit.value === 'chapter'
+    ? 'Nombre de chapitres à jour au'
+    : "Nombre d'épisodes à jour au"
+);
+
+// The date goes with the count: today when it is entered or changed, cleared along with it
+function setUnitCount(key: 'episode_count' | 'chapter_count', value: number) {
+  form[key] = Number.isFinite(value) ? value : null;
+  form.unit_count_updated_on = form[key] != null ? today() : '';
+}
 
 function clearExternalIds() {
   form.tmdb_id = null;
@@ -228,6 +246,7 @@ watch(
     form.season_number = work.season_number ?? null;
     form.episode_count = work.episode_count ?? null;
     form.chapter_count = work.chapter_count ?? null;
+    form.unit_count_updated_on = work.unit_count_updated_on ?? '';
     form.genre_ids = work.genres?.map((g) => g.id!).filter(Boolean) ?? [];
     form.alternative_titles_input = work.alternative_titles?.join(', ') ?? '';
   },
@@ -271,6 +290,7 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
       formData.append('episode_count', String(event.data.episode_count));
     if (event.data.chapter_count != null)
       formData.append('chapter_count', String(event.data.chapter_count));
+    formData.append('unit_count_updated_on', event.data.unit_count_updated_on || '');
     event.data.genre_ids?.forEach((id) => formData.append('genre_ids[]', String(id)));
     alternativeTitles.forEach((title) => formData.append('alternative_titles[]', title));
     if (event.data.custom_genres) formData.append('custom_genres', event.data.custom_genres);
@@ -299,6 +319,7 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
       season_number: event.data.season_number,
       episode_count: event.data.episode_count,
       chapter_count: event.data.chapter_count,
+      unit_count_updated_on: event.data.unit_count_updated_on || null,
       genre_ids: event.data.genre_ids,
       custom_genres: event.data.custom_genres || undefined,
       alternative_titles: alternativeTitles,
@@ -561,7 +582,7 @@ async function onDeleteWork() {
           type="number"
           min="0"
           class="w-full"
-          @update:model-value="form.episode_count = Number.isFinite($event) ? $event : null"
+          @update:model-value="setUnitCount('episode_count', $event)"
         />
       </UFormField>
 
@@ -575,8 +596,17 @@ async function onDeleteWork() {
           type="number"
           min="0"
           class="w-full"
-          @update:model-value="form.chapter_count = Number.isFinite($event) ? $event : null"
+          @update:model-value="setUnitCount('chapter_count', $event)"
         />
+      </UFormField>
+
+      <UFormField
+        v-if="unitCountUnit"
+        :label="unitCountDateLabel"
+        name="unit_count_updated_on"
+        help="Le nombre peut évoluer pour une œuvre en cours. Passe à la date du jour quand le nombre est modifié."
+      >
+        <UInput v-model="form.unit_count_updated_on" type="date" :max="today()" class="w-full" />
       </UFormField>
 
       <p class="subtext border-border border-t pt-4 md:col-span-2">Notes</p>

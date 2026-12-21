@@ -85,12 +85,16 @@ class Work < ApplicationRecord
     where(tmdb_id: tmdb_id, work_type: tmdb_type.to_sym == :movie ? 'movie' : TMDB_TV_WORK_TYPES)
   }
 
+  # Set when the date of the count is given along with it (admin form): it is then kept as is
+  attr_accessor :unit_count_date_given
+
   validates :title, :slug, :work_type, presence: true
   validates :slug, uniqueness: true
   validates :anilist_id, uniqueness: true, allow_nil: true
   validate :tmdb_id_unique_for_tmdb_type, if: :tmdb_id?
   validates :season_number, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :episode_count, :chapter_count, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :unit_count_updated_on, comparison: { less_than_or_equal_to: -> { Date.current } }, allow_nil: true
   validates :season_number, presence: true, if: :parent_work_id?
   # A season follows the franchise of its main work, so that franchises only count and list main works
   validates :franchise_id, absence: true, if: :parent_work_id?
@@ -174,6 +178,7 @@ class Work < ApplicationRecord
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
 
   before_save :refresh_search_columns, if: :search_columns_outdated?
+  before_save :refresh_unit_count_updated_on, if: -> { episode_count_changed? || chapter_count_changed? }
   # Set when several seasons are created together, so that the actions move once they all exist
   attr_accessor :skip_main_work_actions_transfer
 
@@ -317,6 +322,16 @@ class Work < ApplicationRecord
     WorkSearchColumns::COLUMNS.any? { |column| self[column].nil? } ||
       title_changed? || slug_changed? || alternative_titles_changed? ||
       (association(:rich_text_synopsis).loaded? && rich_text_synopsis&.changed?)
+  end
+
+  # The date of a count goes with it: cleared along with the count, and moved to today when a dated count changes
+  # without a date given (e.g. by an import). The date an admin gives with the count is kept, even unchanged.
+  def refresh_unit_count_updated_on
+    if progress_total.nil?
+      self.unit_count_updated_on = nil
+    elsif unit_count_updated_on.present? && !unit_count_updated_on_changed? && !unit_count_date_given
+      self.unit_count_updated_on = Date.current
+    end
   end
 
   def refresh_search_columns

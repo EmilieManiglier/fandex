@@ -4,6 +4,7 @@ import { ROUTES } from '~/constants/routeNames.ts';
 import { workTypeLabelPlurals, workTypeLabels, type Work } from '~/types/work';
 
 import Rating from './Rating.vue';
+import UnitCountDate from './UnitCountDate.vue';
 import WorkTrackingPanel from './WorkTrackingPanel.vue';
 
 const props = defineProps<{ work: Work }>();
@@ -153,14 +154,26 @@ const breadcrumbUi = {
               <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
                 Nombre d'épisodes
               </span>
-              <span class="text-sm">{{ work.episode_count }}</span>
+              <span class="text-sm">
+                {{ work.episode_count }}
+                <UnitCountDate
+                  v-if="work.unit_count_updated_on"
+                  :date="work.unit_count_updated_on"
+                />
+              </span>
             </div>
 
             <div v-if="work.chapter_count" class="work-fact whitespace-nowrap">
               <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
                 Nombre de chapitres
               </span>
-              <span class="text-sm">{{ work.chapter_count }}</span>
+              <span class="text-sm">
+                {{ work.chapter_count }}
+                <UnitCountDate
+                  v-if="work.unit_count_updated_on"
+                  :date="work.unit_count_updated_on"
+                />
+              </span>
             </div>
 
             <div v-if="work.release_date || work.release_year" class="work-fact whitespace-nowrap">

@@ -70,6 +70,9 @@ class WorkSerializer < ApplicationSerializer
   end
 
   view :show do
+    # Date on which an admin checked the number of episodes or chapters
+    field :unit_count_updated_on, default: nil
+
     include_view :user_tracking
 
     field :seasons do |work, options|
