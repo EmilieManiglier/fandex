@@ -17,6 +17,10 @@ class WorksQuery
   }.freeze
 
   SORTABLE_COLUMNS = ['title', 'work_type', 'status', 'global_rating', 'release_date'].freeze
+  # The database collation may compare bytes (C.UTF-8 in production): every uppercase letter would come before
+  # the lowercase ones ("GOD EATER" far from "God Eater"). Titles are sorted by their normalized search title
+  # instead: lowercased, without accents nor punctuation.
+  SORT_COLUMNS = { 'title' => 'search_title' }.freeze
   EXPLICIT_SORT_PARAMS = [:sort_by, :user_rating, :rating, :with_top_rating].freeze
   USER_RATINGS = Arel::Table.new(:user_ratings)
   # Date the work was added to the list, only sortable within a list
@@ -53,7 +57,9 @@ class WorksQuery
                              :rich_text_synopsis)
     works = works.select('works.*', *extra_columns) if extra_columns.any?
     works = works.order_by_search_relevance(search_query) if sort_by_search_relevance?
-    works.order(order).distinct
+    # The id breaks ties (same title, rating...): without it, the order of equal rows changes between queries,
+    # so that a work could appear on two pages and never on another
+    works.order(order).order(:id).distinct
   end
 
   def active_filters
@@ -195,7 +201,7 @@ class WorksQuery
     return fallback_order unless SORTABLE_COLUMNS.include?(column)
 
     # Works without a value (e.g. unrated) come last whatever the direction
-    Work.arel_table[column].public_send(sort_direction).nulls_last
+    Work.arel_table[SORT_COLUMNS.fetch(column, column)].public_send(sort_direction).nulls_last
   end
 
   def sort_direction

@@ -1234,6 +1234,11 @@ RSpec.describe Api::V1::WorksController do
     end
 
     describe 'sorting' do
+      def sorted_slugs(**params)
+        get '/api/v1/works', params: { sort_by: 'global_rating', **params }
+        response.parsed_body['works'].pluck('slug')
+      end
+
       let!(:alpha) { create(:work, title: 'Alpha', global_rating: 2, release_date: '2020-01-01') }
       let!(:zulu) { create(:work, title: 'Zulu', global_rating: 5, release_date: '2025-01-01') }
       let!(:unrated) { create(:work, global_rating: nil) }
@@ -1254,6 +1259,21 @@ RSpec.describe Api::V1::WorksController do
         get '/api/v1/works', params: { sort_by: 'global_rating', sort_order: 'desc' }
 
         expect(json_response['works'].pluck('slug').last).to eq(unrated.slug)
+      end
+
+      it 'sorts titles regardless of case, accents and punctuation' do
+        ['GOD EATER Movie', 'Gachiakuta', 'God Eater', 'Ébène'].each { |title| create(:work, title: title) }
+        get '/api/v1/works', params: { sort_by: 'title', limit: 100 }
+
+        expect(json_response['works'].pluck('title') & ['Ébène', 'Gachiakuta', 'God Eater', 'GOD EATER Movie'])
+          .to eq(['Ébène', 'Gachiakuta', 'God Eater', 'GOD EATER Movie'])
+      end
+
+      it 'keeps the same order between pages for equal values' do
+        create_list(:work, 4, global_rating: 3)
+        all_slugs = sorted_slugs(limit: 100)
+
+        expect((1..all_slugs.size.fdiv(2).ceil).flat_map { |page| sorted_slugs(limit: 2, page: page) }).to eq(all_slugs)
       end
 
       it 'falls back to release date descending for a forbidden column' do
