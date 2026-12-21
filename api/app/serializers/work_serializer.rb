@@ -30,10 +30,13 @@ class WorkSerializer < ApplicationSerializer
     options[:next_seasons]&.[](work.id)
   end
 
-  # Given by the works list for the signed in user (see List.watched_work_ids_for), null elsewhere
+  # Given by the works list for the signed in user (see List.status_work_ids_for), null elsewhere
   field :watched, default: nil do |work, options|
-    watched_ids = options[:watched_work_ids]
-    watched_ids && [work.id, work.parent_work_id].any? { |id| watched_ids.include?(id) }
+    WorkSerializer.in_status_list?(work, options, List::WATCHED_SLUG)
+  end
+
+  field :to_watch, default: nil do |work, options|
+    WorkSerializer.in_status_list?(work, options, List::TO_WATCH_SLUG)
   end
 
   field :genres do |work|
@@ -85,5 +88,10 @@ class WorkSerializer < ApplicationSerializer
         )
       }
     end
+  end
+
+  def self.in_status_list?(work, options, slug)
+    work_ids = options[:status_work_ids]&.fetch(slug)
+    work_ids && [work.id, work.parent_work_id].any? { |id| work_ids.include?(id) }
   end
 end

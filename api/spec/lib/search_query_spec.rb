@@ -30,16 +30,40 @@ RSpec.describe SearchQuery do
   describe 'patterns' do
     let(:query) { described_class.new('100% Wo_lf') }
 
-    it 'escapes LIKE wildcards in the contains pattern' do
-      expect(query.contains_pattern).to eq('%100\% wo\_lf%')
+    it 'drops LIKE wildcards from the contains pattern' do
+      expect(query.contains_pattern).to eq('%100 wo lf%')
     end
 
-    it 'escapes LIKE wildcards in the prefix pattern' do
-      expect(query.prefix_pattern).to eq('100\% wo\_lf%')
+    it 'drops LIKE wildcards from the prefix pattern' do
+      expect(query.prefix_pattern).to eq('100 wo lf%')
+    end
+  end
+
+  describe '#words' do
+    it 'splits the normalized term into unique words' do
+      expect(described_class.new('Spy x Family, spy').words).to eq(['spy', 'x', 'family'])
+    end
+  end
+
+  describe '#indexed_words' do
+    it 'keeps the words long enough for the trigram index' do
+      expect(described_class.new('Spy x Family').indexed_words).to eq(['spy', 'family'])
+    end
+  end
+
+  describe '#all_words_condition' do
+    it 'requires every word in the column' do
+      expect(described_class.new('spy family').all_words_condition('works.search_title'))
+        .to eq("works.search_title LIKE '%spy%' AND works.search_title LIKE '%family%'")
     end
 
-    it 'keeps the unescaped normalized value' do
-      expect(query.normalized).to eq('100% wo_lf')
+    it 'only requires the given words' do
+      expect(described_class.new('spy x').all_words_condition('works.search_title', only: ['spy']))
+        .to eq("works.search_title LIKE '%spy%'")
+    end
+
+    it 'rejects an unknown column' do
+      expect { described_class.new('spy').all_words_condition('users.email') }.to raise_error(ArgumentError)
     end
   end
 

@@ -34,7 +34,8 @@ export type Work = {
   user_watch_date?: WorkWatchDate | null;
   // Works list only, for the signed in user: next season to follow of a main work they started
   next_season?: NextSeason | null;
-  // Works list only, for the signed in user: the work (or the main work of a season) is in their "Vu" list
+  // Works list only, for the signed in user: the work (or the main work of a season) is in their "À voir" / "Vu" list
+  to_watch?: boolean | null;
   watched?: boolean | null;
 };
 

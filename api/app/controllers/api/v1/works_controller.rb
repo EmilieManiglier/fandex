@@ -24,7 +24,7 @@ module Api
           works: WorkSerializer.render_as_json(
             works,
             next_seasons: WorkProgress.next_seasons_for(user: current_user, works: works),
-            watched_work_ids: List.watched_work_ids_for(user: current_user, works: works)
+            status_work_ids: List.status_work_ids_for(user: current_user, works: works)
           ),
           meta: pagy_meta(pagy)
         }, status: :ok
@@ -218,7 +218,6 @@ module Api
       def work_params
         normalize_array_params!
         params.permit(
-          :work_type,
           :with_poster,
           :with_release_date,
           :with_top_rating,
@@ -238,13 +237,14 @@ module Api
           :year_to,
           :hide_listed,
           :all_content,
+          work_type: [],
           genres: [],
           countries: []
         )
       end
 
       def normalize_array_params!
-        [:genres, :countries].each do |key|
+        [:work_type, :genres, :countries].each do |key|
           params[key] = Array.wrap(params[key]) if params[key].present?
         end
       end

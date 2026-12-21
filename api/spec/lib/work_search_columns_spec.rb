@@ -20,11 +20,11 @@ RSpec.describe WorkSearchColumns do
     it 'normalizes the slug like the other fields' do
       columns = described_class.compute(title: 'Déjà vu', slug: 'Déjà-Vu', alternative_titles: [], synopsis: nil)
 
-      expect(columns).to include(search_slug: 'deja-vu', search_document: "deja vu\ndeja-vu")
+      expect(columns).to include(search_slug: 'deja vu', search_document: "deja vu\ndeja vu")
     end
 
     it 'builds the search document with one field per line' do
-      expect(columns[:search_document]).to eq("le chateau\nhauru\nokami\nle-chateau\nune jeune fille")
+      expect(columns[:search_document]).to eq("le chateau\nhauru\nokami\nle chateau\nune jeune fille")
     end
   end
 

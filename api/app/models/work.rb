@@ -121,23 +121,30 @@ class Work < ApplicationRecord
   scope :not_in_lists_of, lambda { |user|
     where.not(id: ListWork.joins(:list).where(lists: { user_id: user.id }).select(:work_id))
   }
-  # Matches the term (String or SearchQuery), case and accent insensitive:
-  # - 3+ characters: in the title, alternative titles, slug or synopsis, through `search_document`
-  #   indexed with pg_trgm (GIN) for LIKE '%term%';
+  # Matches the term (String or SearchQuery), case, accent and punctuation insensitive:
+  # - 3+ characters: the whole term in the title, alternative titles, slug or synopsis, or all its words in any
+  #   order in the title, alternative titles or slug ("looney cartoons" finds "Looney Tunes Cartoons").
+  #   Each word of 3+ characters is also looked for in `search_document`, indexed with pg_trgm (GIN)
+  #   for LIKE '%word%';
   # - 1-2 characters: titles starting with the term only (trigrams need 3 characters),
   #   through the `search_title` text_pattern_ops index.
   scope :search, lambda { |term|
     query = SearchQuery.wrap(term)
     next all if query.blank?
+    next where('works.search_title LIKE ?', query.prefix_pattern) if query.short?
 
-    if query.short?
-      where('works.search_title LIKE ?', query.prefix_pattern)
-    else
-      where('works.search_document LIKE ?', query.contains_pattern)
-    end
+    words_conditions = ['works.search_title', 'works.search_alternative_titles', 'works.search_slug']
+                       .map { |column| "(#{query.all_words_condition(column)})" }
+    # Words shorter than a trigram cannot narrow the index scan: only the per field conditions check them
+    indexed_words = query.indexed_words
+    works = indexed_words.empty? ? all : where(query.all_words_condition('works.search_document', only: indexed_words))
+
+    works.where("works.search_document LIKE :contains OR #{words_conditions.join(' OR ')}",
+                contains: query.contains_pattern)
   }
 
-  # Orders works by search relevance: exact title > title prefix > title contains > alternative title/slug > synopsis.
+  # Orders works by search relevance: exact title > title prefix > title contains > title with all the words >
+  # alternative title/slug > synopsis.
   # The rank expression is also selected (as `search_rank`) so it stays compatible with DISTINCT queries.
   # Ordering by the expression, not its alias, keeps it valid in the DISTINCT subquery Rails builds
   # when eager loading with a limit (e.g. search combined with the genres filter).
@@ -149,8 +156,9 @@ class Work < ApplicationRecord
         WHEN works.search_title = :exact THEN 0
         WHEN works.search_title LIKE :prefix THEN 1
         WHEN works.search_title LIKE :contains THEN 2
-        WHEN works.search_alternative_titles LIKE :contains OR works.search_slug LIKE :contains THEN 3
-        ELSE 4
+        WHEN #{query.all_words_condition('works.search_title')} THEN 3
+        WHEN works.search_alternative_titles LIKE :contains OR works.search_slug LIKE :contains THEN 4
+        ELSE 5
       END
     SQL
 

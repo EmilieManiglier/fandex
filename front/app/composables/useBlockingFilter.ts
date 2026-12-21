@@ -8,8 +8,16 @@ export const useBlockingFilter = (
   facets: Ref<WorkFacets | null | undefined>,
   scope: CatalogueScope = useCatalogueScope()
 ) => {
-  const { search, workType, availableFilters, filters, setFilter, setWorkType, removeSearch } =
-    useCatalogueFilters(scope);
+  const {
+    search,
+    selectedWorkTypes,
+    availableFilters,
+    filters,
+    setFilter,
+    clearWorkTypes,
+    removeSearch
+  } = useCatalogueFilters(scope);
+  const typesFormatter = new Intl.ListFormat('fr', { type: 'conjunction' });
   const { optionLabel } = useCatalogueFilterOptions();
 
   return computed(() => {
@@ -21,11 +29,14 @@ export const useBlockingFilter = (
     if (blocking.filter === 'search') {
       return { label: `Retirer la recherche « ${search.value} »`, count, remove: removeSearch };
     }
-    if (blocking.filter === 'work_type' && workType.value) {
+    if (blocking.filter === 'work_type' && selectedWorkTypes.value.length) {
+      const types = typesFormatter.format(
+        selectedWorkTypes.value.map((type) => workTypeLabelPlurals[type].toLowerCase())
+      );
       return {
-        label: `Voir tous les types, pas seulement les ${workTypeLabelPlurals[workType.value].toLowerCase()}`,
+        label: `Voir tous les types, pas seulement les ${types}`,
         count,
-        remove: () => setWorkType(null)
+        remove: clearWorkTypes
       };
     }
 

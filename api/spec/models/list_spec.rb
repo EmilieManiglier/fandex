@@ -303,24 +303,28 @@ RSpec.describe List do
     end
   end
 
-  describe '.watched_work_ids_for' do
+  describe '.status_work_ids_for' do
     let(:user) { create(:user) }
     let(:main_work) { create(:work, work_type: 'serie') }
     let(:season) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
-    let(:other_work) { create(:work) }
+    let(:to_watch_work) { create(:work) }
 
-    before { user.lists.find_by!(slug: described_class::WATCHED_SLUG).list_works.create!(work: main_work) }
+    before do
+      user.lists.find_by!(slug: described_class::WATCHED_SLUG).list_works.create!(work: main_work)
+      user.lists.find_by!(slug: described_class::TO_WATCH_SLUG).list_works.create!(work: to_watch_work)
+    end
 
-    it 'returns the ids of the works in the "Vu" list of the user, with the main works of seasons' do
-      expect(described_class.watched_work_ids_for(user: user, works: [season, other_work])).to eq(Set[main_work.id])
+    it 'returns the ids of the works by list, with the main works of seasons' do
+      expect(described_class.status_work_ids_for(user: user, works: [season, to_watch_work]))
+        .to eq('to-watch' => Set[to_watch_work.id], 'watched' => Set[main_work.id])
     end
 
     it 'returns nil without user' do
-      expect(described_class.watched_work_ids_for(user: nil, works: [main_work])).to be_nil
+      expect(described_class.status_work_ids_for(user: nil, works: [main_work])).to be_nil
     end
 
-    it 'ignores the "Vu" list of other users' do
-      expect(described_class.watched_work_ids_for(user: create(:user), works: [main_work])).to be_empty
+    it 'ignores the lists of other users' do
+      expect(described_class.status_work_ids_for(user: create(:user), works: [main_work]).values).to all(be_empty)
     end
   end
 end

@@ -9,8 +9,9 @@ const { facets = null } = defineProps<{ facets?: WorkFacets | null }>();
 
 const {
   scope,
-  workType,
-  setWorkType,
+  selectedWorkTypes,
+  toggleWorkType,
+  clearWorkTypes,
   sort,
   sortOptions,
   setSort,
@@ -74,12 +75,17 @@ const hiddenTypeMessage = (label: string) =>
 
 const hiddenTypeDescriptionId = (type: WorkType | null) => `hidden-work-type-${type}`;
 
-// The selected tab stays enabled, so that the user can see what is selected
-const isTabDisabled = (tab: TypeTab) => tab.count === 0 && workType.value !== tab.value;
+// "Tout" is selected when no type is: the types add up, "Tout" clears them
+const isTabSelected = (tab: TypeTab) =>
+  tab.value ? selectedWorkTypes.value.includes(tab.value) : !selectedWorkTypes.value.length;
+
+// A selected tab stays enabled, so that the user can see and unselect it
+const isTabDisabled = (tab: TypeTab) => tab.count === 0 && !isTabSelected(tab);
 
 function selectTab(tab: TypeTab) {
   if (!isTabDisabled(tab)) {
-    setWorkType(tab.value);
+    if (tab.value) toggleWorkType(tab.value);
+    else clearWorkTypes();
     return;
   }
 
@@ -136,11 +142,11 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
             type="button"
             class="flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
             :class="
-              workType === tab.value
+              isTabSelected(tab)
                 ? 'bg-primary-strong font-bold text-white'
                 : 'hover:bg-surface-light text-gray-300'
             "
-            :aria-pressed="workType === tab.value"
+            :aria-pressed="isTabSelected(tab)"
             :aria-disabled="isTabDisabled(tab) || undefined"
             :aria-describedby="tab.hidden ? hiddenTypeDescriptionId(tab.value) : undefined"
             @click="selectTab(tab)"

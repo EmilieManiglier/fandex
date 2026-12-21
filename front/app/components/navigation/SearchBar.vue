@@ -349,14 +349,15 @@ watch(
 // Explains why a work matches when the term is not in its title.
 // Uses the same normalization as the API (utils/searchNormalizer.ts) so hints agree with the results.
 function matchHint(work: WorkSuggestion): string | null {
-  const term = normalizeForSearch(trimmedTerm.value);
-
-  if (normalizeForSearch(work.title).includes(term)) return null;
+  if (matchesSearchTerm(work.title, trimmedTerm.value)) return null;
 
   const alternativeTitle = work.alternative_titles?.find((title) =>
-    normalizeForSearch(title).includes(term)
+    matchesSearchTerm(title, trimmedTerm.value)
   );
   if (alternativeTitle) return `Aussi connu sous : ${alternativeTitle}`;
+
+  // A custom slug can differ from the title (e.g. "batman-begins" for a translated title)
+  if (matchesSearchTerm(work.slug, trimmedTerm.value)) return "Correspondance dans l'identifiant";
 
   return 'Correspondance dans le synopsis';
 }

@@ -370,6 +370,20 @@ RSpec.describe Api::V1::WorksController do
             expect(slugs).not_to include(movie.slug, serie.slug, manga.slug)
           end
         end
+
+        context 'when filtering by several types' do
+          let(:work_type) { ['movie', 'anime'] }
+
+          it 'returns the works of every selected type' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(movie.slug, anime.slug)
+          end
+
+          it 'does not return the other types' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).not_to include(serie.slug, manga.slug)
+          end
+        end
       end
 
       describe 'with_poster' do
@@ -490,6 +504,27 @@ RSpec.describe Api::V1::WorksController do
           it 'returns null' do
             expect(returned_works.values.uniq).to eq([nil])
           end
+        end
+      end
+
+      describe 'to_watch' do
+        let(:user) { create(:user) }
+        let!(:to_watch_work) { create(:work) }
+        let!(:other_work) { create(:work) }
+        let(:returned_works) { json_response['works'].to_h { |work| [work['slug'], work['to_watch']] } }
+
+        before do
+          user.lists.find_by!(slug: List::TO_WATCH_SLUG).list_works.create!(work: to_watch_work)
+          sign_in(user)
+          get '/api/v1/works', params: { limit: 100 }
+        end
+
+        it 'marks the work of the "À voir" list as to watch' do
+          expect(returned_works[to_watch_work.slug]).to be(true)
+        end
+
+        it 'marks the other works as not to watch' do
+          expect(returned_works[other_work.slug]).to be(false)
         end
       end
 
@@ -770,6 +805,57 @@ RSpec.describe Api::V1::WorksController do
 
           it 'does not return works whose synopsis does not match' do
             expect(json_response['works'].pluck('slug')).not_to include(unrelated_work.slug)
+          end
+        end
+
+        context 'when searching words of a title in any order' do
+          before do
+            create(:work, title: 'Spy x Family', global_rating: 4.0)
+            create(:work, title: 'Looney Tunes Cartoons', global_rating: 4.0)
+            create(:work, title: 'Family Spies Story', synopsis: 'A spy saves his family', global_rating: 4.0)
+          end
+
+          it 'matches a title containing the words apart' do
+            get '/api/v1/works', params: { search: 'Spy family' }
+
+            expect(json_response['works'].pluck('title')).to include('Spy x Family')
+          end
+
+          it 'matches a title containing the words in another order' do
+            get '/api/v1/works', params: { search: 'cartoons looney' }
+
+            expect(json_response['works'].pluck('title')).to include('Looney Tunes Cartoons')
+          end
+
+          it 'ranks a title containing all the words before a synopsis containing them' do
+            get '/api/v1/works', params: { search: 'Spy family' }
+
+            expect(json_response['works'].first['title']).to eq('Spy x Family')
+          end
+
+          it 'does not match words spread across the title and the synopsis' do
+            get '/api/v1/works', params: { search: 'Looney spy' }
+
+            expect(json_response['works']).to be_empty
+          end
+        end
+
+        context 'when punctuation differs between the term and the work' do
+          before do
+            create(:work, title: 'Crazy, Stupid, Love.', global_rating: 4.0)
+            create(:work, title: 'Fast & Furious', global_rating: 4.0)
+          end
+
+          it 'matches a title with commas with a term without them' do
+            get '/api/v1/works', params: { search: 'Crazy stupid' }
+
+            expect(json_response['works'].pluck('title')).to include('Crazy, Stupid, Love.')
+          end
+
+          it 'matches a title with an ampersand with a term spelling "and"' do
+            get '/api/v1/works', params: { search: 'Fast and furious' }
+
+            expect(json_response['works'].first['title']).to eq('Fast & Furious')
           end
         end
 

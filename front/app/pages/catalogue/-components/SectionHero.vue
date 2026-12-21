@@ -23,11 +23,13 @@ const workStatus = computed(() => {
   return '';
 });
 
+const SHRINKABLE_CRUMB_UI = { item: 'min-w-0 shrink' };
+
 const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   const label = workTypeLabelPlurals[props.work.work_type];
 
   return [
-    { label: 'Accueil', to: ROUTES.home },
+    { label: 'Accueil', to: ROUTES.home, slot: 'home' as const },
     { label: 'Catalogue', to: ROUTES.catalogue },
     ...(label
       ? [
@@ -42,23 +44,54 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
       ? [
           {
             label: props.work.parent_work.title,
-            to: `${ROUTES.catalogue}/${props.work.parent_work.slug}`
+            to: `${ROUTES.catalogue}/${props.work.parent_work.slug}`,
+            ui: SHRINKABLE_CRUMB_UI
           }
         ]
       : []),
-    { label: props.work.title }
+    { label: props.work.title, ui: SHRINKABLE_CRUMB_UI }
   ];
 });
+
+const parentCrumb = computed(() => breadcrumbs.value.at(-2));
+
+const breadcrumbUi = {
+  root: 'rounded-full px-4 py-2.5 max-w-full',
+  list: 'flex-nowrap min-w-0',
+  item: 'shrink-0',
+  link: 'min-w-0',
+  linkLabel: 'truncate'
+};
 </script>
 
 <template>
   <section class="hero">
     <div class="app-container absolute inset-x-0 top-30 z-20 py-0!">
+      <NuxtLink
+        v-if="parentCrumb?.to"
+        :to="parentCrumb.to"
+        class="bg-surface-light/90 border-border flex w-fit max-w-full items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs text-gray-300 md:hidden"
+      >
+        <UIcon name="lucide:chevron-left" class="size-4 shrink-0" aria-hidden="true" />
+        <span class="truncate">
+          <span class="sr-only">Retour à </span>{{ parentCrumb.label }}
+        </span>
+      </NuxtLink>
+
       <UBreadcrumb
         :items="breadcrumbs"
-        class="catalogue-breadcrumb"
+        :ui="breadcrumbUi"
+        class="max-md:hidden"
         separator-icon="stash:chevron-right-duotone"
-      />
+      >
+        <template #home>
+          <UIcon name="lucide:house" class="size-4 shrink-0" aria-hidden="true" />
+          <span class="sr-only">Accueil</span>
+        </template>
+        <template #item-label="{ item }">
+          <span :title="item.label">{{ item.label }}</span>
+        </template>
+      </UBreadcrumb>
     </div>
 
     <div v-if="!work.banner" class="hero-banner bg-brand-gradient" />

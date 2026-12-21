@@ -3,13 +3,15 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 import { toast } from '@yusufceng1z/ding-vue';
 import { ROUTES } from '~/constants/routeNames';
 import type { FranchiseWork } from '~/types/franchise';
+import { TO_WATCH_SLUG, WATCHED_SLUG } from '~/types/list';
 import { progressUnitByWorkType, workTypeLabels, type Work } from '~/types/work';
 
 const {
   work,
   fixedSize = false,
   fluid = false,
-  actions = null
+  actions = null,
+  listSlug = null
 } = defineProps<{
   work: Work | FranchiseWork;
   fixedSize?: boolean;
@@ -18,6 +20,8 @@ const {
   // Groups of actions following the favorite in the menu of the poster, "Ajouter à une liste" by default
   // (e.g. a list page offers to move, copy or remove the work instead)
   actions?: DropdownMenuItem[][] | null;
+  // Slug of the list displaying the card: its own status badge ("Vu" in the "Vu" list) would repeat on every card
+  listSlug?: string | null;
 }>();
 
 const articleClass = computed(() => {
@@ -39,17 +43,21 @@ const { openAddToList } = useAddToListModal();
 // Favorites hold main works only: a season card only offers its list actions
 const isSeason = computed(() => 'parent_work_id' in work && !!work.parent_work_id);
 
+const isRead = computed(() => progressUnitByWorkType[work.work_type] === 'chapter');
+
 // Next season of a main work the user started, e.g. "Saison 2 à voir"
 const nextSeasonLabel = computed(() => {
   const nextSeason = 'next_season' in work ? work.next_season : null;
   if (!nextSeason) return null;
   if (nextSeason.status === 'watching') return `Saison ${nextSeason.season_number} en cours`;
 
-  const isRead = progressUnitByWorkType[work.work_type] === 'chapter';
-  return `Saison ${nextSeason.season_number} ${isRead ? 'à lire' : 'à voir'}`;
+  return `Saison ${nextSeason.season_number} ${isRead.value ? 'à lire' : 'à voir'}`;
 });
 
-const isWatched = computed(() => 'watched' in work && !!work.watched);
+const isWatched = computed(() => listSlug !== WATCHED_SLUG && 'watched' in work && !!work.watched);
+const isToWatch = computed(
+  () => listSlug !== TO_WATCH_SLUG && 'to_watch' in work && !!work.to_watch
+);
 
 const isFavoriteLoading = ref(false);
 const isFavorite = computed(() => isInFavorites(work.slug));
@@ -167,7 +175,7 @@ async function handleFavoriteClick() {
         <p class="mt-2 mb-1 line-clamp-3 text-sm font-semibold">{{ work.title }}</p>
 
         <div
-          v-if="work.global_rating || isWatched || nextSeasonLabel"
+          v-if="work.global_rating || isWatched || isToWatch || nextSeasonLabel"
           class="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
         >
           <div v-if="work.global_rating" class="flex items-center gap-1">
@@ -175,7 +183,10 @@ async function handleFavoriteClick() {
             <span class="text-warning text-xs">{{ work.global_rating }}</span>
           </div>
           <UBadge v-if="isWatched" color="success" variant="subtle" size="sm" icon="lucide:eye">
-            Vu
+            {{ isRead ? 'Lu' : 'Vu' }}
+          </UBadge>
+          <UBadge v-if="isToWatch" color="info" variant="subtle" size="sm" icon="lucide:bookmark">
+            {{ isRead ? 'À lire' : 'À voir' }}
           </UBadge>
           <UBadge
             v-if="nextSeasonLabel"
