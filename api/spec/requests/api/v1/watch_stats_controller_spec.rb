@@ -13,10 +13,13 @@ RSpec.describe Api::V1::WatchStatsController do
     context 'when authenticated' do
       include_context 'with authenticated user'
 
+      let(:serie_to_complete) { create(:work, work_type: 'serie', title: 'Serie to complete') }
+
       before do
         watched_list = user.lists.find_by!(slug: List::WATCHED_SLUG)
         create(:list_work, list: watched_list, work: create(:work, work_type: 'movie', runtime: 95))
-        create(:list_work, list: watched_list, work: create(:work, work_type: 'movie'))
+        create(:list_work, list: watched_list, work: create(:work, work_type: 'movie', original_language: 'ja'))
+        create(:list_work, list: watched_list, work: serie_to_complete)
         get '/api/v1/watch_stats'
       end
 
@@ -27,10 +30,19 @@ RSpec.describe Api::V1::WatchStatsController do
       end
 
       it 'returns the time by work type' do
-        expect(json_response['by_type']['movie']).to eq(
-          'minutes' => 205, 'estimated_minutes' => 110, 'units_count' => 2, 'works_count' => 2,
-          'uncounted_works_count' => 0
+        expect(json_response['by_type']['movie']).to include(
+          'minutes' => 205, 'estimated_minutes' => 110, 'units_count' => 2, 'works_count' => 2, 'uncounted_works' => []
         )
+      end
+
+      it 'returns the time by original language' do
+        expect(json_response['by_type']['movie']['languages'].first).to eq(
+          'language' => 'ja', 'minutes' => 110, 'estimated_minutes' => 110, 'works_count' => 1
+        )
+      end
+
+      it 'returns the works with an unknown number of episodes' do
+        expect(json_response['by_type']['serie']['uncounted_works'].pluck('slug')).to eq([serie_to_complete.slug])
       end
 
       it 'returns every work type' do

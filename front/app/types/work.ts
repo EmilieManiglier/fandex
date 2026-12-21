@@ -160,9 +160,21 @@ export type WatchTypeStats = {
   // Movies, episodes or chapters counted
   units_count: number;
   works_count: number;
-  // Works with an unknown number of episodes or chapters, left out of the time
-  uncounted_works_count: number;
+  // Works in the "Vu" list with an unknown number of episodes or chapters and no progression, left out of the time
+  uncounted_works: UncountedWork[];
+  // The most watched first
+  languages: (WatchGroupStats & { language: string | null })[];
+  // The most watched first: a work counts in each of its genres
+  genres: (WatchGroupStats & Pick<Genre, 'slug' | 'name'>)[];
 };
+
+export type WatchGroupStats = {
+  minutes: number;
+  estimated_minutes: number;
+  works_count: number;
+};
+
+export type UncountedWork = Pick<Work, 'id' | 'title' | 'slug' | 'poster'>;
 
 export type WatchStats = {
   total_minutes: number;

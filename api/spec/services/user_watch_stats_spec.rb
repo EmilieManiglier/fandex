@@ -67,13 +67,41 @@ RSpec.describe UserWatchStats do
 
     before { mark_watched(serie) }
 
-    it 'reports the series as not counted' do
-      expect(stats[:by_type]['serie']).to include(minutes: 0, works_count: 1, uncounted_works_count: 1)
+    it 'does not count its time' do
+      expect(stats[:by_type]['serie']).to include(minutes: 0, works_count: 1)
+    end
+
+    it 'lists the series as to complete' do
+      expect(stats[:by_type]['serie'][:uncounted_works]).to eq(
+        [{ id: serie.id, title: serie.title, slug: serie.slug, poster: serie.poster }]
+      )
+    end
+
+    it 'leaves the series out of the languages' do
+      expect(stats[:by_type]['serie'][:languages]).to be_empty
     end
 
     it 'counts the user progression instead' do
       create(:work_progress, user: user, work: serie, current_unit: 5)
-      expect(stats[:by_type]['serie']).to include(minutes: 150, uncounted_works_count: 0)
+      expect(stats[:by_type]['serie']).to include(minutes: 150, uncounted_works: [])
+    end
+  end
+
+  context 'with a watched series with a season not aired yet' do
+    let(:serie) { create(:work, work_type: 'serie', runtime: 30) }
+
+    before do
+      create_season(serie, 1, episode_count: 10)
+      create_season(serie, 2, episode_count: 0)
+      mark_watched(serie)
+    end
+
+    it 'counts the aired seasons' do
+      expect(stats[:by_type]['serie'][:minutes]).to eq(300)
+    end
+
+    it 'does not list the series as to complete' do
+      expect(stats[:by_type]['serie'][:uncounted_works]).to be_empty
     end
   end
 
@@ -131,6 +159,52 @@ RSpec.describe UserWatchStats do
 
     it 'sums the time of every type' do
       expect(stats).to include(total_minutes: 330, estimated_minutes: 110)
+    end
+  end
+
+  context 'with works of several original languages' do
+    before do
+      mark_watched(create(:work, work_type: 'movie', runtime: 100, original_language: 'ko'))
+      mark_watched(create(:work, work_type: 'movie', runtime: 90, original_language: 'ko'))
+      mark_watched(create(:work, work_type: 'movie', runtime: 120, original_language: 'en'))
+      mark_watched(create(:work, work_type: 'movie', runtime: 80))
+    end
+
+    it 'details the time by language, the most watched first' do
+      expect(stats[:by_type]['movie'][:languages]).to eq(
+        [{ language: 'ko', minutes: 190, estimated_minutes: 0, works_count: 2 },
+         { language: 'en', minutes: 120, estimated_minutes: 0, works_count: 1 },
+         { language: nil, minutes: 80, estimated_minutes: 0, works_count: 1 }]
+      )
+    end
+  end
+
+  context 'with works of several genres' do
+    let(:drama) { Genre.create!(name: 'Drama', slug: 'drama') }
+    let(:comedy) { Genre.create!(name: 'Comedy', slug: 'comedy') }
+
+    before do
+      mark_watched(create(:work, work_type: 'movie', runtime: 100, genres: [drama, comedy]))
+      mark_watched(create(:work, work_type: 'movie', runtime: 90, genres: [drama]))
+    end
+
+    it 'counts each work in each of its genres' do
+      expect(stats[:by_type]['movie'][:genres]).to eq(
+        [{ slug: 'drama', name: 'Drama', minutes: 190, estimated_minutes: 0, works_count: 2 },
+         { slug: 'comedy', name: 'Comedy', minutes: 100, estimated_minutes: 0, works_count: 1 }]
+      )
+    end
+  end
+
+  context 'with a started season of a main work with genres' do
+    before do
+      main_work = create(:work, work_type: 'anime', genres: [Genre.create!(name: 'Action', slug: 'action')])
+      season = create_season(main_work, 1, episode_count: 12, runtime: 20)
+      create(:work_progress, user: user, work: season, current_unit: 2)
+    end
+
+    it 'counts the season in the genres of its main work' do
+      expect(stats[:by_type]['anime'][:genres].pluck(:slug)).to eq(['action'])
     end
   end
 

@@ -2,6 +2,12 @@
 
 require 'swagger_helper'
 
+WATCH_STATS_GROUP_PROPERTIES = {
+  minutes: { type: :integer },
+  estimated_minutes: { type: :integer },
+  works_count: { type: :integer }
+}.freeze
+
 WATCH_STATS_TYPE_SCHEMA = {
   type: :object,
   properties: {
@@ -12,11 +18,41 @@ WATCH_STATS_TYPE_SCHEMA = {
     },
     units_count: { type: :integer, description: 'Movies, episodes or chapters counted' },
     works_count: { type: :integer },
-    uncounted_works_count: {
-      type: :integer, description: 'Works with an unknown number of episodes or chapters, left out of the time'
+    uncounted_works: {
+      type: :array,
+      description: 'Works in the "Vu" list with an unknown number of episodes or chapters and no progression, ' \
+                   'left out of the time',
+      items: {
+        type: :object,
+        properties: {
+          id: { type: :integer },
+          title: { type: :string },
+          slug: { type: :string },
+          poster: { type: :string, nullable: true }
+        },
+        required: ['id', 'title', 'slug', 'poster']
+      }
+    },
+    languages: {
+      type: :array,
+      description: 'Time by original language of the works, the most watched first',
+      items: {
+        type: :object,
+        properties: { language: { type: :string, nullable: true }, **WATCH_STATS_GROUP_PROPERTIES },
+        required: ['language', 'minutes', 'estimated_minutes', 'works_count']
+      }
+    },
+    genres: {
+      type: :array,
+      description: 'Time by genre, the most watched first: a work counts in each of its genres',
+      items: {
+        type: :object,
+        properties: { slug: { type: :string }, name: { type: :string }, **WATCH_STATS_GROUP_PROPERTIES },
+        required: ['slug', 'name', 'minutes', 'estimated_minutes', 'works_count']
+      }
     }
   },
-  required: ['minutes', 'estimated_minutes', 'units_count', 'works_count', 'uncounted_works_count']
+  required: ['minutes', 'estimated_minutes', 'units_count', 'works_count', 'uncounted_works', 'languages', 'genres']
 }.freeze
 
 RSpec.describe 'api/v1/watch_stats', type: :request do
