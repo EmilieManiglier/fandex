@@ -25,23 +25,25 @@ export const useCatalogueFilters = (scope: CatalogueScope = useCatalogueScope())
   const router = useRouter();
   const { currentUser } = storeToRefs(useAuthStore());
 
-  const workType = computed<WorkType | null>(() => {
+  // Several types can be selected: the works of any of them are shown. None selected means every type
+  const selectedWorkTypes = computed<WorkType[]>(() => {
     const value = route.query.work_type;
-    return typeof value === 'string' && VALID_WORK_TYPES.includes(value)
-      ? (value as WorkType)
-      : null;
+    const values = Array.isArray(value) ? value : [value];
+    return VALID_WORK_TYPES.filter((type) => values.includes(type)) as WorkType[];
   });
 
   const search = computed(() => (typeof route.query.search === 'string' ? route.query.search : ''));
 
-  function isFilterAvailable(filter: CatalogueFilter, type: WorkType | null): boolean {
+  function isFilterAvailable(filter: CatalogueFilter, types: WorkType[]): boolean {
     if (filter.requiresAuth && !currentUser.value) return false;
     if (filter.catalogueOnly && scope) return false;
-    return !type || !filter.workTypes || filter.workTypes.includes(type);
+    return (
+      !types.length || !filter.workTypes || types.some((type) => filter.workTypes!.includes(type))
+    );
   }
 
   const availableFilters = computed(() =>
-    CATALOGUE_FILTERS.filter((filter) => isFilterAvailable(filter, workType.value))
+    CATALOGUE_FILTERS.filter((filter) => isFilterAvailable(filter, selectedWorkTypes.value))
   );
 
   const sortOptions = computed(() =>
@@ -113,13 +115,28 @@ export const useCatalogueFilters = (scope: CatalogueScope = useCatalogueScope())
     updateQuery({ ...clearedParams(), search: undefined });
   }
 
-  function setWorkType(type: WorkType | null) {
-    // Filters that do not apply to the new type (e.g. a platform for mangas) are removed
-    const droppedParams = CATALOGUE_FILTERS.filter((filter) => !isFilterAvailable(filter, type))
+  function setWorkTypes(types: WorkType[]) {
+    // Filters that do not apply to the new types (e.g. a platform for mangas) are removed
+    const droppedParams = CATALOGUE_FILTERS.filter((filter) => !isFilterAvailable(filter, types))
       .flatMap((filter) => filter.params)
       .map((param) => [param, undefined]);
 
-    updateQuery({ ...Object.fromEntries(droppedParams), work_type: type ?? undefined });
+    updateQuery({
+      ...Object.fromEntries(droppedParams),
+      work_type: types.length ? types : undefined
+    });
+  }
+
+  function toggleWorkType(type: WorkType) {
+    setWorkTypes(
+      selectedWorkTypes.value.includes(type)
+        ? selectedWorkTypes.value.filter((selected) => selected !== type)
+        : [...selectedWorkTypes.value, type]
+    );
+  }
+
+  function clearWorkTypes() {
+    setWorkTypes([]);
   }
 
   function setSort(value: string) {
@@ -139,7 +156,7 @@ export const useCatalogueFilters = (scope: CatalogueScope = useCatalogueScope())
     const params: FilterParams = {
       ...paramsOf(state),
       ...sortParams,
-      work_type: workType.value ?? undefined,
+      work_type: selectedWorkTypes.value.length ? selectedWorkTypes.value : undefined,
       search: search.value || undefined,
       list: scope?.listSlug
     };
@@ -153,7 +170,7 @@ export const useCatalogueFilters = (scope: CatalogueScope = useCatalogueScope())
 
   return {
     scope,
-    workType,
+    selectedWorkTypes,
     search,
     sort,
     sortOptions,
@@ -165,7 +182,8 @@ export const useCatalogueFilters = (scope: CatalogueScope = useCatalogueScope())
     setFilter,
     clearFilters,
     clearAll,
-    setWorkType,
+    toggleWorkType,
+    clearWorkTypes,
     setSort,
     removeSearch,
     apiQuery

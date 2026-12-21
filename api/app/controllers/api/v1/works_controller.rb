@@ -218,7 +218,6 @@ module Api
       def work_params
         normalize_array_params!
         params.permit(
-          :work_type,
           :with_poster,
           :with_release_date,
           :with_top_rating,
@@ -238,13 +237,14 @@ module Api
           :year_to,
           :hide_listed,
           :all_content,
+          work_type: [],
           genres: [],
           countries: []
         )
       end
 
       def normalize_array_params!
-        [:genres, :countries].each do |key|
+        [:work_type, :genres, :countries].each do |key|
           params[key] = Array.wrap(params[key]) if params[key].present?
         end
       end

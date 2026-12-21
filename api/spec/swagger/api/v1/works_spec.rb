@@ -83,8 +83,9 @@ RSpec.describe 'api/v1/works', type: :request do
                   '(each facet ignores its own filter). When nothing matches, suggests the filter to remove.'
       produces 'application/json'
       parameter name: :search, in: :query, type: :string, required: false
-      parameter name: :work_type, in: :query, type: :string, required: false,
-                enum: ['movie', 'serie', 'anime', 'manga', 'manhwa']
+      parameter name: 'work_type[]', in: :query, type: :array, required: false,
+                items: { type: :string, enum: ['movie', 'serie', 'anime', 'manga', 'manhwa'] },
+                description: 'Works of any of these types'
       parameter name: 'genres[]', in: :query, type: :array, items: { type: :string }, required: false
       parameter name: 'countries[]', in: :query, type: :array, items: { type: :string }, required: false
       parameter name: :status, in: :query, type: :string, required: false,
@@ -100,7 +101,7 @@ RSpec.describe 'api/v1/works', type: :request do
                 description: 'Slug of a list of the signed in user: counts the works of that list only'
 
       response(200, 'successful') do
-        let(:work_type) { 'movie' }
+        let(:'work_type[]') { ['movie', 'serie'] } # rubocop:disable RSpec/VariableName
 
         schema type: :object,
                properties: {

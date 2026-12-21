@@ -370,6 +370,20 @@ RSpec.describe Api::V1::WorksController do
             expect(slugs).not_to include(movie.slug, serie.slug, manga.slug)
           end
         end
+
+        context 'when filtering by several types' do
+          let(:work_type) { ['movie', 'anime'] }
+
+          it 'returns the works of every selected type' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).to include(movie.slug, anime.slug)
+          end
+
+          it 'does not return the other types' do
+            slugs = json_response['works'].pluck('slug')
+            expect(slugs).not_to include(serie.slug, manga.slug)
+          end
+        end
       end
 
       describe 'with_poster' do
