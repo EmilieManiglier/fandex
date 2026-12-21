@@ -808,6 +808,57 @@ RSpec.describe Api::V1::WorksController do
           end
         end
 
+        context 'when searching words of a title in any order' do
+          before do
+            create(:work, title: 'Spy x Family', global_rating: 4.0)
+            create(:work, title: 'Looney Tunes Cartoons', global_rating: 4.0)
+            create(:work, title: 'Family Spies Story', synopsis: 'A spy saves his family', global_rating: 4.0)
+          end
+
+          it 'matches a title containing the words apart' do
+            get '/api/v1/works', params: { search: 'Spy family' }
+
+            expect(json_response['works'].pluck('title')).to include('Spy x Family')
+          end
+
+          it 'matches a title containing the words in another order' do
+            get '/api/v1/works', params: { search: 'cartoons looney' }
+
+            expect(json_response['works'].pluck('title')).to include('Looney Tunes Cartoons')
+          end
+
+          it 'ranks a title containing all the words before a synopsis containing them' do
+            get '/api/v1/works', params: { search: 'Spy family' }
+
+            expect(json_response['works'].first['title']).to eq('Spy x Family')
+          end
+
+          it 'does not match words spread across the title and the synopsis' do
+            get '/api/v1/works', params: { search: 'Looney spy' }
+
+            expect(json_response['works']).to be_empty
+          end
+        end
+
+        context 'when punctuation differs between the term and the work' do
+          before do
+            create(:work, title: 'Crazy, Stupid, Love.', global_rating: 4.0)
+            create(:work, title: 'Fast & Furious', global_rating: 4.0)
+          end
+
+          it 'matches a title with commas with a term without them' do
+            get '/api/v1/works', params: { search: 'Crazy stupid' }
+
+            expect(json_response['works'].pluck('title')).to include('Crazy, Stupid, Love.')
+          end
+
+          it 'matches a title with an ampersand with a term spelling "and"' do
+            get '/api/v1/works', params: { search: 'Fast and furious' }
+
+            expect(json_response['works'].first['title']).to eq('Fast & Furious')
+          end
+        end
+
         context 'when accents differ between the term and the work' do
           before do
             create(:work, title: 'Pokémon', slug: 'pokemon-title', global_rating: 4.0)

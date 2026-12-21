@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# Normalizes text for case and accent insensitive search: "Pokémon Œuvre" => "pokemon oeuvre".
+# Normalizes text for case, accent and punctuation insensitive search: "Pokémon Œuvre" => "pokemon oeuvre",
+# "Crazy, Stupid, Love." => "crazy stupid love", "Fast & Furious" => "fast and furious".
 # Non-latin scripts (Japanese, Korean...) are kept as is.
 # The same normalization must be applied to the stored search columns and to the searched term.
 #
@@ -10,6 +11,8 @@ module SearchNormalizer
   LIGATURES = { 'œ' => 'oe', 'æ' => 'ae', 'ß' => 'ss', 'ø' => 'o', 'đ' => 'd', 'ł' => 'l' }.freeze
   LIGATURES_REGEX = Regexp.union(LIGATURES.keys)
   ACCENTS_REGEX = /(?<=[\p{Latin}\p{Greek}\p{Cyrillic}])\p{Mn}+/
+  # Commas, colons, hyphens, apostrophes... become spaces: titles are found with or without them
+  PUNCTUATION_REGEX = /\p{P}/
 
   module_function
 
@@ -22,6 +25,8 @@ module SearchNormalizer
         .unicode_normalize(:nfc) # Recomposes the other scripts (Korean, Japanese...)
         .downcase
         .gsub(LIGATURES_REGEX, LIGATURES)
+        .gsub('&', ' and ')
+        .gsub(PUNCTUATION_REGEX, ' ')
         .gsub(/\s+/, ' ')
         .strip
   end

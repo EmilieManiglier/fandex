@@ -66,7 +66,7 @@ RSpec.describe Work do
     it 'stores the normalized slug' do
       work.update!(slug: 'Château-Ambulant')
 
-      expect(work.reload).to have_attributes(search_slug: 'chateau-ambulant')
+      expect(work.reload).to have_attributes(search_slug: 'chateau ambulant')
     end
 
     it 'fills a missing search column on the next save' do
@@ -85,7 +85,7 @@ RSpec.describe Work do
     it 'refreshes the search columns when the title changes' do
       work.update!(title: 'Howl’s Moving Castle')
 
-      expect(work.reload.search_title).to eq('howl’s moving castle')
+      expect(work.reload.search_title).to eq('howl s moving castle')
     end
 
     it 'does not load the synopsis when saving other attributes' do

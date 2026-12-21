@@ -28,6 +28,14 @@ RSpec.describe SearchNormalizer do
       expect(described_class.normalize("  One \n  Piece ")).to eq('one piece')
     end
 
+    it 'replaces punctuation with spaces' do
+      expect(described_class.normalize('Crazy, Stupid, Love.')).to eq('crazy stupid love')
+    end
+
+    it 'replaces ampersands with "and"' do
+      expect(described_class.normalize('Fast & Furious')).to eq('fast and furious')
+    end
+
     it 'returns an empty string for blank values' do
       expect(described_class.normalize(nil)).to eq('')
     end

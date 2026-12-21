@@ -31,6 +31,23 @@ class SearchQuery
     "%#{escaped}%"
   end
 
+  # Words of the term, matched in any order (e.g. "spy family" finds "Spy x Family")
+  def words
+    @words ||= normalized.split.uniq
+  end
+
+  def word_patterns
+    words.map { |word| "%#{ActiveRecord::Base.sanitize_sql_like(word)}%" }
+  end
+
+  # SQL condition matching a column holding all the words, in any order
+  def all_words_condition(column)
+    return 'FALSE' if words.empty?
+
+    word_patterns.map { |pattern| ActiveRecord::Base.sanitize_sql_array(["#{column} LIKE ?", pattern]) }
+                 .join(' AND ')
+  end
+
   private
 
   def escaped

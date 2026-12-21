@@ -30,16 +30,31 @@ RSpec.describe SearchQuery do
   describe 'patterns' do
     let(:query) { described_class.new('100% Wo_lf') }
 
-    it 'escapes LIKE wildcards in the contains pattern' do
-      expect(query.contains_pattern).to eq('%100\% wo\_lf%')
+    it 'drops LIKE wildcards from the contains pattern' do
+      expect(query.contains_pattern).to eq('%100 wo lf%')
     end
 
-    it 'escapes LIKE wildcards in the prefix pattern' do
-      expect(query.prefix_pattern).to eq('100\% wo\_lf%')
+    it 'drops LIKE wildcards from the prefix pattern' do
+      expect(query.prefix_pattern).to eq('100 wo lf%')
     end
+  end
 
-    it 'keeps the unescaped normalized value' do
-      expect(query.normalized).to eq('100% wo_lf')
+  describe '#words' do
+    it 'splits the normalized term into unique words' do
+      expect(described_class.new('Spy x Family, spy').words).to eq(['spy', 'x', 'family'])
+    end
+  end
+
+  describe '#word_patterns' do
+    it 'builds one escaped contains pattern per word' do
+      expect(described_class.new('Hunter Hunter').word_patterns).to eq(['%hunter%'])
+    end
+  end
+
+  describe '#all_words_condition' do
+    it 'requires every word in the column' do
+      expect(described_class.new('spy family').all_words_condition('title'))
+        .to eq("title LIKE '%spy%' AND title LIKE '%family%'")
     end
   end
 

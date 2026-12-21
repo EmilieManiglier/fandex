@@ -3,6 +3,7 @@
 //
 // Steps, applied to each grapheme (base character + its combining marks):
 //   NFKD -> remove accents of latin/greek/cyrillic letters -> NFC -> lowercase -> expand ligatures
+//   -> "&" into " and " -> punctuation into spaces
 // then whitespace runs are squished into one space and the result is trimmed.
 //
 // Working per grapheme keeps, for every normalized character, the range of the original text it comes from,
@@ -13,6 +14,7 @@
 const LIGATURES: Record<string, string> = { œ: 'oe', æ: 'ae', ß: 'ss', ø: 'o', đ: 'd', ł: 'l' };
 const LIGATURES_REGEX = /[œæßøđł]/g;
 const ACCENTS_REGEX = /(?<=[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])\p{Mn}+/gu;
+const PUNCTUATION_REGEX = /\p{P}/gu;
 // Ruby's \s only matches ASCII whitespace (NFKD already turns other Unicode spaces into " ")
 const WHITESPACE_REGEX = /^[ \t\n\v\f\r]$/;
 // Fallback when Intl.Segmenter is unavailable: a base character with what extends it, i.e. combining marks,
@@ -54,7 +56,9 @@ function normalizeGrapheme(grapheme: string): string {
     .replace(ACCENTS_REGEX, '')
     .normalize('NFC')
     .toLowerCase()
-    .replace(LIGATURES_REGEX, (ligature) => LIGATURES[ligature] ?? ligature);
+    .replace(LIGATURES_REGEX, (ligature) => LIGATURES[ligature] ?? ligature)
+    .replace(/&/g, ' and ')
+    .replace(PUNCTUATION_REGEX, ' ');
 }
 
 export function normalizeForSearchWithOffsets(text: string): NormalizedText {
@@ -92,20 +96,52 @@ export function normalizeForSearch(text: string): string {
   return normalizeForSearchWithOffsets(text).text;
 }
 
-// Splits `text` around the first match of `term` (both normalized), on original grapheme boundaries
+// Whether `text` holds the whole `term`, or all its words in any order, like the API search (both normalized)
+export function matchesSearchTerm(text: string, term: string): boolean {
+  const normalizedTerm = normalizeForSearch(term);
+  const normalizedText = normalizeForSearch(text);
+  if (!normalizedTerm) return false;
+
+  return (
+    normalizedText.includes(normalizedTerm) ||
+    normalizedTerm.split(' ').every((word) => normalizedText.includes(word))
+  );
+}
+
+// Splits `text` around the match of `term` (both normalized), on original grapheme boundaries: the whole term
+// when found, otherwise the first occurrence of each of its words
 export function highlightSearchMatch(text: string, term: string): HighlightPart[] {
   const normalizedTerm = normalizeForSearch(term);
   const normalizedText = normalizeForSearchWithOffsets(text);
-  const index = normalizedTerm ? normalizedText.text.indexOf(normalizedTerm) : -1;
+  if (!normalizedTerm) return [{ text, match: false }];
 
-  if (index === -1) return [{ text, match: false }];
+  const searched = normalizedText.text.includes(normalizedTerm)
+    ? [normalizedTerm]
+    : [...new Set(normalizedTerm.split(' '))];
 
-  const start = normalizedText.starts[index] ?? 0;
-  const end = normalizedText.ends[index + normalizedTerm.length - 1] ?? text.length;
+  const ranges = searched
+    .map((part) => ({ index: normalizedText.text.indexOf(part), length: part.length }))
+    .filter(({ index }) => index !== -1)
+    .map(({ index, length }) => ({
+      start: normalizedText.starts[index] ?? 0,
+      end: normalizedText.ends[index + length - 1] ?? text.length
+    }))
+    .sort((a, b) => a.start - b.start)
+    // Overlapping words (e.g. "hunt" and "hunter") are merged into one highlight
+    .reduce<{ start: number; end: number }[]>((merged, range) => {
+      const last = merged.at(-1);
+      if (last && range.start <= last.end) last.end = Math.max(last.end, range.end);
+      else merged.push({ ...range });
+      return merged;
+    }, []);
 
-  return [
-    { text: text.slice(0, start), match: false },
-    { text: text.slice(start, end), match: true },
-    { text: text.slice(end), match: false }
-  ].filter((part) => part.text);
+  if (!ranges.length) return [{ text, match: false }];
+
+  const parts = ranges.flatMap((range, rangeIndex) => [
+    { text: text.slice(ranges[rangeIndex - 1]?.end ?? 0, range.start), match: false },
+    { text: text.slice(range.start, range.end), match: true }
+  ]);
+  parts.push({ text: text.slice(ranges.at(-1)!.end), match: false });
+
+  return parts.filter((part) => part.text);
 }
