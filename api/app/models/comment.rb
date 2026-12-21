@@ -18,6 +18,15 @@ class Comment < ApplicationRecord
   # The published comments, along with the private notes of the given user
   scope :visible_to, ->(user) { user ? published.or(where(user: user)) : published }
 
+  # Filters of the back office comments index
+  def self.ransackable_attributes(_auth_object = nil)
+    ['content', 'created_at', 'moderated_at', 'spoiler', 'visibility']
+  end
+
+  def self.ransackable_associations(_auth_object = nil)
+    ['user', 'work']
+  end
+
   def published?
     visibility == PUBLIC
   end

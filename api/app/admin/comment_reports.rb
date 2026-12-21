@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 ActiveAdmin.register CommentReport do
-  menu label: 'Signalements', priority: 5
+  menu label: 'Signalements', priority: 6
 
   actions :index, :show
 
@@ -69,6 +69,9 @@ ActiveAdmin.register CommentReport do
     panel 'Commentaire signalé' do
       comment = resource.comment
       attributes_table_for comment do
+        row 'Commentaire' do
+          link_to "##{comment.id}", admin_user_comment_path(comment)
+        end
         row 'Œuvre' do
           link_to comment.work.title, admin_work_path(comment.work)
         end
