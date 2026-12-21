@@ -25,6 +25,36 @@ class WorkProgress < ApplicationRecord
     end
   end
 
+  # Marks a main work as watched at once: every season that can be completed is completed and the main work goes
+  # to "Vu", which removes it from "À voir". Returns the number of completed seasons, 0 when none can be completed.
+  def self.complete_seasons(user:, work:)
+    seasons = completable_seasons(work)
+    return 0 if seasons.empty?
+
+    transaction do
+      User.where(id: user.id).lock.pick(:id)
+      seasons.each do |season|
+        find_or_initialize_by(user: user, work: season).update!(current_unit: known_total_of(season))
+      end
+      add_to_watched_list(user: user, work: work)
+    end
+    seasons.size
+  end
+
+  # Number of seasons of a main work the user can still mark as watched (nil without user or seasons)
+  def self.seasons_left_count(user:, work:)
+    return nil unless user && work.tracked_by_seasons?
+
+    seasons = completable_seasons(work)
+    current_units = user.work_progresses.where(work: seasons).pluck(:work_id, :current_unit).to_h
+    seasons.count { |season| current_units[season.id].to_i < known_total_of(season) }
+  end
+
+  # Seasons already aired, with a known number of episodes
+  def self.completable_seasons(work)
+    work.seasons.to_a.select { |season| season.aired? && known_total_of(season) }
+  end
+
   # A work goes to the "Vu" list of the user from the first episode or chapter, which removes it from "À voir".
   # Only once: a user who moves it back to "À voir" keeps it there while going on.
   # Default lists hold main works only: a season adds its main work. Lists deleted before default lists were

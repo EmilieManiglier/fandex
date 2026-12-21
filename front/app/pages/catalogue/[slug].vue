@@ -69,7 +69,11 @@ useSeoMeta({
     </UButton>
   </div>
 
-  <SectionHero :work="work" @rating-changed="refreshWork()">
+  <SectionHero
+    :work="work"
+    @rating-changed="refreshWork()"
+    @progress-changed="(updated) => (data = updated)"
+  >
     <section aria-labelledby="work-synopsis-title">
       <p class="subtext mb-1">L'histoire</p>
       <h2 id="work-synopsis-title" class="heading-2 mb-6 font-bold">Synopsis</h2>

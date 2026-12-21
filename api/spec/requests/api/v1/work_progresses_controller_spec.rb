@@ -108,6 +108,56 @@ RSpec.describe Api::V1::WorkProgressesController do
       end
     end
 
+    describe 'POST /api/v1/works/:work_id/progress/complete_seasons' do
+      let(:main_work) { create(:work, work_type: 'anime', episode_count: nil) }
+      let!(:season) { create(:work, work_type: 'anime', parent_work: main_work, season_number: 1, episode_count: 12) }
+
+      context 'with a main work tracked season by season' do
+        before { post "/api/v1/works/#{main_work.slug}/progress/complete_seasons" }
+
+        it_behaves_like 'successful status'
+
+        it 'completes its seasons' do
+          expect(user.work_progresses.find_by(work: season).current_unit).to eq(12)
+        end
+
+        it 'adds it to the "Vu" list of the current user' do
+          expect(user.lists.find_by!(slug: List::WATCHED_SLUG).works).to include(main_work)
+        end
+
+        it 'returns the refreshed work with its summed progression' do
+          expect(json_response['user_progress']).to include('current_unit' => 12, 'completed_seasons' => 1)
+        end
+      end
+
+      context 'with a main work whose seasons have no known number of episodes' do
+        before do
+          season.update!(episode_count: nil)
+          post "/api/v1/works/#{main_work.slug}/progress/complete_seasons"
+        end
+
+        it 'returns unprocessable content' do
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+      end
+
+      context 'with a work without seasons' do
+        before { post "/api/v1/works/#{work.slug}/progress/complete_seasons" }
+
+        it 'returns unprocessable content' do
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+      end
+
+      context 'with a season' do
+        before { post "/api/v1/works/#{season.slug}/progress/complete_seasons" }
+
+        it 'returns unprocessable content' do
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+      end
+    end
+
     describe 'DELETE /api/v1/works/:work_id/progress' do
       before do
         create(:work_progress, user: user, work: work, current_unit: 10)

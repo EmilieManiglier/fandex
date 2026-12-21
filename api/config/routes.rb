@@ -55,7 +55,9 @@ Rails.application.routes.draw do
         # No format suffix: only /works/suggestions reaches the action (it is rate limited, see rack_attack.rb)
         get :suggestions, on: :collection, format: false
         resource :rating, only: [:create, :update, :destroy], controller: :work_ratings
-        resource :progress, only: [:update, :destroy], controller: :work_progresses
+        resource :progress, only: [:update, :destroy], controller: :work_progresses do
+          post :complete_seasons
+        end
         resource :watch_date, only: [:update, :destroy], controller: :work_watch_dates
         resources :comments, only: [:index, :create, :update, :destroy] do
           resource :report, only: :create, controller: :comment_reports

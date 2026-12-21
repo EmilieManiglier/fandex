@@ -1,18 +1,27 @@
 <script setup lang="ts">
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string;
     description?: string;
     confirmLabel?: string;
     cancelLabel?: string;
     confirmColor?: 'error' | 'primary' | 'secondary' | 'neutral' | 'success' | 'warning' | 'info';
+    icon?: string;
   }>(),
   {
     description: undefined,
     confirmLabel: 'Confirmer',
     cancelLabel: 'Annuler',
-    confirmColor: 'error'
+    confirmColor: 'error',
+    icon: 'humbleicons:exclamation'
   }
+);
+
+// The warning style is kept for destructive actions only
+const iconClasses = computed(() =>
+  props.confirmColor === 'error'
+    ? { wrapper: 'border-error bg-error-light/10', icon: 'text-error' }
+    : { wrapper: 'border-primary bg-primary/10', icon: 'text-primary' }
 );
 
 const emit = defineEmits<{ confirm: [] }>();
@@ -32,9 +41,10 @@ function handleConfirm() {
     <template #content>
       <div class="p-6">
         <div
-          class="flex-center-center border-error bg-error-light/10 mb-6 h-10 w-10 rounded-full border"
+          class="flex-center-center mb-6 h-10 w-10 rounded-full border"
+          :class="iconClasses.wrapper"
         >
-          <UIcon name="humbleicons:exclamation" class="text-error h-6 w-6" />
+          <UIcon :name="icon" class="h-6 w-6" :class="iconClasses.icon" />
         </div>
 
         <p class="heading-5 mb-6 font-bold">{{ title }}</p>

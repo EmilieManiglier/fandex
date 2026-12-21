@@ -31,6 +31,8 @@ export type Work = {
   work_type: WorkType;
   user_rating?: number | null;
   user_progress?: WorkProgress | null;
+  // Seasons of a main work the user can still mark as watched at once, null without user or seasons
+  user_seasons_left_count?: number | null;
   user_watch_date?: WorkWatchDate | null;
   // Works list only, for the signed in user: next season to follow of a main work they started
   next_season?: NextSeason | null;

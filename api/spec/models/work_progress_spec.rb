@@ -328,4 +328,60 @@ RSpec.describe WorkProgress do
       expect(described_class.next_seasons_for(user: nil, works: [main_work])).to eq({})
     end
   end
+
+  describe '.complete_seasons' do
+    let(:user) { create(:user) }
+    let(:main_work) { create(:work, work_type: 'serie', episode_count: nil) }
+    # The last season is not aired yet: its number of episodes is unknown
+    let!(:seasons) do
+      [10, 8, nil].each.with_index(1).map do |episode_count, number|
+        create(:work, work_type: 'serie', parent_work: main_work, season_number: number, episode_count: episode_count)
+      end
+    end
+
+    def default_list(slug)
+      user.lists.find_by!(slug: slug, is_auto_list: true)
+    end
+
+    def remove_episode_counts
+      seasons.each { |season| season.update!(episode_count: nil) }
+    end
+
+    it 'completes every season with a known number of episodes' do
+      create(:work_progress, user: user, work: seasons.first, current_unit: 3)
+      described_class.complete_seasons(user: user, work: main_work)
+
+      expect(user.work_progresses.where(work: seasons).pluck(:current_unit)).to contain_exactly(10, 8)
+    end
+
+    it 'returns the number of completed seasons' do
+      expect(described_class.complete_seasons(user: user, work: main_work)).to eq(2)
+    end
+
+    it 'adds the main work to the "Vu" list' do
+      described_class.complete_seasons(user: user, work: main_work)
+
+      expect(default_list(List::WATCHED_SLUG).works).to eq([main_work])
+    end
+
+    it 'removes the main work from the "À voir" list' do
+      default_list(List::TO_WATCH_SLUG).list_works.create!(work: main_work)
+      described_class.complete_seasons(user: user, work: main_work)
+
+      expect(default_list(List::TO_WATCH_SLUG).works).to be_empty
+    end
+
+    it 'completes nothing when no season has a known number of episodes' do
+      remove_episode_counts
+
+      expect(described_class.complete_seasons(user: user, work: main_work)).to eq(0)
+    end
+
+    it 'does not add the main work to "Vu" when no season can be completed' do
+      remove_episode_counts
+      described_class.complete_seasons(user: user, work: main_work)
+
+      expect(default_list(List::WATCHED_SLUG).works).to be_empty
+    end
+  end
 end

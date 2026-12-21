@@ -10,6 +10,10 @@ import WatchDate from './WatchDate.vue';
 // Everything the user does on a work: progression, watch date, favorites, lists and administration
 const props = defineProps<{ work: Work }>();
 
+const emit = defineEmits<{
+  (e: 'progress-changed', work: Work): void;
+}>();
+
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const isAdmin = computed(() => currentUser.value?.admin ?? false);
@@ -72,7 +76,11 @@ async function handleFavoriteClick() {
   >
     <h2 id="work-tracking-title" class="text-lg font-bold">Mon suivi</h2>
     <template v-if="hasProgress">
-      <SeasonsProgress v-if="isTrackedBySeasons" :work="work" />
+      <SeasonsProgress
+        v-if="isTrackedBySeasons"
+        :work="work"
+        @progress-changed="(updated) => emit('progress-changed', updated)"
+      />
       <Progress v-else :work="singleSeason ?? work" />
     </template>
     <WatchDate :work="work" />

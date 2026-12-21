@@ -10,6 +10,7 @@ const props = defineProps<{ work: Work }>();
 
 const emit = defineEmits<{
   (e: 'rating-changed'): void;
+  (e: 'progress-changed', work: Work): void;
 }>();
 
 const workStatus = computed(() => {
@@ -139,6 +140,7 @@ const breadcrumbUi = {
 
       <WorkTrackingPanel
         :work="work"
+        @progress-changed="(updated) => emit('progress-changed', updated)"
         class="md:col-start-2 xl:col-start-3 xl:row-span-3 xl:row-start-1"
       />
 

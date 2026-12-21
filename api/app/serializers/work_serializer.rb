@@ -49,7 +49,8 @@ class WorkSerializer < ApplicationSerializer
     end
   end
 
-  view :show do
+  # What the signed in user did on the work, null without user
+  view :user_tracking do
     field :user_rating, default: nil do |work, options|
       work.user_score(options[:current_user])
     end
@@ -58,9 +59,18 @@ class WorkSerializer < ApplicationSerializer
       WorkProgress.summary_for(user: options[:current_user], work: work)
     end
 
+    # Seasons of a main work the user can still mark as watched at once
+    field :user_seasons_left_count, default: nil do |work, options|
+      WorkProgress.seasons_left_count(user: options[:current_user], work: work)
+    end
+
     field :user_watch_date, default: nil do |work, options|
       WorkWatchDate.summary_for(user: options[:current_user], work: work)
     end
+  end
+
+  view :show do
+    include_view :user_tracking
 
     field :seasons do |work, options|
       WorkSerializer.seasons_of(work, options[:current_user])

@@ -1,8 +1,15 @@
 <script lang="ts" setup>
+import { toast } from '@yusufceng1z/ding-vue';
 import { progressUnitByWorkType, progressUnitLabels, type Work } from '~/types/work';
 
-// Read-only progression of a main work with seasons: it is entered season by season
+// Progression of a main work with seasons: it is entered season by season, or all seasons at once
 const props = defineProps<{ work: Work }>();
+
+const emit = defineEmits<{
+  (e: 'progress-changed', work: Work): void;
+}>();
+
+const apiFetch = useApiFetchRaw();
 
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
@@ -10,6 +17,31 @@ const { currentUser } = storeToRefs(authStore);
 const unit = computed(() => progressUnitByWorkType[props.work.work_type]);
 const unitLabels = computed(() => (unit.value ? progressUnitLabels[unit.value] : null));
 const progress = computed(() => props.work.user_progress ?? null);
+
+// Counted by the API: seasons already aired, with a known number of episodes, not finished yet
+const seasonsLeftCount = computed(() => props.work.user_seasons_left_count ?? 0);
+
+const isConfirmOpen = ref(false);
+const isCompleting = ref(false);
+
+async function completeSeasons() {
+  isCompleting.value = true;
+
+  try {
+    const work = await apiFetch<Work>(`/works/${props.work.slug}/progress/complete_seasons`, {
+      method: 'POST'
+    });
+    toast.success('Saisons marquées comme vues', {
+      description: `Toutes les saisons diffusées de ${work.title} ont été marquées comme vues.`,
+      image: work.poster ?? undefined
+    });
+    emit('progress-changed', work);
+  } catch {
+    toast.error('Impossible de marquer les saisons comme vues');
+  } finally {
+    isCompleting.value = false;
+  }
+}
 </script>
 
 <template>
@@ -50,6 +82,30 @@ const progress = computed(() => props.work.user_progress ?? null);
         terminée{{ (progress.completed_seasons ?? 0) > 1 ? 's' : '' }} sur
         {{ progress.seasons_count }}
       </span>
+    </template>
+
+    <template v-if="currentUser && seasonsLeftCount > 0">
+      <UButton
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        icon="lucide:check-check"
+        :loading="isCompleting"
+        :disabled="isCompleting"
+        @click="isConfirmOpen = true"
+      >
+        Marquer toutes les saisons comme vues
+      </UButton>
+
+      <ConfirmModal
+        v-model:open="isConfirmOpen"
+        title="Marquer toutes les saisons comme vues ?"
+        :description="`Tous les épisodes des saisons déjà diffusées de ${work.title} seront marqués comme vus, et l’œuvre sera ajoutée à la liste « Vu ». Votre progression actuelle sur ces saisons sera remplacée.`"
+        confirm-label="Tout marquer comme vu"
+        confirm-color="primary"
+        icon="lucide:check-check"
+        @confirm="completeSeasons"
+      />
     </template>
   </div>
 </template>

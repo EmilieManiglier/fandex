@@ -80,4 +80,53 @@ RSpec.describe 'api/v1/work_progresses', type: :request do
       end
     end
   end
+
+  path '/api/v1/works/{work_id}/progress/complete_seasons' do
+    parameter name: :work_id, in: :path, type: :string, description: 'Slug of a main work with seasons'
+
+    let(:work) do
+      create(:work, work_type: 'serie', episode_count: nil).tap do |main_work|
+        create(:work, work_type: 'serie', parent_work: main_work, season_number: 1, episode_count: 10)
+      end
+    end
+
+    post('complete every season with a known number of episodes and add the main work to "Vu"') do
+      tags 'Work progresses'
+      produces 'application/json'
+
+      response(200, 'successful, returns the refreshed work') do
+        schema type: :object,
+               properties: {
+                 slug: { type: :string },
+                 user_progress: {
+                   type: :object,
+                   properties: {
+                     current_unit: { type: :integer },
+                     completed_seasons: { type: :integer },
+                     seasons_count: { type: :integer }
+                   },
+                   required: ['current_unit', 'completed_seasons', 'seasons_count']
+                 }
+               },
+               required: ['slug', 'user_progress']
+
+        run_test!
+      end
+
+      response(422, 'no season with a known number of episodes') do
+        let(:work_id) do
+          work.seasons.each { |season| season.update!(episode_count: nil) }
+          work.slug
+        end
+
+        run_test!
+      end
+
+      response(404, 'unknown work') do
+        let(:work_id) { 'unknown' }
+
+        run_test!
+      end
+    end
+  end
 end

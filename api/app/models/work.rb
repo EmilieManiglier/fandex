@@ -202,6 +202,12 @@ class Work < ApplicationRecord
     TMDB_TV_WORK_TYPES.include?(work_type) && parent_work_id.nil? && tmdb_id.present?
   end
 
+  # Released by today. TMDB announces the number of episodes of a season before it airs, so a known number
+  # of episodes does not mean the season can be watched yet. A work without release date is considered aired.
+  def aired?
+    release_date.nil? || release_date <= Date.current
+  end
+
   # A main work with seasons is tracked and rated season by season: its own number of episodes is often unknown
   def tracked_by_seasons?
     parent_work_id.nil? && seasons.exists?
