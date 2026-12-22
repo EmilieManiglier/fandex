@@ -14,25 +14,26 @@ class TmdbSeasonsImporter < ApplicationService
     @include_specials = include_specials
   end
 
+  # The existing seasons are loaded in one query, and saved only when TMDB changed them: a long running show
+  # (e.g. 35 seasons) would otherwise cost two queries per season on every sync
   def call
-    first_seasons = !@work.seasons.exists?(season_number: 1..)
-    (@tv_details['seasons'] || []).each { save_season(it) }
+    existing_seasons = Work.where(parent_work_id: @work.id).with_rich_text_synopsis.index_by(&:season_number)
+    first_seasons = existing_seasons.keys.none?(&:positive?)
+    (@tv_details['seasons'] || []).each { save_season(it, existing_seasons) }
   ensure
     MainWorkActionsTransfer.call(@work) if first_seasons
   end
 
   private
 
-  def save_season(season_data)
+  def save_season(season_data, existing_seasons)
     return if season_data['season_number'].zero? && !@include_specials
 
     season_attrs = ExternalApis::Tmdb::Mapper.tv_season_to_work(season_data, @work)
-    existing_season = @work.seasons.find_by(season_number: season_attrs[:season_number])
+    existing_season = existing_seasons[season_attrs[:season_number]]
+    return Work.create!(season_attrs.merge(skip_main_work_actions_transfer: true)) unless existing_season
 
-    if existing_season
-      existing_season.update!(season_attrs.except(:parent_work_id, :source))
-    else
-      Work.create!(season_attrs.merge(skip_main_work_actions_transfer: true))
-    end
+    existing_season.assign_attributes(season_attrs.except(:parent_work_id, :source))
+    existing_season.save! if existing_season.changed?
   end
 end

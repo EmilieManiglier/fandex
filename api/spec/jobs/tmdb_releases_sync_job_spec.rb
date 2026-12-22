@@ -34,6 +34,11 @@ RSpec.describe TmdbReleasesSyncJob do
     expect(WorkImporter).to have_received(:call).with(hash_including(tv_filters)).twice
   end
 
+  it 'imports the new works only, the existing ones being refreshed elsewhere' do
+    perform
+    expect(WorkImporter).to have_received(:call).with(hash_including(update_existing: false)).exactly(3).times
+  end
+
   it 'imports the animes separately' do
     perform
     expect(WorkImporter).to have_received(:call).with(hash_including(work_type: 'anime', with_genres: '16'))

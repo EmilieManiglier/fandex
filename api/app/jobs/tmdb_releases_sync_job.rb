@@ -2,7 +2,9 @@
 
 # Imports the movies and TV shows released recently or about to be, the most popular first: the monthly TMDB sync
 # ranks every work since 1990 by popularity, which leaves most of the upcoming works out. TV shows count when an
-# episode airs in the window, so that the new seasons of the shows already imported are imported too.
+# episode airs in the window, which brings back many long running shows already imported.
+# New works only: the works already imported are skipped (one query each), the listed ones being refreshed by
+# TmdbListedWorksRefresh and the other ones by the monthly sync. Updating them all made a run exceed 40 minutes.
 class TmdbReleasesSyncJob < ApplicationJob
   class ImportError < StandardError; end
 
@@ -30,13 +32,13 @@ class TmdbReleasesSyncJob < ApplicationJob
   private
 
   def import_movies(pages, window)
-    WorkImporter.call(source: :tmdb, media_type: :movies, pages: pages, update_existing: true,
+    WorkImporter.call(source: :tmdb, media_type: :movies, pages: pages, update_existing: false,
                       'primary_release_date.gte': window[:from], 'primary_release_date.lte': window[:to],
                       min_movie_votes: nil, with_release_type: THEATRICAL_RELEASE_TYPES)
   end
 
   def import_tv(pages, window, **filters)
-    WorkImporter.call(source: :tmdb, media_type: :tv, pages: pages, update_existing: true, import_seasons: true,
+    WorkImporter.call(source: :tmdb, media_type: :tv, pages: pages, update_existing: false, import_seasons: true,
                       'air_date.gte': window[:from], 'air_date.lte': window[:to], **filters)
   end
 

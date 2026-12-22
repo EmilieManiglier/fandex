@@ -22,6 +22,12 @@ RSpec.describe TmdbSeasonsImporter do
     expect(main_work.seasons.find_by(season_number: 2).release_date).to eq(Date.new(2022, 5, 1))
   end
 
+  it 'does not save the seasons TMDB left unchanged' do
+    import
+    season = main_work.seasons.find_by(season_number: 2)
+    expect { described_class.call(work: main_work, tv_details: tv_details) }.not_to(change { season.reload.updated_at })
+  end
+
   context 'with the specials' do
     let(:include_specials) { true }
 
