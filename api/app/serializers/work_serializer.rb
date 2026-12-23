@@ -80,7 +80,7 @@ class WorkSerializer < ApplicationSerializer
 
     # Credits are only synced for main works: a season displays the ones of its main work
     [:cast_members, :crew_members, :keywords].each do |attribute|
-      field(attribute) { |work| WorkSerializer.own_or_main_work(work, attribute) }
+      field(attribute) { |work| WorkSerializer.credits_of(work, attribute) }
     end
 
     include_view :user_tracking
@@ -120,6 +120,14 @@ class WorkSerializer < ApplicationSerializer
     render_as_json(seasons,
                    status_work_ids: WorkProgress.season_status_ids_for(user: user, main_work: main_work,
                                                                        seasons: seasons))
+  end
+
+  # Cast members get the slug of their page, computed here so that the front links match the API lookup
+  def self.credits_of(work, attribute)
+    values = own_or_main_work(work, attribute)
+    return values unless attribute == :cast_members
+
+    values.map { |member| member.merge('slug' => PersonSlug.for(member['name'])) }
   end
 
   def self.own_or_main_work(work, attribute)

@@ -13,6 +13,8 @@ export type CastMember = {
   name: string;
   // Name in its original script, e.g. "内山夕実" for "Yumi Uchiyama"
   original_name?: string | null;
+  // Slug of their page, null for a name without latin letters (the page is then reached by id)
+  slug?: string | null;
   character: string | null;
   photo: string | null;
 };
@@ -20,6 +22,7 @@ export type CastMember = {
 // Actor and the works of the catalogue they played in, latest first
 export type Person = {
   id: number;
+  slug: string | null;
   name: string;
   photo: string | null;
   works: (Work & { character: string | null })[];

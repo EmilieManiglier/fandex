@@ -1390,9 +1390,10 @@ RSpec.describe Api::V1::WorksController do
 
       before { get "/api/v1/works/#{work.slug}" }
 
-      it 'returns them' do
+      it 'returns them, with the slug of the page of each cast member' do
         expect(json_response.slice('runtime', 'cast_members', 'crew_members', 'keywords')).to eq(
-          'runtime' => 136, 'cast_members' => cast_members, 'crew_members' => crew_members, 'keywords' => ['dystopia']
+          'runtime' => 136, 'cast_members' => [cast_members.first.merge('slug' => 'keanu-reeves')],
+          'crew_members' => crew_members, 'keywords' => ['dystopia']
         )
       end
     end

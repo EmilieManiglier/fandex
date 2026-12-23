@@ -1768,10 +1768,11 @@ paths:
     parameters:
     - name: id
       in: path
-      description: TMDB person id
+      description: Slug of the name (keanu-reeves), or TMDB person id for a name without
+        slug
       required: true
       schema:
-        type: integer
+        type: string
     get:
       summary: show an actor and the works of the catalogue they played in
       tags:
@@ -1786,6 +1787,9 @@ paths:
                 properties:
                   id:
                     type: integer
+                  slug:
+                    type: string
+                    nullable: true
                   name:
                     type: string
                   photo:
@@ -1812,6 +1816,7 @@ paths:
                       - character
                 required:
                 - id
+                - slug
                 - name
                 - photo
                 - works

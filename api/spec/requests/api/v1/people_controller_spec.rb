@@ -22,9 +22,10 @@ RSpec.describe 'Api::V1::People' do
         expect(response).to have_http_status(:ok)
       end
 
-      it 'returns the name and photo of the latest credit' do
-        expect(json_response.slice('id', 'name', 'photo'))
-          .to eq('id' => 6384, 'name' => 'Keanu Reeves', 'photo' => 'https://image.test/keanu.jpg')
+      it 'returns the name, slug and photo of the latest credit' do
+        expect(json_response.slice('id', 'slug', 'name', 'photo')).to eq(
+          'id' => 6384, 'slug' => 'keanu-reeves', 'name' => 'Keanu Reeves', 'photo' => 'https://image.test/keanu.jpg'
+        )
       end
 
       it 'returns the works, latest first' do
@@ -33,6 +34,36 @@ RSpec.describe 'Api::V1::People' do
 
       it 'returns the character played in each work' do
         expect(json_response['works'].pluck('character')).to eq(['John Wick', 'Neo'])
+      end
+    end
+
+    context 'when the person is requested by the slug of their name' do
+      before { get '/api/v1/people/keanu-reeves' }
+
+      it 'returns the person' do
+        expect(json_response['id']).to eq(6384)
+      end
+    end
+
+    context 'when homonyms share the slug' do
+      before do
+        create(:work, cast_members: [{ 'id' => 1, 'name' => 'Keanu Reeves' }])
+        get '/api/v1/people/keanu-reeves'
+      end
+
+      it 'returns the one with the most works' do
+        expect(json_response['id']).to eq(6384)
+      end
+    end
+
+    context 'when the name has no slug' do
+      before do
+        create(:work, cast_members: [{ 'id' => 2_025_383, 'name' => '平野宏樹' }])
+        get '/api/v1/people/2025383'
+      end
+
+      it 'returns a null slug' do
+        expect(json_response['slug']).to be_nil
       end
     end
 

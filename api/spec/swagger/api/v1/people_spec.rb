@@ -8,18 +8,20 @@ RSpec.describe 'api/v1/people', type: :request do
   end
 
   path '/api/v1/people/{id}' do
-    parameter name: 'id', in: :path, type: :integer, description: 'TMDB person id'
+    parameter name: 'id', in: :path, type: :string,
+              description: 'Slug of the name (keanu-reeves), or TMDB person id for a name without slug'
 
     get('show an actor and the works of the catalogue they played in') do
       tags 'People'
       produces 'application/json'
 
       response(200, 'successful') do
-        let(:id) { 6384 }
+        let(:id) { 'keanu-reeves' }
 
         schema type: :object,
                properties: {
                  id: { type: :integer },
+                 slug: { type: :string, nullable: true },
                  name: { type: :string },
                  photo: { type: :string, nullable: true },
                  works: {
@@ -36,7 +38,7 @@ RSpec.describe 'api/v1/people', type: :request do
                    }
                  }
                },
-               required: ['id', 'name', 'photo', 'works']
+               required: ['id', 'slug', 'name', 'photo', 'works']
 
         run_test!
       end

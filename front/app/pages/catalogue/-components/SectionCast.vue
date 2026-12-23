@@ -13,8 +13,9 @@ const { fadeStyle } = useScrollFade(useTemplateRef('castList'), '6rem');
 const failedPhotos = ref(new Set<string>());
 
 const NuxtLink = resolveComponent('NuxtLink');
+// The page of a person is reached by the slug of their name, or by TMDB id when the name is not romanized
 const personLink = (member: CastMember) =>
-  member.id ? { is: NuxtLink, to: `${ROUTES.people}/${member.id}` } : { is: 'div' };
+  member.id ? { is: NuxtLink, to: `${ROUTES.people}/${member.slug ?? member.id}` } : { is: 'div' };
 </script>
 
 <template>

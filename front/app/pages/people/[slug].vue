@@ -2,13 +2,19 @@
 import { ROUTES } from '~/constants/routeNames';
 import type { Person } from '~/types/work';
 
-definePageMeta({ path: `${ROUTES.people}/:id` });
+// The slug of the name, or the TMDB id of a person whose name has no slug (not romanized)
+definePageMeta({ path: `${ROUTES.people}/:slug` });
 
 const route = useRoute();
-const { data } = await useApiFetch<Person>(`/people/${route.params.id}`);
+const { data } = await useApiFetch<Person>(`/people/${route.params.slug}`);
 
 if (!data.value) {
   throw createError({ status: 404, fatal: true });
+}
+
+// A page reached by id while the name has a slug (e.g. an old link) moves to its slug URL
+if (data.value.slug && route.params.slug !== data.value.slug) {
+  await navigateTo(`${ROUTES.people}/${data.value.slug}`, { redirectCode: 301, replace: true });
 }
 
 const person = computed(() => data.value!);
