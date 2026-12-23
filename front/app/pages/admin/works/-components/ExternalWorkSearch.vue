@@ -142,6 +142,14 @@ function selectResult(result: ExternalWork) {
                 size="sm"
                 class="shrink-0"
               />
+              <UBadge
+                v-if="result.excluded"
+                label="Exclue des imports"
+                color="error"
+                variant="subtle"
+                size="sm"
+                class="shrink-0"
+              />
             </p>
             <p class="truncate text-sm text-gray-300">
               {{ [resultYear(result), result.alternative_titles[0]].filter(Boolean).join(' · ') }}

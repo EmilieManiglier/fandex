@@ -105,13 +105,19 @@ class ExternalWorkSearch < ApplicationService
               .merge(source: source, genre_ids: genre_ids, custom_genres: custom_genres)
   end
 
-  # Flags the results already in the catalog, so the admin can open them instead of creating a duplicate
+  # Flags the results already in the catalog, so the admin can open them instead of creating a duplicate, and
+  # the results an admin excluded from the imports, so that one is not added again unknowingly
   def with_existing_works(results)
-    id_column = results.first&.dig(:source) == 'anilist' ? :anilist_id : :tmdb_id
+    anilist = results.first&.dig(:source) == 'anilist'
+    id_column = anilist ? :anilist_id : :tmdb_id
     ids = results.pluck(id_column)
-    works = id_column == :tmdb_id ? Work.with_tmdb_id(ids, tmdb_type) : Work.where(anilist_id: ids)
+    works = anilist ? Work.where(anilist_id: ids) : Work.with_tmdb_id(ids, tmdb_type)
     slugs = works.pluck(id_column, :slug).to_h
+    excluded_ids = ExcludedWork.where(source: anilist ? 'anilist' : "tmdb_#{tmdb_type}", external_id: ids)
+                               .pluck(:external_id)
 
-    results.map { |result| result.merge(existing_work_slug: slugs[result[id_column]]) }
+    results.map do |result|
+      result.merge(existing_work_slug: slugs[result[id_column]], excluded: excluded_ids.include?(result[id_column]))
+    end
   end
 end

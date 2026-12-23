@@ -184,6 +184,10 @@ class Work < ApplicationRecord
 
   after_create :take_over_main_work_actions, if: :first_regular_season?, unless: :skip_main_work_actions_transfer
   after_save :recalculate_global_rating!, if: -> { saved_change_to_tmdb_rating? || saved_change_to_anilist_rating? }
+  # A work in the catalog is not excluded from the imports: added again on purpose, the syncs update it again
+  after_save :remove_from_exclusion_list, if: lambda {
+    saved_change_to_tmdb_id? || saved_change_to_anilist_id? || saved_change_to_work_type?
+  }
 
   def season_group
     parent_work || self
@@ -345,6 +349,10 @@ class Work < ApplicationRecord
 
   # The slug of a title in another script (japanese, korean...) loses its words, e.g. "work-1691865" or
   # "saison-1-10": it is generated again once the work gets a title fully in latin script
+  def remove_from_exclusion_list
+    ExcludedWork.of_work(self).delete_all
+  end
+
   def regenerate_slug_from_latin_title
     non_latin_letter = /[^\p{Latin}\P{L}]/
     return unless title_was.to_s.match?(non_latin_letter) && title.present? && !title.match?(non_latin_letter)

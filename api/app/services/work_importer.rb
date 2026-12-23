@@ -56,6 +56,8 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_movie(tmdb_movie, results, client)
+    return results[:skipped] += 1 if excluded?(:tmdb_movie, tmdb_movie['id'])
+
     existing = Work.with_tmdb_id(tmdb_movie['id'], :movie).first
     return results[:skipped] += 1 if existing && !options[:update_existing]
 
@@ -123,6 +125,8 @@ class WorkImporter < ApplicationService
   end
 
   def import_tmdb_tv_show(tmdb_tv, results, client)
+    return results[:skipped] += 1 if excluded?(:tmdb_tv, tmdb_tv['id'])
+
     existing = Work.with_tmdb_id(tmdb_tv['id'], :tv).first || overwritten_show(tmdb_tv['id'])
     return results[:skipped] += 1 if existing && !options[:update_existing]
 
@@ -147,6 +151,12 @@ class WorkImporter < ApplicationService
     end
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
     results[:errors] << { tmdb_id: tmdb_tv['id'], title: tmdb_tv['name'], error: e.message }
+  end
+
+  # Loaded once per source: an import goes through thousands of works
+  def excluded?(source, external_id)
+    @excluded_ids ||= Hash.new { |ids, key| ids[key] = ExcludedWork.external_ids(key) }
+    @excluded_ids[source].include?(external_id)
   end
 
   # A show overwritten by the movie sharing its TMDB id, when the movie sync found works by TMDB id only: a
@@ -205,6 +215,8 @@ class WorkImporter < ApplicationService
   end
 
   def import_anilist_manga(media, results)
+    return results[:skipped] += 1 if excluded?(:anilist, media['id'])
+
     attributes = ExternalApis::Anilist::Mapper.manga_to_work(media)
     genre_names = attributes.delete(:genre_names)
     existing = Work.find_by(anilist_id: media['id'])

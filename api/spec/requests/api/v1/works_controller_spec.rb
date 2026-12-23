@@ -1652,6 +1652,21 @@ RSpec.describe Api::V1::WorksController do
         end
       end
 
+      context 'when an excluded work is added again' do
+        let!(:excluded_show) { create(:excluded_work, source: 'tmdb_tv', external_id: 70_523) }
+        let!(:excluded_movie) { create(:excluded_work, source: 'tmdb_movie', external_id: 70_523) }
+
+        before { post '/api/v1/works', params: { title: 'Dark', work_type: 'serie', tmdb_id: 70_523 } }
+
+        it 'removes it from the exclusion list so the imports update it again' do
+          expect(ExcludedWork.exists?(excluded_show.id)).to be(false)
+        end
+
+        it 'keeps the exclusion of the movie sharing its TMDB id' do
+          expect(ExcludedWork.exists?(excluded_movie.id)).to be(true)
+        end
+      end
+
       context 'when a TV show is prefilled from TMDB' do
         before { post '/api/v1/works', params: { title: 'Dark', work_type: 'serie', tmdb_id: 70_523 } }
 
@@ -1806,6 +1821,29 @@ RSpec.describe Api::V1::WorksController do
         expect(response).to have_http_status(:not_found)
       end
 
+      context 'when excluded from the imports' do
+        let!(:work) { create(:work, work_type: 'serie', tmdb_id: 1399, anilist_id: 30_013) }
+
+        before { delete "/api/v1/works/#{work.slug}", params: { exclude_from_import: true } }
+
+        it 'excludes its TMDB id' do
+          expect(ExcludedWork.tmdb_tv.pluck(:external_id)).to eq([1399])
+        end
+
+        it 'excludes its AniList id' do
+          expect(ExcludedWork.anilist.pluck(:external_id)).to eq([30_013])
+        end
+
+        it 'keeps its title' do
+          expect(ExcludedWork.distinct.pluck(:title)).to eq([work.title])
+        end
+      end
+
+      it 'does not exclude the work from the imports by default' do
+        work.update!(tmdb_id: 1399)
+        expect { delete "/api/v1/works/#{work.slug}" }.not_to change(ExcludedWork, :count)
+      end
+
       context 'when destruction fails' do
         before do
           allow(Work).to receive(:includes)
@@ -1826,6 +1864,12 @@ RSpec.describe Api::V1::WorksController do
 
         it 'returns validation errors' do
           expect(json_response['errors']).to include('Cannot delete work')
+        end
+
+        it 'does not exclude the work from the imports' do
+          work.update!(tmdb_id: 1399)
+          delete "/api/v1/works/#{work.slug}", params: { exclude_from_import: true }
+          expect(ExcludedWork.count).to eq(0)
         end
       end
     end

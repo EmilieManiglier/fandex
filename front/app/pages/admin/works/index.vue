@@ -25,6 +25,8 @@ const sortOrder = ref<'asc' | 'desc'>('asc');
 // Delete work
 const workToDelete = ref<Work | null>(null);
 const deleteModalOpen = ref(false);
+// Keeps the next imports from bringing the work back (e.g. a pornographic work missed by the TMDB filters)
+const excludeFromImport = ref(false);
 const isDeleting = ref(false);
 const deleteError = ref('');
 
@@ -177,6 +179,7 @@ const columns: TableColumn<Work>[] = [
           size: 'sm',
           onClick: () => {
             workToDelete.value = work;
+            excludeFromImport.value = false;
             deleteModalOpen.value = true;
           }
         })
@@ -194,7 +197,10 @@ async function handleDelete() {
   const apiFetch = useApiFetchRaw();
 
   try {
-    await apiFetch(`/works/${workToDelete.value.slug}`, { method: 'DELETE' });
+    await apiFetch(`/works/${workToDelete.value.slug}`, {
+      method: 'DELETE',
+      query: { exclude_from_import: excludeFromImport.value }
+    });
     workToDelete.value = null;
     await refresh();
   } catch {
@@ -260,6 +266,14 @@ const searchDebounced = useDebounceFn(debouncedSearch, 300);
       :description="`Êtes-vous sûr de vouloir supprimer ${workToDelete?.title} ? Cette action est irréversible.`"
       confirm-label="Supprimer"
       @confirm="handleDelete"
-    />
+    >
+      <template v-if="!workToDelete?.parent_work_id" #body>
+        <UCheckbox
+          v-model="excludeFromImport"
+          label="Ne plus importer cette œuvre depuis TMDB ou AniList"
+          class="mt-4"
+        />
+      </template>
+    </ConfirmModal>
   </section>
 </template>

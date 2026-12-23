@@ -121,7 +121,12 @@ module Api
       def destroy
         return render404 unless @work
 
-        if @work.destroy
+        destroyed = Work.transaction do
+          ExcludedWork.exclude!(@work) if exclude_from_import?
+          @work.destroy || raise(ActiveRecord::Rollback)
+        end
+
+        if destroyed
           head :no_content
         else
           render json: { errors: @work.errors.full_messages }, status: :unprocessable_content
@@ -129,6 +134,10 @@ module Api
       end
 
       private
+
+      def exclude_from_import?
+        ActiveModel::Type::Boolean.new.cast(params[:exclude_from_import])
+      end
 
       def works_query
         WorksQuery.new(work_params, user: current_user, list: @list)
