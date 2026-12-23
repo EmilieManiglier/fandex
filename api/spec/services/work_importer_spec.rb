@@ -215,6 +215,41 @@ RSpec.describe WorkImporter do
     end
   end
 
+  describe 'works excluded by an admin' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:tmdb_entry) { { 'id' => 4242, 'title' => 'Dune', 'name' => 'Dune', 'original_title' => 'Dune' } }
+
+    before do
+      allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+      allow(client).to receive_messages(
+        discover_movies: { 'total_pages' => 1, 'results' => [tmdb_entry] },
+        discover_tv: { 'total_pages' => 1, 'results' => [tmdb_entry] },
+        movie_details: {}
+      )
+    end
+
+    def import(media_type)
+      importer = described_class.new(source: :tmdb, media_type: media_type, pages: 1, with_origin_country: 'US')
+      allow(importer).to receive(:sleep)
+      importer.call
+    end
+
+    it 'does not import an excluded movie again' do
+      create(:excluded_work, source: 'tmdb_movie', external_id: 4242)
+      expect { import(:movies) }.not_to change(Work, :count)
+    end
+
+    it 'does not import an excluded TV show again' do
+      create(:excluded_work, source: 'tmdb_tv', external_id: 4242)
+      expect { import(:tv) }.not_to change(Work, :count)
+    end
+
+    it 'imports the movie sharing its TMDB id with an excluded TV show' do
+      create(:excluded_work, source: 'tmdb_tv', external_id: 4242)
+      expect { import(:movies) }.to change(Work, :count).by(1)
+    end
+  end
+
   describe 'search columns of imported works' do
     let(:client) { instance_double(ExternalApis::Tmdb::Client) }
     let(:importer) { described_class.new(source: :tmdb, media_type: :movies, pages: 1) }

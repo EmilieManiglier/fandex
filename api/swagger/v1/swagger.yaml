@@ -740,6 +740,8 @@ paths:
                         existing_work_slug:
                           type: string
                           nullable: true
+                        excluded:
+                          type: boolean
                       required:
                       - title
                       - work_type
@@ -1610,6 +1612,158 @@ paths:
                     type: string
               required:
               - list_slugs
+  "/api/v1/notifications":
+    get:
+      summary: list the latest unread notifications of the current user
+      tags:
+      - Notifications
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        kind:
+                          type: string
+                          enum:
+                          - release
+                        released_on:
+                          type: string
+                          format: date
+                        created_at:
+                          type: string
+                          format: date-time
+                        read:
+                          type: boolean
+                        work:
+                          type: object
+                          properties:
+                            slug:
+                              type: string
+                            title:
+                              type: string
+                            work_type:
+                              type: string
+                            poster:
+                              type: string
+                              nullable: true
+                            season_number:
+                              type: integer
+                              nullable: true
+                            parent_title:
+                              type: string
+                              nullable: true
+                              description: Title of the main work of a season
+                          required:
+                          - slug
+                          - title
+                          - work_type
+                          - poster
+                          - season_number
+                          - parent_title
+                      required:
+                      - id
+                      - kind
+                      - released_on
+                      - created_at
+                      - read
+                      - work
+                  unread_count:
+                    type: integer
+                required:
+                - notifications
+                - unread_count
+        '401':
+          description: not authenticated
+  "/api/v1/notifications/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    patch:
+      summary: mark a notification of the current user as read
+      tags:
+      - Notifications
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  kind:
+                    type: string
+                    enum:
+                    - release
+                  released_on:
+                    type: string
+                    format: date
+                  created_at:
+                    type: string
+                    format: date-time
+                  read:
+                    type: boolean
+                  work:
+                    type: object
+                    properties:
+                      slug:
+                        type: string
+                      title:
+                        type: string
+                      work_type:
+                        type: string
+                      poster:
+                        type: string
+                        nullable: true
+                      season_number:
+                        type: integer
+                        nullable: true
+                      parent_title:
+                        type: string
+                        nullable: true
+                        description: Title of the main work of a season
+                    required:
+                    - slug
+                    - title
+                    - work_type
+                    - poster
+                    - season_number
+                    - parent_title
+                required:
+                - id
+                - kind
+                - released_on
+                - created_at
+                - read
+                - work
+        '404':
+          description: notification of another user
+        '401':
+          description: not authenticated
+  "/api/v1/notifications/read_all":
+    post:
+      summary: mark every notification of the current user as read
+      tags:
+      - Notifications
+      responses:
+        '204':
+          description: no content
+        '401':
+          description: not authenticated
   "/api/v1/terms":
     get:
       summary: last terms version
@@ -1827,6 +1981,10 @@ paths:
                       type: boolean
                       description: Publishes the firstname and lastname to the other
                         users
+                    release_email_notifications:
+                      type: boolean
+                      description: Sends the releases of the listed works by email
+                        after a while without visit
                     hidden_content:
                       "$ref": "#/components/schemas/hidden_content"
                     avatar_options:
@@ -2517,6 +2675,49 @@ paths:
           description: no content
         '404':
           description: no progression
+  "/api/v1/works/{work_id}/progress/complete_seasons":
+    parameters:
+    - name: work_id
+      in: path
+      description: Slug of a main work with seasons
+      required: true
+      schema:
+        type: string
+    post:
+      summary: complete every season with a known number of episodes and add the main
+        work to "Vu"
+      tags:
+      - Work progresses
+      responses:
+        '200':
+          description: successful, returns the refreshed work
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slug:
+                    type: string
+                  user_progress:
+                    type: object
+                    properties:
+                      current_unit:
+                        type: integer
+                      completed_seasons:
+                        type: integer
+                      seasons_count:
+                        type: integer
+                    required:
+                    - current_unit
+                    - completed_seasons
+                    - seasons_count
+                required:
+                - slug
+                - user_progress
+        '422':
+          description: no season with a known number of episodes
+        '404':
+          description: unknown work
   "/api/v1/works/{work_id}/rating":
     parameters:
     - name: work_id

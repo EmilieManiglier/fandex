@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -92,6 +92,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_150000) do
     t.index ["work_id", "user_id"], name: "index_comments_on_work_id_and_user_id"
     t.index ["work_id", "visibility"], name: "index_comments_on_work_id_and_visibility"
     t.index ["work_id"], name: "index_comments_on_work_id"
+  end
+
+  create_table "excluded_works", force: :cascade do |t|
+    t.string "source", null: false
+    t.integer "external_id", null: false
+    t.string "title"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["source", "external_id"], name: "index_excluded_works_on_source_and_external_id", unique: true
   end
 
   create_table "franchise_external_ids", force: :cascade do |t|

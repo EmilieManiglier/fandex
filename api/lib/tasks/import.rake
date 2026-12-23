@@ -303,6 +303,24 @@ namespace :import do
     end
   end
 
+  desc 'Exclude external works from the imports, e.g. works deleted before the exclusion list existed: ' \
+       'rails "import:exclude[tmdb_movie,123 456]" (source: tmdb_movie, tmdb_tv or anilist)'
+  task :exclude, [:source, :external_ids] => :environment do |_task, args|
+    sources = ExcludedWork.sources.keys
+    abort "Source must be one of #{sources.join(', ')}" unless sources.include?(args[:source])
+
+    external_ids = args[:external_ids].to_s.split.map { |id| Integer(id, 10, exception: false) }
+    if external_ids.empty? || external_ids.any? { |id| id.nil? || id <= 0 }
+      abort 'Ids must be positive integers separated by spaces'
+    end
+
+    cataloged_ids = ExcludedWork.cataloged_external_ids(args[:source], external_ids)
+    abort "Still in the catalog, delete these works instead: #{cataloged_ids.join(', ')}" if cataloged_ids.any?
+
+    external_ids.each { |id| ExcludedWork.find_or_create_by!(source: args[:source], external_id: id) }
+    puts "#{external_ids.size} #{args[:source]} work(s) excluded from the imports"
+  end
+
   namespace :anilist do
     desc 'Run AniList sync synchronously with ANILIST_SYNC_* options'
     task sync_now: :environment do

@@ -236,6 +236,8 @@ export type ExternalWork = {
   genre_ids: number[];
   custom_genres: string[];
   existing_work_slug: string | null;
+  // Deleted by an admin who chose that the imports do not bring it back
+  excluded: boolean;
 };
 
 export const externalSourceLabels: Record<ExternalWork['source'], string> = {

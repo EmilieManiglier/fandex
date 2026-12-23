@@ -51,6 +51,8 @@ function handleConfirm() {
 
         <p v-if="description" class="text-sm">{{ description }}</p>
 
+        <slot name="body" />
+
         <div class="mt-6 flex items-center gap-4">
           <UButton variant="outline" color="neutral" class="h-fit py-2!" @click="open = false">
             {{ cancelLabel }}

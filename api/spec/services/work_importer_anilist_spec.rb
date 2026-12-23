@@ -101,6 +101,14 @@ RSpec.describe WorkImporter do
       end
     end
 
+    context 'when the work was excluded by an admin' do
+      before { create(:excluded_work, source: 'anilist', external_id: 105_398) }
+
+      it 'does not import it again' do
+        expect { results }.not_to change(Work, :count)
+      end
+    end
+
     context 'when a work is invalid' do
       before { media['title'] = {} }
 

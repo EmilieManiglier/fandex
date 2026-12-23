@@ -56,6 +56,12 @@ const schema = object({
 
 type FormState = InferType<typeof schema>;
 const deleteModalOpen = ref(false);
+// Keeps the next imports from bringing the work back (e.g. a pornographic work missed by the TMDB filters)
+const excludeFromImport = ref(false);
+// A choice cancelled with the modal must not apply to the next deletion
+watch(deleteModalOpen, (open) => {
+  if (open) excludeFromImport.value = false;
+});
 const fixedDate = ref(true);
 const posterFile = ref<File | null>(null);
 const bannerFile = ref<File | null>(null);
@@ -378,7 +384,10 @@ async function onDeleteWork() {
   if (!props.work) return;
 
   try {
-    await useApiFetch(`/works/${props.work.slug}`, { method: 'DELETE' });
+    await useApiFetchRaw()(`/works/${props.work.slug}`, {
+      method: 'DELETE',
+      query: { exclude_from_import: excludeFromImport.value }
+    });
     await navigateTo(ROUTES.adminWorks);
   } catch {
     toast.error("Impossible de supprimer l'œuvre.");
@@ -698,6 +707,14 @@ async function onDeleteWork() {
         @confirm="onDeleteWork"
       >
         <UButton color="error" variant="ghost" size="sm">Supprimer</UButton>
+
+        <template v-if="!work.parent_work_id" #body>
+          <UCheckbox
+            v-model="excludeFromImport"
+            label="Ne plus importer cette œuvre depuis TMDB ou AniList"
+            class="mt-4"
+          />
+        </template>
       </ConfirmModal>
 
       <div class="flex grow items-center justify-end gap-6">

@@ -10,7 +10,7 @@ RSpec.describe 'api/v1/external_works', type: :request do
       poster: 'https://s4.anilist.co/cover.jpg', banner: 'https://s4.anilist.co/banner.jpg', work_type: 'manhwa',
       status: 'finished', release_date: '2018-03-04', release_year: 2018, original_language: 'ko', chapter_count: 201,
       anilist_id: 105_398, anilist_rating: 8.4, source: 'anilist', genre_ids: [], custom_genres: ['Action'],
-      existing_work_slug: nil
+      existing_work_slug: nil, excluded: false
     }
   end
 
@@ -59,7 +59,8 @@ RSpec.describe 'api/v1/external_works', type: :request do
                        source: { type: :string, enum: ['tmdb', 'anilist'] },
                        genre_ids: { type: :array, items: { type: :integer } },
                        custom_genres: { type: :array, items: { type: :string } },
-                       existing_work_slug: { type: :string, nullable: true }
+                       existing_work_slug: { type: :string, nullable: true },
+                       excluded: { type: :boolean }
                      },
                      required: ['title', 'work_type', 'source', 'genre_ids', 'custom_genres']
                    }
