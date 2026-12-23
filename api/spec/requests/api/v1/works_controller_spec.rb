@@ -1299,6 +1299,13 @@ RSpec.describe Api::V1::WorksController do
         expect((1..all_slugs.size.fdiv(2).ceil).flat_map { |page| sorted_slugs(limit: 2, page: page) }).to eq(all_slugs)
       end
 
+      it 'sorts by the latest update' do
+        alpha.update!(updated_at: 1.minute.from_now)
+        get '/api/v1/works', params: { sort_by: 'updated_at', sort_order: 'desc' }
+
+        expect(json_response['works'].first['slug']).to eq(alpha.slug)
+      end
+
       it 'falls back to release date descending for a forbidden column' do
         get '/api/v1/works', params: { sort_by: 'created_at', sort_order: 'asc' }
 

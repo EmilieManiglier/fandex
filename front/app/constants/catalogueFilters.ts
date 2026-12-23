@@ -105,6 +105,11 @@ export const SORT_OPTIONS: SortOption[] = [
     params: { sort_by: 'release_date', sort_order: 'asc' }
   },
   {
+    value: 'recently_updated',
+    label: 'Récemment mis à jour',
+    params: { sort_by: 'updated_at', sort_order: 'desc' }
+  },
+  {
     value: 'best_rated',
     label: 'Mieux notées',
     params: { sort_by: 'global_rating', sort_order: 'desc' }

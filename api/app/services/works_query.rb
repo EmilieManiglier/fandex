@@ -16,7 +16,7 @@ class WorksQuery
     hide_listed: [:hide_listed]
   }.freeze
 
-  SORTABLE_COLUMNS = ['title', 'work_type', 'status', 'global_rating', 'release_date'].freeze
+  SORTABLE_COLUMNS = ['title', 'work_type', 'status', 'global_rating', 'release_date', 'updated_at'].freeze
   # The database collation may compare bytes (C.UTF-8 in production): every uppercase letter would come before
   # the lowercase ones ("GOD EATER" far from "God Eater"). Titles are sorted by their normalized search title
   # instead: lowercased, without accents nor punctuation.
