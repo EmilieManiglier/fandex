@@ -73,6 +73,16 @@ class WorkSerializer < ApplicationSerializer
     # Date on which an admin checked the number of episodes or chapters
     field :unit_count_updated_on, default: nil
 
+    # Minutes of a movie, or of an average episode
+    field :runtime, default: nil do |work|
+      work.runtime || work.parent_work&.runtime
+    end
+
+    # Credits are only synced for main works: a season displays the ones of its main work
+    [:cast_members, :crew_members, :keywords].each do |attribute|
+      field(attribute) { |work| WorkSerializer.own_or_main_work(work, attribute) }
+    end
+
     include_view :user_tracking
 
     field :seasons do |work, options|
@@ -110,6 +120,10 @@ class WorkSerializer < ApplicationSerializer
     render_as_json(seasons,
                    status_work_ids: WorkProgress.season_status_ids_for(user: user, main_work: main_work,
                                                                        seasons: seasons))
+  end
+
+  def self.own_or_main_work(work, attribute)
+    work[attribute].presence || work.parent_work&.public_send(attribute) || []
   end
 
   def self.in_status_list?(work, options, slug)

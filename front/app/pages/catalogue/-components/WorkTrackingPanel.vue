@@ -96,7 +96,7 @@ async function handleFavoriteClick() {
           :loading="isFavoriteLoading"
           :icon="isFavorite ? 'ic:round-favorite' : 'lucide:heart'"
           @click="handleFavoriteClick"
-          class="w-full! lg:w-fit! xl:w-full!"
+          class="w-full! md:w-fit! xl:w-full!"
         >
           {{ isFavorite ? 'Dans vos favoris' : 'Ajouter aux favoris' }}
         </UButton>
@@ -109,7 +109,7 @@ async function handleFavoriteClick() {
         :disabled="!!currentUser"
       >
         <UButton
-          class="w-full! lg:w-fit! xl:w-full!"
+          class="w-full! md:w-fit! xl:w-full!"
           color="neutral"
           icon="lucide:bookmark-plus"
           @click="openListModal"
@@ -131,7 +131,7 @@ async function handleFavoriteClick() {
         color="neutral"
         variant="ghost"
         icon="lucide:clipboard-pen-line"
-        class="w-full! lg:w-fit! xl:w-full!"
+        class="w-full! md:w-fit! xl:w-full!"
       >
         Administrer
       </UButton>

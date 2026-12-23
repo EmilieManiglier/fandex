@@ -60,6 +60,16 @@ RSpec.describe Work do
     end
   end
 
+  describe '.with_cast_member' do
+    let!(:work) { create(:work, cast_members: [{ 'id' => 6384, 'name' => 'Keanu Reeves' }]) }
+
+    it 'returns the works the person played in' do
+      create(:work, cast_members: [{ 'id' => 1, 'name' => 'Someone else' }])
+
+      expect(described_class.with_cast_member(6384)).to eq([work])
+    end
+  end
+
   describe 'franchise of a season' do
     let(:main_work) { create(:work) }
 

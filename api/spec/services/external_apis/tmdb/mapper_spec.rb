@@ -141,4 +141,156 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
       expect(described_class.season_runtime('episodes' => [{ 'runtime' => nil }])).to be_nil
     end
   end
+
+  describe '.credits' do
+    context 'with a movie' do
+      subject(:credits) { described_class.credits(details, :movie) }
+
+      let(:details) do
+        {
+          'credits' => {
+            'cast' => [
+              { 'name' => 'Carrie-Anne Moss', 'character' => 'Trinity', 'profile_path' => nil, 'order' => 1 },
+              { 'id' => 6384, 'name' => 'Keanu Reeves', 'character' => 'Neo', 'profile_path' => '/keanu.jpg',
+                'order' => 0 }
+            ],
+            'crew' => [
+              { 'id' => 9340, 'name' => 'Lana Wachowski', 'job' => 'Director' },
+              { 'id' => 9340, 'name' => 'Lana Wachowski', 'job' => 'Writer' },
+              { 'name' => 'Joel Silver', 'job' => 'Producer' }
+            ]
+          },
+          'keywords' => { 'keywords' => [{ 'name' => 'artificial intelligence' }, { 'name' => 'dystopia' }] }
+        }
+      end
+
+      it 'maps the cast in billing order' do
+        expect(credits[:cast_members].pluck('name')).to eq(['Keanu Reeves', 'Carrie-Anne Moss'])
+      end
+
+      it 'maps the TMDB id, character and photo of an actor' do
+        expect(credits[:cast_members].first).to eq(
+          'id' => 6384, 'name' => 'Keanu Reeves', 'character' => 'Neo',
+          'photo' => 'https://image.tmdb.org/t/p/w185/keanu.jpg'
+        )
+      end
+
+      it 'keeps the directors only as crew' do
+        expect(credits[:crew_members]).to eq([{ 'id' => 9340, 'name' => 'Lana Wachowski', 'job' => 'director' }])
+      end
+
+      it 'maps the keywords' do
+        expect(credits[:keywords]).to eq(['artificial intelligence', 'dystopia'])
+      end
+
+      it 'keeps the first billed actors only' do
+        details['credits']['cast'] = Array.new(20) { |index| { 'name' => "Actor #{index}", 'order' => index } }
+        expect(credits[:cast_members].size).to eq(described_class::MAX_CAST_MEMBERS)
+      end
+    end
+
+    context 'with a TV show' do
+      subject(:credits) { described_class.credits(details, :tv) }
+
+      let(:details) do
+        {
+          'created_by' => [{ 'id' => 9813, 'name' => 'David Benioff' }],
+          'aggregate_credits' => {
+            'cast' => [
+              {
+                'name' => 'Emilia Clarke', 'profile_path' => nil, 'order' => 0,
+                'roles' => [{ 'character' => 'Daenerys', 'episode_count' => 62 },
+                            { 'character' => '', 'episode_count' => 1 }]
+              }
+            ],
+            'crew' => [{ 'id' => 2_025_383, 'name' => '平野宏樹', 'jobs' => [{ 'job' => 'Series Director' }] }]
+          },
+          'keywords' => { 'results' => [{ 'name' => 'dragon' }] }
+        }
+      end
+
+      it 'maps the main role of an actor' do
+        expect(credits[:cast_members].first['character']).to eq('Daenerys')
+      end
+
+      it 'removes the voice mention from the character of a voice actor' do
+        details['aggregate_credits']['cast'].first['roles'].first['character'] = 'Daenerys (voice)'
+        expect(credits[:cast_members].first['character']).to eq('Daenerys')
+      end
+
+      it 'maps the creators as crew' do
+        expect(credits[:crew_members]).to eq([{ 'id' => 9813, 'name' => 'David Benioff', 'job' => 'creator' }])
+      end
+
+      it 'falls back on the series directors without creator' do
+        details['created_by'] = []
+        expect(credits[:crew_members]).to eq([{ 'id' => 2_025_383, 'name' => '平野宏樹', 'job' => 'director' }])
+      end
+
+      it 'maps the keywords' do
+        expect(credits[:keywords]).to eq(['dragon'])
+      end
+    end
+
+    context 'with people named in a non-latin script' do
+      let(:details) do
+        {
+          'aggregate_credits' => {
+            'cast' => [{ 'id' => 1, 'name' => 'Yumi Uchiyama', 'order' => 0,
+                         'roles' => [{ 'character' => 'ルーデウス', 'episode_count' => 23 }] }],
+            'crew' => [{ 'id' => 2_025_383, 'name' => '平野宏樹', 'jobs' => [{ 'job' => 'Series Director' }] }]
+          }
+        }
+      end
+      let(:english_details) do
+        {
+          'aggregate_credits' => {
+            'cast' => [{ 'id' => 1, 'name' => 'Uchiyama Yumi',
+                         'roles' => [{ 'character' => 'Rudeus Greyrat', 'episode_count' => 23 }] }],
+            'crew' => [{ 'id' => 2_025_383, 'name' => 'Hiroki Hirano' }]
+          }
+        }
+      end
+
+      it 'needs their English names' do
+        expect(described_class.english_names_needed?(details, :tv)).to be(true)
+      end
+
+      it 'replaces the unreadable names by the English ones' do
+        expect(described_class.credits(details, :tv, english_details: english_details)[:crew_members].first['name'])
+          .to eq('Hiroki Hirano')
+      end
+
+      it 'keeps the readable names' do
+        expect(described_class.credits(details, :tv, english_details: english_details)[:cast_members].first['name'])
+          .to eq('Yumi Uchiyama')
+      end
+
+      it 'replaces the unreadable characters by the English ones' do
+        expect(described_class.credits(details, :tv,
+                                       english_details: english_details)[:cast_members].first['character'])
+          .to eq('Rudeus Greyrat')
+      end
+
+      it 'keeps the original name without readable English name' do
+        english_details['aggregate_credits']['crew'].first['name'] = '平野宏樹'
+        expect(described_class.credits(details, :tv, english_details: english_details)[:crew_members].first['name'])
+          .to eq('平野宏樹')
+      end
+    end
+
+    it 'needs English names for a character in a non-latin script' do
+      details = { 'credits' => { 'cast' => [{ 'id' => 1, 'name' => 'Yumi Uchiyama', 'character' => 'ルーデウス' }] } }
+      expect(described_class.english_names_needed?(details, :movie)).to be(true)
+    end
+
+    it 'does not need English names when every name is readable' do
+      details = { 'credits' => { 'cast' => [{ 'id' => 1, 'name' => 'Keanu Reeves' }] } }
+      expect(described_class.english_names_needed?(details, :movie)).to be(false)
+    end
+
+    it 'returns empty credits when TMDB has none' do
+      expect(described_class.credits({}, :tv)).to eq(cast_members: [], crew_members: [], keywords: [])
+    end
+  end
 end

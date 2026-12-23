@@ -21,6 +21,8 @@ module ExternalApis
         averageScore
         coverImage { extraLarge large }
         bannerImage
+        staff(perPage: 6, sort: [RELEVANCE, ROLE]) { edges { role node { name { full } } } }
+        tags { name rank isMediaSpoiler isAdult }
       GRAPHQL
 
       # Pornographic mangas, also excluded by isAdult: the genre is a safety net should AniList stop flagging one

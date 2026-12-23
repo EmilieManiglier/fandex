@@ -7,10 +7,46 @@ export type Genre = {
   slug: string;
 };
 
+// Actor (or voice actor) of a work, imported from TMDB
+export type CastMember = {
+  id?: number | null;
+  name: string;
+  character: string | null;
+  photo: string | null;
+};
+
+// Actor and the works of the catalogue they played in, latest first
+export type Person = {
+  id: number;
+  name: string;
+  photo: string | null;
+  works: (Work & { character: string | null })[];
+};
+
+export type CrewJob = 'director' | 'creator' | 'author' | 'artist';
+
+export type CrewMember = {
+  // TMDB person id, none for the AniList authors
+  id?: number | null;
+  name: string;
+  job: CrewJob;
+};
+
+export const crewJobLabels: Record<CrewJob, string> = {
+  director: 'Réalisation',
+  creator: 'Création',
+  author: 'Auteur',
+  artist: 'Dessin'
+} as const;
+
 export type Work = {
   id: number;
   alternative_titles?: string[];
   banner: string | null;
+  runtime?: number | null;
+  cast_members?: CastMember[];
+  crew_members?: CrewMember[];
+  keywords?: string[];
   chapter_count: number | null;
   episode_count: number | null;
   // Date (YYYY-MM-DD) on which an admin last checked the number of episodes or chapters

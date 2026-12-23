@@ -19,8 +19,36 @@ RSpec.describe ExternalApis::Anilist::Mapper do
         'genres' => ['Action', 'Slice of Life', 'Unknown genre'],
         'averageScore' => 84,
         'coverImage' => { 'extraLarge' => 'https://anilist.test/xl.jpg', 'large' => 'https://anilist.test/l.jpg' },
-        'bannerImage' => 'https://anilist.test/banner.jpg'
+        'bannerImage' => 'https://anilist.test/banner.jpg',
+        'staff' => {
+          'edges' => [
+            { 'role' => 'Story (Original)', 'node' => { 'name' => { 'full' => 'Chugong' } } },
+            { 'role' => 'Art', 'node' => { 'name' => { 'full' => 'Jang Sung-Rak' } } },
+            { 'role' => 'Assistant', 'node' => { 'name' => { 'full' => 'Some Assistant' } } }
+          ]
+        },
+        'tags' => [
+          { 'name' => 'Dungeon', 'rank' => 80, 'isMediaSpoiler' => false, 'isAdult' => false },
+          { 'name' => 'Overpowered', 'rank' => 95, 'isMediaSpoiler' => false, 'isAdult' => false },
+          { 'name' => 'Tragedy', 'rank' => 90, 'isMediaSpoiler' => true, 'isAdult' => false },
+          { 'name' => 'Nudity', 'rank' => 70, 'isMediaSpoiler' => false, 'isAdult' => true },
+          { 'name' => 'Cooking', 'rank' => 20, 'isMediaSpoiler' => false, 'isAdult' => false }
+        ]
       }
+    end
+
+    it 'maps the authors and artists of the staff as crew' do
+      expect(attributes[:crew_members])
+        .to eq([{ 'name' => 'Chugong', 'job' => 'author' }, { 'name' => 'Jang Sung-Rak', 'job' => 'artist' }])
+    end
+
+    it 'maps the relevant tags as keywords, most relevant first, without spoilers nor adult ones' do
+      expect(attributes[:keywords]).to eq(['Overpowered', 'Dungeon'])
+    end
+
+    it 'maps no crew nor keywords when AniList has none' do
+      media.except!('staff', 'tags')
+      expect(attributes.values_at(:crew_members, :keywords)).to eq([[], []])
     end
 
     it 'prefers the english title' do

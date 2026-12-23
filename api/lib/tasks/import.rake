@@ -71,6 +71,20 @@ namespace :import do
       end
     end
 
+    desc 'Fill the cast, crew and keywords of the TMDB works: rails import:tmdb:credits[limit] (or TMDB_CREDITS_LIMIT)'
+    task :credits, [:limit] => :environment do |_task, args|
+      limit = args[:limit].presence || ENV.fetch('TMDB_CREDITS_LIMIT', nil).presence
+      abort 'The limit must be a positive integer' if limit && !limit.match?(/\A[1-9]\d*\z/)
+
+      # Shares the lock of the sync: both request TMDB, and new works must be imported before their credits
+      File.open(Rails.root.join('tmp/tmdb-sync.lock'), File::RDWR | File::CREAT, 0o600) do |lock|
+        abort 'A TMDB sync is already running' unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+
+        synced_count = TmdbCreditsSyncJob.perform_now(limit: limit&.to_i)
+        puts "#{synced_count} work(s) given their credits"
+      end
+    end
+
     desc 'Give their English title (and a readable slug) to the works imported under a non-latin title'
     task english_titles: :environment do
       puts "#{TmdbEnglishTitleBackfill.call} work(s) renamed"

@@ -1764,6 +1764,59 @@ paths:
           description: no content
         '401':
           description: not authenticated
+  "/api/v1/people/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: TMDB person id
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: show an actor and the works of the catalogue they played in
+      tags:
+      - People
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  photo:
+                    type: string
+                    nullable: true
+                  works:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        work_type:
+                          type: string
+                        character:
+                          type: string
+                          nullable: true
+                      required:
+                      - slug
+                      - title
+                      - work_type
+                      - character
+                required:
+                - id
+                - name
+                - photo
+                - works
+        '404':
+          description: not found
   "/api/v1/terms":
     get:
       summary: last terms version

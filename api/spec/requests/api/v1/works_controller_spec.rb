@@ -1348,13 +1348,53 @@ RSpec.describe Api::V1::WorksController do
       let(:nullable_fields) do
         ['chapter_count', 'episode_count', 'global_rating', 'original_language', 'parent_work_id', 'release_year',
          'season_number', 'status', 'synopsis', 'poster', 'banner', 'user_rating', 'user_watch_date', 'parent_work',
-         'franchise', 'unit_count_updated_on']
+         'franchise', 'unit_count_updated_on', 'runtime']
       end
 
       before { get "/api/v1/works/#{work.slug}" }
 
       it 'renders them as null instead of an empty string' do
         expect(json_response.values_at(*nullable_fields)).to all(be_nil)
+      end
+
+      it 'renders empty credits and keywords' do
+        expect(json_response.values_at('cast_members', 'crew_members', 'keywords')).to eq([[], [], []])
+      end
+    end
+
+    context 'when the work has a runtime, credits and keywords' do
+      let(:cast_members) { [{ 'name' => 'Keanu Reeves', 'character' => 'Neo', 'photo' => nil }] }
+      let(:crew_members) { [{ 'name' => 'Lana Wachowski', 'job' => 'director' }] }
+      let!(:work) do
+        create(:work, runtime: 136, cast_members: cast_members, crew_members: crew_members, keywords: ['dystopia'])
+      end
+
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'returns them' do
+        expect(json_response.slice('runtime', 'cast_members', 'crew_members', 'keywords')).to eq(
+          'runtime' => 136, 'cast_members' => cast_members, 'crew_members' => crew_members, 'keywords' => ['dystopia']
+        )
+      end
+    end
+
+    context 'when the work is a season without credits of its own' do
+      let(:main_work) do
+        create(:work, work_type: 'serie', runtime: 45, keywords: ['dragon'],
+                      cast_members: [{ 'name' => 'Emilia Clarke', 'character' => 'Daenerys', 'photo' => nil }],
+                      crew_members: [{ 'name' => 'David Benioff', 'job' => 'creator' }])
+      end
+      let!(:work) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+      before do
+        create(:work, work_type: 'serie', parent_work: main_work, season_number: 2)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the runtime, credits and keywords of its main work' do
+        expect(json_response.slice('runtime', 'cast_members', 'crew_members', 'keywords'))
+          .to eq(WorkSerializer.render_as_hash(main_work, view: :show)
+                               .slice(:runtime, :cast_members, :crew_members, :keywords).deep_stringify_keys)
       end
     end
 

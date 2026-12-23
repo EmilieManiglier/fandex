@@ -125,6 +125,8 @@ class Work < ApplicationRecord
       works.where.not("works.work_type = ? AND #{CONTENT_LANGUAGE_SQL} IN (?)", work_type, languages)
     end
   }
+  # Works an actor played in, by TMDB person id (uses the jsonb_path_ops GIN index of cast_members)
+  scope :with_cast_member, ->(person_id) { where('works.cast_members @> ?', [{ id: person_id }].to_json) }
   scope :not_in_lists_of, lambda { |user|
     where.not(id: ListWork.joins(:list).where(lists: { user_id: user.id }).select(:work_id))
   }

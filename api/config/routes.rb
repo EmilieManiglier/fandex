@@ -48,6 +48,7 @@ Rails.application.routes.draw do
         end
       end
       resources :genres, only: [:index]
+      resources :people, only: [:show]
       resources :works, only: [:index, :show, :create, :update, :destroy] do
         get :stats, on: :collection
         get :facets, on: :collection

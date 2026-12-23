@@ -57,6 +57,18 @@ module ExternalApis
         get("tv/#{tmdb_id}", { language: 'fr-FR' })
       end
 
+      # Get the details of a movie or TV show with its credits and keywords, in a single request. TV shows get
+      # their credits aggregated over all their episodes, the cast of the latest season only otherwise.
+      # @param type [Symbol] :movie or :tv
+      # @param tmdb_id [Integer] TMDB movie or TV show ID
+      # @param language [String] Language of the names: without French translation, a name stays in its original
+      #   script, whereas TMDB knows the English (romanized) name of most people
+      # @return [Hash] Details, with 'credits' (movie) or 'aggregate_credits' (TV show) and 'keywords'
+      def details_with_credits(type, tmdb_id, language: 'fr-FR')
+        credits = type == :movie ? 'credits' : 'aggregate_credits'
+        get("#{type}/#{tmdb_id}", { language: language, append_to_response: "#{credits},keywords" })
+      end
+
       # Get the English title of a movie or TV show (its original title when it has no English translation)
       # @param type [Symbol] :movie or :tv
       # @param tmdb_id [Integer] TMDB movie or TV show ID
