@@ -150,6 +150,56 @@ RSpec.describe Work do
     end
   end
 
+  describe 'search by cast and crew' do
+    let!(:matrix) do
+      create(:work, title: 'Matrix', cast_members: [{ 'id' => 6384, 'name' => 'Keanu Reeves' }],
+                    crew_members: [{ 'id' => 9340, 'name' => 'Lana Wachowski', 'job' => 'director' }])
+    end
+
+    it 'fills the search column when the credits change' do
+      expect(matrix.search_people).to include('keanu reeves')
+    end
+
+    it 'matches the name of a cast member' do
+      expect(described_class.search('Keanu Reeves')).to contain_exactly(matrix)
+    end
+
+    it 'matches the name of a crew member' do
+      expect(described_class.search('wachowski')).to contain_exactly(matrix)
+    end
+
+    it 'matches a two word name in the reverse order' do
+      expect(described_class.search('reeves keanu')).to contain_exactly(matrix)
+    end
+
+    it 'does not add up the words of two people' do
+      expect(described_class.search('keanu wachowski')).to be_empty
+    end
+  end
+
+  describe '#person_matching' do
+    let(:work) do
+      build(:work, cast_members: [{ 'id' => 1, 'name' => 'Yumi Uchiyama', 'original_name' => '内山夕実' }],
+                   crew_members: [{ 'id' => 2, 'name' => 'Hiroki Hirano', 'job' => 'director' }])
+    end
+
+    it 'returns the cast member whose name holds the term' do
+      expect(work.person_matching('uchiyama')).to eq(name: 'Yumi Uchiyama', role: 'cast')
+    end
+
+    it 'returns the person matched by their original name' do
+      expect(work.person_matching('内山夕実')).to eq(name: 'Yumi Uchiyama', role: 'cast')
+    end
+
+    it 'returns the crew member whose name holds the term' do
+      expect(work.person_matching('hirano')).to eq(name: 'Hiroki Hirano', role: 'crew')
+    end
+
+    it 'returns nil when nobody matches' do
+      expect(work.person_matching('matrix')).to be_nil
+    end
+  end
+
   describe 'search by custom slug with accents' do
     let!(:deja_vu) { create(:work, title: 'Another Title', slug: 'déjà-vu', synopsis: nil, alternative_titles: []) }
 

@@ -206,7 +206,7 @@ module ExternalApis
         # Voice actors play "Tanjirō Kamado (voice)": the work type already tells it is a voice role
         def cast_member(member, character)
           # The TMDB person id links the works of an actor (see Work.with_cast_member)
-          { 'id' => member['id'], 'name' => member['name'],
+          { 'id' => member['id'], 'name' => member['name'], 'original_name' => member['original_name'],
             'character' => character.to_s.sub(/\s*\(voice\)\z/i, '').presence,
             'photo' => Client.image_url(member['profile_path'], size: 'w185') }
         end
@@ -227,7 +227,7 @@ module ExternalApis
         end
 
         def crew_member(member, job)
-          { 'id' => member['id'], 'name' => member['name'], 'job' => job }
+          { 'id' => member['id'], 'name' => member['name'], 'original_name' => member['original_name'], 'job' => job }
         end
 
         def positive_minutes(value)

@@ -80,8 +80,12 @@ module ExternalApis
         def crew_members(media)
           media.dig('staff', 'edges').to_a.filter_map do |edge|
             job = CREW_JOBS[edge['role'].to_s.sub(/\s*\(.*\)\z/, '')]
-            name = edge.dig('node', 'name', 'full')
-            { 'name' => name, 'job' => job } if job && name.present?
+            node = edge['node'] || {}
+            name = node.dig('name', 'full')
+            next unless job && name.present?
+
+            # anilist_id rather than id: AniList and TMDB number people separately
+            { 'anilist_id' => node['id'], 'name' => name, 'original_name' => node.dig('name', 'native'), 'job' => job }
           end.uniq
         end
 

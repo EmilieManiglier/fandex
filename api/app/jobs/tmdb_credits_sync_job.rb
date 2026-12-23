@@ -40,8 +40,9 @@ class TmdbCreditsSyncJob < ApplicationJob
     mapper = ExternalApis::Tmdb::Mapper
     details = client.details_with_credits(work.tmdb_type, work.tmdb_id)
     attributes = mapper.credits(details, work.tmdb_type, english_details: english_details(work, details))
-    # Skips the callbacks: nothing else of the work changes
-    work.update_columns(attributes.merge(credits_synced_at: Time.current)) # rubocop:disable Rails/SkipsModelValidations
+    search_people = WorkSearchPeople.document(**attributes.slice(:cast_members, :crew_members))
+    # Skips the callbacks: the search column is computed here instead
+    work.update_columns(attributes.merge(search_people: search_people, credits_synced_at: Time.current)) # rubocop:disable Rails/SkipsModelValidations
     true
   rescue ExternalApis::Tmdb::TmdbError, Faraday::Error => e
     Rails.logger.warn "[TmdbCreditsSyncJob] #{work.title} (work #{work.id}): #{e.message}"

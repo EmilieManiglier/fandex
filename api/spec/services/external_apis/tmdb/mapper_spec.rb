@@ -151,8 +151,8 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
           'credits' => {
             'cast' => [
               { 'name' => 'Carrie-Anne Moss', 'character' => 'Trinity', 'profile_path' => nil, 'order' => 1 },
-              { 'id' => 6384, 'name' => 'Keanu Reeves', 'character' => 'Neo', 'profile_path' => '/keanu.jpg',
-                'order' => 0 }
+              { 'id' => 6384, 'name' => 'Keanu Reeves', 'original_name' => 'Keanu Reeves', 'character' => 'Neo',
+                'profile_path' => '/keanu.jpg', 'order' => 0 }
             ],
             'crew' => [
               { 'id' => 9340, 'name' => 'Lana Wachowski', 'job' => 'Director' },
@@ -168,15 +168,16 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
         expect(credits[:cast_members].pluck('name')).to eq(['Keanu Reeves', 'Carrie-Anne Moss'])
       end
 
-      it 'maps the TMDB id, character and photo of an actor' do
+      it 'maps the TMDB id, names, character and photo of an actor' do
         expect(credits[:cast_members].first).to eq(
-          'id' => 6384, 'name' => 'Keanu Reeves', 'character' => 'Neo',
+          'id' => 6384, 'name' => 'Keanu Reeves', 'original_name' => 'Keanu Reeves', 'character' => 'Neo',
           'photo' => 'https://image.tmdb.org/t/p/w185/keanu.jpg'
         )
       end
 
       it 'keeps the directors only as crew' do
-        expect(credits[:crew_members]).to eq([{ 'id' => 9340, 'name' => 'Lana Wachowski', 'job' => 'director' }])
+        expect(credits[:crew_members].map { |member| member.values_at('id', 'name', 'job') })
+          .to eq([[9340, 'Lana Wachowski', 'director']])
       end
 
       it 'maps the keywords' do
@@ -219,12 +220,14 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
       end
 
       it 'maps the creators as crew' do
-        expect(credits[:crew_members]).to eq([{ 'id' => 9813, 'name' => 'David Benioff', 'job' => 'creator' }])
+        expect(credits[:crew_members].map { |member| member.values_at('id', 'name', 'job') })
+          .to eq([[9813, 'David Benioff', 'creator']])
       end
 
       it 'falls back on the series directors without creator' do
         details['created_by'] = []
-        expect(credits[:crew_members]).to eq([{ 'id' => 2_025_383, 'name' => '平野宏樹', 'job' => 'director' }])
+        expect(credits[:crew_members].map { |member| member.values_at('id', 'name', 'job') })
+          .to eq([[2_025_383, '平野宏樹', 'director']])
       end
 
       it 'maps the keywords' do
@@ -259,6 +262,12 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
       it 'replaces the unreadable names by the English ones' do
         expect(described_class.credits(details, :tv, english_details: english_details)[:crew_members].first['name'])
           .to eq('Hiroki Hirano')
+      end
+
+      it 'keeps the original name of a person renamed in English' do
+        details['aggregate_credits']['crew'].first['original_name'] = '平野宏樹'
+        crew = described_class.credits(details, :tv, english_details: english_details)[:crew_members]
+        expect(crew.first['original_name']).to eq('平野宏樹')
       end
 
       it 'keeps the readable names' do

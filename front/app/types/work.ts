@@ -11,6 +11,8 @@ export type Genre = {
 export type CastMember = {
   id?: number | null;
   name: string;
+  // Name in its original script, e.g. "内山夕実" for "Yumi Uchiyama"
+  original_name?: string | null;
   character: string | null;
   photo: string | null;
 };
@@ -26,9 +28,11 @@ export type Person = {
 export type CrewJob = 'director' | 'creator' | 'author' | 'artist';
 
 export type CrewMember = {
-  // TMDB person id, none for the AniList authors
+  // TMDB person id, none for the AniList authors, who have an AniList staff id instead
   id?: number | null;
+  anilist_id?: number | null;
   name: string;
+  original_name?: string | null;
   job: CrewJob;
 };
 
@@ -182,7 +186,10 @@ export type WorkSuggestion = Pick<
   | 'work_type'
   | 'watched'
   | 'to_watch'
->;
+> & {
+  // Cast or crew member whose name matched the search, null for a match on the titles or synopsis
+  matched_person?: { name: string; role: 'cast' | 'crew' } | null;
+};
 
 export type WorkSuggestions = {
   works: WorkSuggestion[];

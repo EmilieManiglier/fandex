@@ -29,12 +29,18 @@ RSpec.describe TmdbCreditsSyncJob do
   it 'fills the cast of the works' do
     job.perform
     expect(movie.reload.cast_members)
-      .to eq([{ 'id' => 6384, 'name' => 'Keanu Reeves', 'character' => 'Neo', 'photo' => nil }])
+      .to eq([{ 'id' => 6384, 'name' => 'Keanu Reeves', 'original_name' => nil, 'character' => 'Neo', 'photo' => nil }])
   end
 
   it 'fills the crew of the works' do
     job.perform
-    expect(serie.reload.crew_members).to eq([{ 'id' => 1, 'name' => 'Creator', 'job' => 'creator' }])
+    expect(serie.reload.crew_members).to eq([{ 'id' => 1, 'name' => 'Creator', 'original_name' => nil,
+                                               'job' => 'creator' }])
+  end
+
+  it 'fills the search column of the names' do
+    job.perform
+    expect(movie.reload.search_people).to eq("keanu reeves\nlana wachowski\nreeves keanu\nwachowski lana")
   end
 
   it 'fills the keywords of the works' do

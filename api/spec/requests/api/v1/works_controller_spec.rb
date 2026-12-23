@@ -27,8 +27,27 @@ RSpec.describe Api::V1::WorksController do
       it 'returns a lightweight payload' do
         expect(json_response['works'].first.keys).to contain_exactly(
           'alternative_titles', 'id', 'poster', 'release_date', 'release_year', 'slug', 'title', 'work_type',
-          'to_watch', 'watched'
+          'to_watch', 'watched', 'matched_person'
         )
+      end
+
+      it 'returns no matched person for a match on the title' do
+        expect(json_response['works'].pluck('matched_person')).to all(be_nil)
+      end
+    end
+
+    context 'with the name of a cast member' do
+      before do
+        create(:work, title: 'Matrix', cast_members: [{ 'id' => 6384, 'name' => 'Keanu Reeves' }])
+        get path, params: { search: 'keanu reeves' }
+      end
+
+      it 'returns the works the person played in' do
+        expect(json_response['works'].pluck('title')).to eq(['Matrix'])
+      end
+
+      it 'returns the matched person' do
+        expect(json_response['works'].first['matched_person']).to eq('name' => 'Keanu Reeves', 'role' => 'cast')
       end
     end
 

@@ -21,7 +21,7 @@ module ExternalApis
         averageScore
         coverImage { extraLarge large }
         bannerImage
-        staff(perPage: 6, sort: [RELEVANCE, ROLE]) { edges { role node { name { full } } } }
+        staff(perPage: 6, sort: [RELEVANCE, ROLE]) { edges { role node { id name { full native } } } }
         tags { name rank isMediaSpoiler isAdult }
       GRAPHQL
 

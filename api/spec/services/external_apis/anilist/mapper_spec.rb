@@ -22,8 +22,9 @@ RSpec.describe ExternalApis::Anilist::Mapper do
         'bannerImage' => 'https://anilist.test/banner.jpg',
         'staff' => {
           'edges' => [
-            { 'role' => 'Story (Original)', 'node' => { 'name' => { 'full' => 'Chugong' } } },
-            { 'role' => 'Art', 'node' => { 'name' => { 'full' => 'Jang Sung-Rak' } } },
+            { 'role' => 'Story (Original)',
+              'node' => { 'id' => 1, 'name' => { 'full' => 'Chugong', 'native' => '추공' } } },
+            { 'role' => 'Art', 'node' => { 'id' => 2, 'name' => { 'full' => 'Jang Sung-Rak', 'native' => nil } } },
             { 'role' => 'Assistant', 'node' => { 'name' => { 'full' => 'Some Assistant' } } }
           ]
         },
@@ -39,7 +40,8 @@ RSpec.describe ExternalApis::Anilist::Mapper do
 
     it 'maps the authors and artists of the staff as crew' do
       expect(attributes[:crew_members])
-        .to eq([{ 'name' => 'Chugong', 'job' => 'author' }, { 'name' => 'Jang Sung-Rak', 'job' => 'artist' }])
+        .to eq([{ 'anilist_id' => 1, 'name' => 'Chugong', 'original_name' => '추공', 'job' => 'author' },
+                { 'anilist_id' => 2, 'name' => 'Jang Sung-Rak', 'original_name' => nil, 'job' => 'artist' }])
     end
 
     it 'maps the relevant tags as keywords, most relevant first, without spoilers nor adult ones' do

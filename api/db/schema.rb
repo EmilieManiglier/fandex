@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -385,6 +385,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_130000) do
     t.jsonb "crew_members", default: [], null: false
     t.string "keywords", default: [], null: false, array: true
     t.datetime "credits_synced_at"
+    t.text "search_people"
     t.index ["anilist_id"], name: "index_works_on_anilist_id", unique: true
     t.index ["cast_members"], name: "index_works_on_cast_members", opclass: :jsonb_path_ops, using: :gin
     t.index ["franchise_id"], name: "index_works_on_franchise_id"
@@ -392,6 +393,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_130000) do
     t.index ["parent_work_id"], name: "index_works_on_parent_work_id"
     t.index ["release_date"], name: "index_works_on_release_date"
     t.index ["search_document"], name: "index_works_on_search_document", opclass: :gin_trgm_ops, using: :gin
+    t.index ["search_people"], name: "index_works_on_search_people", opclass: :gin_trgm_ops, using: :gin
     t.index ["search_title"], name: "index_works_on_search_title_prefix", opclass: :text_pattern_ops
     t.index ["slug"], name: "index_works_on_slug", unique: true
     t.index ["tmdb_id"], name: "index_works_on_movie_tmdb_id", unique: true, where: "((work_type)::text = 'movie'::text)"

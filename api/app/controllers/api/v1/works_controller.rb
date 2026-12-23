@@ -59,10 +59,9 @@ module Api
                             .order(WorksQuery.default_order)
                             .limit(suggestions_limit)
 
+        status_work_ids = List.status_work_ids_for(user: current_user, works: ranked_works)
         render json: {
-          works: WorkSuggestionSerializer.render_as_json(
-            ranked_works, status_work_ids: List.status_work_ids_for(user: current_user, works: ranked_works)
-          ),
+          works: WorkSuggestionSerializer.render_as_json(ranked_works, query: query, status_work_ids: status_work_ids),
           meta: { count: works.count }
         }, status: :ok
       end
