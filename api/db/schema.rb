@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -386,6 +386,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_140000) do
     t.string "keywords", default: [], null: false, array: true
     t.datetime "credits_synced_at"
     t.text "search_people"
+    t.datetime "credits_edited_at"
     t.index ["anilist_id"], name: "index_works_on_anilist_id", unique: true
     t.index ["cast_members"], name: "index_works_on_cast_members", opclass: :jsonb_path_ops, using: :gin
     t.index ["franchise_id"], name: "index_works_on_franchise_id"

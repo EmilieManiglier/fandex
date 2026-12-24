@@ -26,7 +26,8 @@ class TmdbCreditsSyncJob < ApplicationJob
   private
 
   def pending_works
-    works = Work.where(work_type: WORK_TYPES, parent_work_id: nil).where.not(tmdb_id: nil)
+    # Credits edited by an admin are kept
+    works = Work.where(work_type: WORK_TYPES, parent_work_id: nil, credits_edited_at: nil).where.not(tmdb_id: nil)
     works.where(credits_synced_at: nil)
          .or(works.where.not(status: FINAL_STATUSES).where(credits_synced_at: ...STALE_AFTER.ago))
   end

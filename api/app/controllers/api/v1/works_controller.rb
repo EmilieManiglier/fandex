@@ -15,7 +15,7 @@ module Api
         :title, :slug, :work_type, :status, :synopsis, :release_date, :release_year, :original_language,
         :tmdb_id, :tmdb_rating, :anilist_id, :anilist_rating, :poster, :banner, :poster_image, :banner_image,
         :franchise_id, :parent_work_id, :season_number, :episode_count, :chapter_count, :unit_count_updated_on,
-        :custom_genres
+        :custom_genres, :runtime
       ].freeze
 
       before_action :require_admin, only: [:create, :update, :destroy]
@@ -94,6 +94,7 @@ module Api
       def create
         work = Work.new(work_attributes)
         work.source = creation_source(work)
+        protect_manual_edits(work)
 
         if work.save
           assign_genres(work)
@@ -108,7 +109,10 @@ module Api
       def update
         return render404 unless @work
 
-        if @work.update(work_attributes)
+        @work.assign_attributes(work_attributes)
+        protect_manual_edits(@work)
+
+        if @work.save
           assign_genres(@work)
           import_tmdb_seasons_later(@work) if @work.saved_change_to_tmdb_id?
           render json: WorkSerializer.render(@work.reload, view: :show, current_user: current_user), status: :ok
@@ -181,6 +185,20 @@ module Api
       # The admin form always sends the date of the count: the model keeps it rather than moving it to today
       def work_attributes
         work_create_params.merge(unit_count_date_given: params.key?(:unit_count_updated_on))
+                          .merge(credits_attributes)
+      end
+
+      # Left out when not sent (or unreadable), so that the cast and crew are kept as is
+      def credits_attributes
+        { cast_members: WorkCreditsInput.cast(params[:cast_members]),
+          crew_members: WorkCreditsInput.crew(params[:crew_members]) }.compact
+      end
+
+      # What an admin enters is kept by the next syncs: a runtime set by hand is never requested again, and edited
+      # credits are no longer synced (see TmdbCreditsSyncJob and WorkImporter)
+      def protect_manual_edits(work)
+        work.runtime_synced_at = Time.current if work.runtime_changed?
+        work.credits_edited_at = Time.current if work.cast_members_changed? || work.crew_members_changed?
       end
 
       # The TMDB collection requires one more TMDB request: it is fetched in background to keep the creation fast

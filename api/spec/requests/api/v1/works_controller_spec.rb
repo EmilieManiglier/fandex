@@ -1816,6 +1816,63 @@ RSpec.describe Api::V1::WorksController do
         end
       end
 
+      context 'with a runtime' do
+        before { patch "/api/v1/works/#{work.slug}", params: { runtime: 98 } }
+
+        it 'saves it' do
+          expect(work.reload.runtime).to eq(98)
+        end
+
+        it 'keeps the next runtime syncs from changing it' do
+          expect(work.reload.runtime_synced_at).to be_present
+        end
+      end
+
+      context 'with a cast and a crew, as JSON strings of a multipart form' do
+        let(:cast) { [{ id: 6384, name: ' Keanu Reeves ', character: 'Neo', slug: 'keanu-reeves' }, { name: '' }] }
+        let(:crew) { [{ name: 'Lana Wachowski', job: 'director' }, { name: 'Someone', job: 'producer' }] }
+
+        before do
+          patch "/api/v1/works/#{work.slug}", params: { cast_members: cast.to_json, crew_members: crew.to_json }
+        end
+
+        it 'saves the named cast members with the known keys only' do
+          expect(work.reload.cast_members).to eq(
+            [{ 'id' => 6384, 'name' => 'Keanu Reeves', 'original_name' => nil, 'character' => 'Neo', 'photo' => nil }]
+          )
+        end
+
+        it 'saves the crew members with a known job only' do
+          expect(work.reload.crew_members)
+            .to eq([{ 'name' => 'Lana Wachowski', 'original_name' => nil, 'job' => 'director' }])
+        end
+
+        it 'keeps the next syncs from changing them' do
+          expect(work.reload.credits_edited_at).to be_present
+        end
+      end
+
+      context 'with an unchanged cast' do
+        let(:cast) { [{ 'id' => 1, 'name' => 'Actor', 'original_name' => nil, 'character' => nil, 'photo' => nil }] }
+        let!(:work) { create(:work, cast_members: cast) }
+
+        before { patch "/api/v1/works/#{work.slug}", params: { cast_members: cast.to_json } }
+
+        it 'does not mark it as edited' do
+          expect(work.reload.credits_edited_at).to be_nil
+        end
+      end
+
+      context 'with an unreadable cast' do
+        let!(:work) { create(:work, cast_members: [{ 'name' => 'Actor' }]) }
+
+        before { patch "/api/v1/works/#{work.slug}", params: { cast_members: '{not json' } }
+
+        it 'keeps the cast' do
+          expect(work.reload.cast_members).to eq([{ 'name' => 'Actor' }])
+        end
+      end
+
       it 'keeps existing genres when no genre ids are supplied' do
         work.genres = [existing_genre]
 

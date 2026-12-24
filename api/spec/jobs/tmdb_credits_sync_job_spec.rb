@@ -67,6 +67,11 @@ RSpec.describe TmdbCreditsSyncJob do
     expect(job.perform).to eq(2)
   end
 
+  it 'ignores the works whose credits were edited by an admin' do
+    movie.update!(credits_edited_at: 1.day.ago)
+    expect(job.perform).to eq(1)
+  end
+
   it 'ignores the mangas' do
     create(:work, work_type: 'manga', tmdb_id: 30)
     expect(job.perform).to eq(2)
