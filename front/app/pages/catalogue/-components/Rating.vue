@@ -46,48 +46,48 @@ async function handleRatingChange(score: number) {
 </script>
 
 <template>
-  <div class="work-facts-wrapper w-full">
-    <div class="work-facts">
-      <div class="work-fact whitespace-nowrap">
-        <span class="text-xs font-bold tracking-wider text-gray-300 uppercase"> Note globale </span>
+  <div class="flex flex-wrap items-start gap-x-10 gap-y-4">
+    <div class="flex flex-col gap-1">
+      <span class="text-xs font-bold tracking-wider whitespace-nowrap text-gray-300 uppercase">
+        Note globale
+      </span>
 
-        <div class="text-warning flex items-center gap-1 text-lg">
-          <UIcon name="i-ph-star-fill" class="h-3 w-3 shrink-0 md:h-4 md:w-4" />
-          <span class="text-sm font-bold">
-            {{ work.global_rating ? Number(work.global_rating).toFixed(1) : '? / 10' }}
-          </span>
-        </div>
+      <div class="text-warning flex items-center gap-1.5">
+        <UIcon name="i-ph-star-fill" class="size-5 shrink-0" aria-hidden="true" />
+        <span class="text-xl font-bold">
+          {{ work.global_rating ? Number(work.global_rating).toFixed(1) : '? / 10' }}
+        </span>
       </div>
+    </div>
 
-      <div class="work-fact work-fact-grow">
-        <span class="text-xs font-bold tracking-wider text-gray-300 uppercase"> Ma note </span>
+    <div class="flex min-w-0 flex-col gap-1">
+      <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Ma note</span>
 
-        <div class="flex w-full flex-wrap items-center gap-3 text-lg">
-          <span v-if="currentUser && work.user_rating" class="text-warning text-sm font-bold">
-            {{ Number(work.user_rating).toFixed(1) }}
-          </span>
-          <p v-else-if="!currentUser" class="text-sm">
-            Connectez-vous pour ajouter ou voir votre note
-          </p>
-          <p v-if="currentUser && isRatedBySeasons" class="text-sm text-gray-300">
-            {{
-              work.user_rating
-                ? 'Moyenne de vos notes de saisons'
-                : 'Notez chaque saison depuis sa page'
-            }}
-          </p>
-          <ClientOnly v-else>
-            <StarRating
-              v-if="currentUser"
-              label="Ma note"
-              :length="10"
-              :step="0.5"
-              :disabled="isRatingLoading"
-              :model-value="Number(work.user_rating ?? 0)"
-              @update:model-value="handleRatingChange"
-            />
-          </ClientOnly>
-        </div>
+      <div class="flex min-h-7 flex-wrap items-center gap-3">
+        <span v-if="currentUser && work.user_rating" class="text-warning text-xl font-bold">
+          {{ Number(work.user_rating).toFixed(1) }}
+        </span>
+        <p v-else-if="!currentUser" class="text-sm">
+          Connectez-vous pour ajouter ou voir votre note
+        </p>
+        <p v-if="currentUser && isRatedBySeasons" class="text-sm text-gray-300">
+          {{
+            work.user_rating
+              ? 'Moyenne de vos notes de saisons'
+              : 'Notez chaque saison depuis sa page'
+          }}
+        </p>
+        <ClientOnly v-else>
+          <StarRating
+            v-if="currentUser"
+            label="Ma note"
+            :length="10"
+            :step="0.5"
+            :disabled="isRatingLoading"
+            :model-value="Number(work.user_rating ?? 0)"
+            @update:model-value="handleRatingChange"
+          />
+        </ClientOnly>
       </div>
     </div>
   </div>

@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui';
 import { ROUTES } from '~/constants/routeNames.ts';
-import { workTypeLabelPlurals, workTypeLabels, type Work } from '~/types/work';
+import {
+  crewJobLabels,
+  workTypeLabelPlurals,
+  workTypeLabels,
+  type CrewJob,
+  type Work
+} from '~/types/work';
 
 import Rating from './Rating.vue';
+import WorkTags from './WorkTags.vue';
 import UnitCountDate from './UnitCountDate.vue';
 import WorkTrackingPanel from './WorkTrackingPanel.vue';
+
+const SHRINKABLE_CRUMB_UI = { item: 'min-w-0 shrink' };
 
 const props = defineProps<{ work: Work }>();
 
@@ -25,7 +34,45 @@ const workStatus = computed(() => {
   return '';
 });
 
-const SHRINKABLE_CRUMB_UI = { item: 'min-w-0 shrink' };
+// The runtime of a TV show is the one of an average episode
+const runtimeLabel = computed(() => {
+  const { runtime, work_type } = props.work;
+  if (!runtime) return null;
+
+  return work_type === 'movie' ? formatDuration(runtime) : `${formatDuration(runtime)} / épisode`;
+});
+
+const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+type Fact = { label: string; value?: string | number; date?: string; countDate?: string | null };
+
+const crewFacts = computed<Fact[]>(() =>
+  (Object.keys(crewJobLabels) as CrewJob[])
+    .map((job) => ({
+      label: crewJobLabels[job],
+      value: (props.work.crew_members ?? [])
+        .filter((member) => member.job === job)
+        .map((member) => member.name)
+        .join(', ')
+    }))
+    .filter((fact) => fact.value)
+);
+
+const facts = computed<Fact[]>(() => {
+  const { work } = props;
+  const countDate = work.unit_count_updated_on;
+  const language = upperFirst(getLanguageName(work.original_language ?? ''));
+
+  return [
+    work.release_date && { label: 'Sortie', date: work.release_date },
+    !work.release_date && work.release_year && { label: 'Sortie', value: work.release_year },
+    work.episode_count && { label: 'Épisodes', value: work.episode_count, countDate },
+    work.chapter_count && { label: 'Chapitres', value: work.chapter_count, countDate },
+    ...crewFacts.value,
+    // Unknown or unnamed language: no fact rather than a label without value
+    language && { label: 'Langue d’origine', value: language }
+  ].filter((fact): fact is Fact => !!fact);
+});
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   const label = workTypeLabelPlurals[props.work.work_type];
@@ -68,7 +115,7 @@ const breadcrumbUi = {
 
 <template>
   <section class="hero">
-    <div class="app-container absolute inset-x-0 top-30 z-20 py-0!">
+    <div class="app-container absolute inset-x-0 top-20 z-20 py-0! lg:top-26">
       <NuxtLink
         v-if="parentCrumb?.to"
         :to="parentCrumb.to"
@@ -104,10 +151,10 @@ const breadcrumbUi = {
     />
 
     <div
-      class="app-container relative z-1 grid grid-cols-1 items-start gap-x-8 gap-y-6 pt-72 md:min-h-155 md:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_20rem] xl:grid-rows-[auto_auto_1fr]"
+      class="app-container relative z-1 grid grid-cols-1 items-start gap-x-8 gap-y-6 pt-36 md:grid-cols-[auto_minmax(0,1fr)] md:pt-46 xl:grid-cols-[auto_minmax(0,1fr)_20rem] xl:grid-rows-[auto_auto_1fr]"
     >
       <div
-        class="border-border h-50 w-35 shrink-0 overflow-hidden rounded-2xl border md:row-span-3 md:h-64 md:w-48 lg:h-80 lg:w-52 xl:row-span-2"
+        class="border-border h-50 w-35 shrink-0 overflow-hidden rounded-2xl border max-md:order-1 md:h-64 md:w-48 lg:h-80 lg:w-52"
       >
         <WorkPoster
           :src="work.poster"
@@ -118,104 +165,70 @@ const breadcrumbUi = {
         />
       </div>
 
-      <div class="flex min-w-0 flex-col items-start gap-4">
-        <div class="flex items-center gap-2">
-          <UBadge v-if="work.work_type" :color="workTypeColor(work.work_type)">
-            {{ workTypeLabels[work.work_type] }}
-          </UBadge>
-          <UBadge color="neutral">
-            {{ workStatus }}
-          </UBadge>
+      <div class="flex min-w-0 flex-col gap-6 max-md:contents md:col-start-2 md:row-start-1">
+        <div class="flex min-w-0 flex-col items-start gap-4 max-md:order-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <UBadge v-if="work.work_type" :color="workTypeColor(work.work_type)">
+              {{ workTypeLabels[work.work_type] }}
+            </UBadge>
+            <UBadge color="neutral">
+              {{ workStatus }}
+            </UBadge>
+            <UBadge v-if="runtimeLabel" color="neutral" variant="outline" icon="lucide:clock">
+              {{ runtimeLabel }}
+            </UBadge>
+          </div>
+
+          <div>
+            <h1 class="heading-1 font-bold text-pretty">{{ work.title }}</h1>
+            <p
+              v-if="work.alternative_titles && work.alternative_titles.length"
+              class="mt-3 text-sm text-gray-300"
+            >
+              Titres alternatifs : {{ work.alternative_titles.join(' · ') }}
+            </p>
+          </div>
         </div>
 
-        <div>
-          <h1 class="heading-1 font-bold text-pretty max-md:mt-6">{{ work.title }}</h1>
-          <p
-            v-if="work.alternative_titles && work.alternative_titles.length"
-            class="my-3 text-sm text-gray-300"
-          >
-            Titres alternatifs : {{ work.alternative_titles.join(' · ') }}
-          </p>
-        </div>
-      </div>
+        <Rating :work="work" class="max-md:order-4" @rating-changed="emit('rating-changed')" />
 
-      <WorkTrackingPanel
-        :work="work"
-        @progress-changed="(updated) => emit('progress-changed', updated)"
-        class="md:col-start-2 xl:col-start-3 xl:row-span-3 xl:row-start-1"
-      />
-
-      <div class="flex min-w-0 flex-col items-start gap-6 md:col-start-2 md:gap-8">
-        <Rating :work="work" @rating-changed="emit('rating-changed')" />
-
-        <div class="work-facts-wrapper w-full">
-          <div class="work-facts">
-            <div v-if="work.episode_count" class="work-fact whitespace-nowrap">
-              <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
-                Nombre d'épisodes
-              </span>
-              <span class="text-sm">
-                {{ work.episode_count }}
-                <UnitCountDate
-                  v-if="work.unit_count_updated_on"
-                  :date="work.unit_count_updated_on"
-                />
-              </span>
-            </div>
-
-            <div v-if="work.chapter_count" class="work-fact whitespace-nowrap">
-              <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">
-                Nombre de chapitres
-              </span>
-              <span class="text-sm">
-                {{ work.chapter_count }}
-                <UnitCountDate
-                  v-if="work.unit_count_updated_on"
-                  :date="work.unit_count_updated_on"
-                />
-              </span>
-            </div>
-
-            <div v-if="work.release_date || work.release_year" class="work-fact whitespace-nowrap">
-              <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Sortie</span>
+        <dl class="grid grid-cols-2 gap-x-6 gap-y-4 max-md:order-5 sm:grid-cols-3">
+          <div v-for="fact in facts" :key="fact.label" class="flex min-w-0 flex-col gap-1">
+            <dt class="text-xs font-bold tracking-wider text-gray-300 uppercase">
+              {{ fact.label }}
+            </dt>
+            <dd class="text-sm">
               <NuxtTime
-                v-if="work.release_date"
-                :datetime="work.release_date"
+                v-if="fact.date"
+                :datetime="fact.date"
                 locale="fr-FR"
                 year="numeric"
                 month="short"
                 day="numeric"
-                class="block text-sm"
               />
-              <span v-else class="text-sm">{{ work.release_year }}</span>
-            </div>
-
-            <div class="work-fact">
-              <span
-                class="text-xs font-bold tracking-wider whitespace-nowrap text-gray-300 uppercase"
-              >
-                Langue d'origine
-              </span>
-              <span class="text-sm capitalize">
-                {{ getLanguageName(work.original_language ?? '') }}
-              </span>
-            </div>
-
-            <div v-if="work.genres && work.genres.length" class="work-fact work-fact-grow">
-              <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Genres</span>
-              <div class="flex flex-wrap gap-2">
-                <UBadge v-for="genre in work.genres" :key="genre.slug" color="neutral">
-                  {{ genre.name }}
-                </UBadge>
-              </div>
-            </div>
+              <template v-else>{{ fact.value }}</template>
+              <UnitCountDate v-if="fact.countDate" :date="fact.countDate" />
+            </dd>
           </div>
-        </div>
+        </dl>
+      </div>
+
+      <WorkTags :work="work" class="max-md:order-6 md:col-span-2 xl:hidden!" />
+
+      <div
+        class="flex min-w-0 flex-col gap-8 max-md:order-3 md:col-span-2 xl:col-span-1 xl:col-start-3 xl:row-span-3 xl:row-start-1"
+      >
+        <WorkTrackingPanel
+          :work="work"
+          @progress-changed="(updated) => emit('progress-changed', updated)"
+        />
+
+        <WorkTags :work="work" class="hidden! xl:flex!" />
       </div>
 
       <div
         v-if="$slots.default"
-        class="min-w-0 md:col-span-2 xl:col-start-1 xl:row-start-3 xl:mt-6"
+        class="min-w-0 max-md:order-7 md:col-span-2 xl:col-start-1 xl:row-start-3 xl:mt-6"
       >
         <slot />
       </div>
@@ -226,15 +239,18 @@ const breadcrumbUi = {
 <style scoped>
 .hero {
   position: relative;
-  min-height: 650px;
   overflow: hidden;
   background: var(--color-surface);
+
+  @media (width >= 768px) {
+    min-height: 650px;
+  }
 }
 
 .hero-banner {
   position: absolute;
   inset: 0 0 auto;
-  height: 500px;
+  height: 260px;
   margin-top: 4rem;
 
   &::after {
@@ -245,9 +261,22 @@ const breadcrumbUi = {
     background: linear-gradient(
       to bottom,
       color-mix(in srgb, var(--color-surface) 33%, transparent) 0%,
-      color-mix(in srgb, var(--color-surface) 88%, transparent) 30%,
+      color-mix(in srgb, var(--color-surface) 60%, transparent) 50%,
       var(--color-surface) 100%
     );
+
+    @media (width >= 768px) {
+      background: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--color-surface) 33%, transparent) 0%,
+        color-mix(in srgb, var(--color-surface) 88%, transparent) 30%,
+        var(--color-surface) 100%
+      );
+    }
+  }
+
+  @media (width >= 768px) {
+    height: 500px;
   }
 
   @media (width > 1024px) {

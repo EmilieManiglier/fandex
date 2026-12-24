@@ -367,6 +367,11 @@ function matchHint(work: WorkSuggestion): string | null {
   );
   if (alternativeTitle) return `Aussi connu sous : ${alternativeTitle}`;
 
+  if (work.matched_person) {
+    const { name, role } = work.matched_person;
+    return role === 'cast' ? `Avec ${name}` : `Par ${name}`;
+  }
+
   // A custom slug can differ from the title (e.g. "batman-begins" for a translated title)
   if (matchesSearchTerm(work.slug, trimmedTerm.value)) return "Correspondance dans l'identifiant";
 

@@ -6,6 +6,10 @@ module ExternalApis
     # This allows normalizing external data to our internal format
     class Mapper
       TITLE_KEYS = { movie: ['title', 'original_title'], tv: ['name', 'original_name'] }.freeze
+      MAX_CAST_MEMBERS = 12
+      MAX_KEYWORDS = 10
+      # Anime directors are credited as series directors, their episode directors as directors
+      TV_DIRECTOR_JOB = 'Series Director'
 
       # Map a TMDB movie response to Work attributes
       # @param tmdb_movie [Hash] Raw TMDB movie data
@@ -126,8 +130,105 @@ module ExternalApis
         average_minutes((tmdb_season['episodes'] || []).pluck('runtime'))
       end
 
+      # Credits and keywords are only in the TMDB detail responses too (see Client#details_with_credits)
+      # @param details [Hash] TMDB movie or TV show details, with their credits and keywords
+      # @param type [Symbol] :movie or :tv
+      # @param english_details [Hash, nil] Same details in English, whose names and characters replace the
+      #   unreadable ones
+      # @return [Hash] cast_members, crew_members and keywords attributes
+      def self.credits(details, type, english_details: nil)
+        names = english_details ? person_names(english_details) : {}
+        characters = english_details ? cast_characters(english_details, type) : {}
+
+        {
+          cast_members: readable(readable(cast(details, type), 'name', names), 'character', characters),
+          crew_members: readable(type == :movie ? movie_crew(details) : tv_crew(details), 'name', names),
+          keywords: details.dig('keywords', type == :movie ? 'keywords' : 'results').to_a
+                           .pluck('name').compact_blank.uniq.first(MAX_KEYWORDS)
+        }
+      end
+
+      # @param details [Hash] TMDB movie or TV show details, with their credits
+      # @param type [Symbol] :movie or :tv
+      def self.english_names_needed?(details, type)
+        mapped = credits(details, type)
+        names = [*mapped[:cast_members], *mapped[:crew_members]].pluck('name')
+        characters = mapped[:cast_members].pluck('character').compact
+
+        [*names, *characters].any? { |name| !readable_title?(name) }
+      end
+
       class << self
         private
+
+        def cast(details, type)
+          type == :movie ? movie_cast(details) : tv_cast(details)
+        end
+
+        def movie_cast(details)
+          details.dig('credits', 'cast').to_a.sort_by { |member| member['order'].to_i }.first(MAX_CAST_MEMBERS)
+                 .map { |member| cast_member(member, member['character']) }
+        end
+
+        # The main role of an actor is the one they played in the most episodes
+        def tv_cast(details)
+          details.dig('aggregate_credits', 'cast').to_a.sort_by { |member| member['order'].to_i }
+                 .first(MAX_CAST_MEMBERS)
+                 .map do |member|
+                   role = member['roles'].to_a.max_by { |entry| entry['episode_count'].to_i }
+                   cast_member(member, role&.dig('character'))
+                 end
+        end
+
+        # Names of every person of the credits, by TMDB person id
+        def person_names(details)
+          credits = details['credits'] || details['aggregate_credits'] || {}
+          [*credits['cast'], *credits['crew'], *details['created_by']].to_h { |person| [person['id'], person['name']] }
+        end
+
+        # Replaces the unreadable value of an attribute by its English value, when readable, matched by person id
+        def readable(people, attribute, english_values)
+          people.map do |person|
+            english_value = english_values[person['id']]
+            replaceable?(person[attribute], english_value) ? person.merge(attribute => english_value) : person
+          end
+        end
+
+        def replaceable?(value, english_value)
+          value.present? && !readable_title?(value) && readable_title?(english_value)
+        end
+
+        # Main character of every actor, by TMDB person id
+        def cast_characters(details, type)
+          cast(details, type).to_h { |member| member.values_at('id', 'character') }
+        end
+
+        # Voice actors play "Tanjirō Kamado (voice)": the work type already tells it is a voice role
+        def cast_member(member, character)
+          # The TMDB person id links the works of an actor (see Work.with_cast_member)
+          { 'id' => member['id'], 'name' => member['name'], 'original_name' => member['original_name'],
+            'character' => character.to_s.sub(/\s*\(voice\)\z/i, '').presence,
+            'photo' => Client.image_url(member['profile_path'], size: 'w185') }
+        end
+
+        def movie_crew(details)
+          details.dig('credits', 'crew').to_a.select { |member| member['job'] == 'Director' }
+                 .map { |member| crew_member(member, 'director') }.uniq
+        end
+
+        # A TV show has creators rather than a director, animes rarely have any: their series director is used
+        def tv_crew(details)
+          creators = details['created_by'].to_a.map { |member| crew_member(member, 'creator') }
+          return creators.uniq if creators.any?
+
+          details.dig('aggregate_credits', 'crew').to_a
+                 .select { |member| member['jobs'].to_a.any? { |entry| entry['job'] == TV_DIRECTOR_JOB } }
+                 .map { |member| crew_member(member, 'director') }.uniq
+        end
+
+        def crew_member(member, job)
+          { 'id' => member['id'], 'name' => member['name'], 'original_name' => member['original_name'], 'job' => job }
+        end
 
         def positive_minutes(value)
           value if value.is_a?(Integer) && value.positive?

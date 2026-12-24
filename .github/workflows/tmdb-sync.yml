@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       skip_import:
-        description: 'Skip the import: only fill the missing runtimes (import options are then ignored)'
+        description: 'Skip the import: only fill the missing runtimes and credits (import options are then ignored)'
         required: true
         default: false
         type: boolean
@@ -39,6 +39,11 @@ on:
         description: 'Maximum works whose runtime is requested after the import'
         required: true
         default: '20000'
+        type: string
+      credits_limit:
+        description: 'Maximum works whose cast, crew and keywords are requested after the runtimes'
+        required: true
+        default: '10000'
         type: string
 
 permissions:
@@ -118,7 +123,7 @@ jobs:
       # Without import, it gets almost the whole job time.
       - name: Fill TMDB runtimes
         if: ${{ !cancelled() && steps.configuration.outcome == 'success' }}
-        timeout-minutes: ${{ inputs.skip_import && 300 || 150 }}
+        timeout-minutes: ${{ inputs.skip_import && 240 || 150 }}
         env:
           TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
           TMDB_RUNTIMES_LIMIT: ${{ inputs.runtimes_limit || '20000' }}
@@ -126,3 +131,15 @@ jobs:
           SECRET_KEY_BASE="$(openssl rand -hex 64)"
           export SECRET_KEY_BASE
           bin/rails import:tmdb:runtimes
+
+      # Resumable like the runtimes: the works never synced come first, the ongoing ones are refreshed afterwards
+      - name: Fill TMDB credits and keywords
+        if: ${{ !cancelled() && steps.configuration.outcome == 'success' }}
+        timeout-minutes: 60
+        env:
+          TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
+          TMDB_CREDITS_LIMIT: ${{ inputs.credits_limit || '10000' }}
+        run: |
+          SECRET_KEY_BASE="$(openssl rand -hex 64)"
+          export SECRET_KEY_BASE
+          bin/rails import:tmdb:credits

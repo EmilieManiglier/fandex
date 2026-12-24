@@ -4,7 +4,7 @@ const FADE_SIZE = '1.5rem';
 
 // Fades the edges of a horizontal scroller (see the `scroll-fade` utility) where content is hidden,
 // so that the user understands there is more to scroll to
-export const useScrollFade = (target: Ref<HTMLElement | null>) => {
+export const useScrollFade = (target: Ref<HTMLElement | null>, fadeSize = FADE_SIZE) => {
   const hiddenStart = ref(false);
   const hiddenEnd = ref(false);
 
@@ -42,8 +42,8 @@ export const useScrollFade = (target: Ref<HTMLElement | null>) => {
   });
 
   const fadeStyle = computed(() => ({
-    '--scroll-fade-start': hiddenStart.value ? FADE_SIZE : '0px',
-    '--scroll-fade-end': hiddenEnd.value ? FADE_SIZE : '0px'
+    '--scroll-fade-start': hiddenStart.value ? fadeSize : '0px',
+    '--scroll-fade-end': hiddenEnd.value ? fadeSize : '0px'
   }));
 
   return { fadeStyle };

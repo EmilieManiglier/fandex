@@ -2,6 +2,7 @@
 import { type Work } from '~/types/work';
 import { useAuthStore } from '~/stores/auth';
 import { ROUTES } from '~/constants/routeNames';
+import SectionCast from './-components/SectionCast.vue';
 import SectionComments from './-components/SectionComments.vue';
 import SectionHero from './-components/SectionHero.vue';
 
@@ -89,7 +90,13 @@ useSeoMeta({
     </section>
   </SectionHero>
 
-  <section v-if="showSeasons" class="app-container pb-12">
+  <SectionCast
+    v-if="work.cast_members?.length"
+    :cast="work.cast_members"
+    :work-type="work.work_type"
+  />
+
+  <section v-if="showSeasons" class="app-container pt-0! pb-12">
     <p class="subtext border-border mb-1 border-t pt-12">Continuité de l’œuvre</p>
     <h2 class="heading-2 mb-2 font-bold">
       Saisons{{ work.parent_work ? ` de ${work.parent_work.title}` : '' }}
@@ -103,7 +110,10 @@ useSeoMeta({
     </div>
   </section>
 
-  <section v-if="work.franchise?.slug && work.franchise?.works?.length" class="app-container pb-12">
+  <section
+    v-if="work.franchise?.slug && work.franchise?.works?.length"
+    class="app-container pt-0! pb-12"
+  >
     <p class="subtext border-border mb-1 border-t pt-12">Univers partagé</p>
     <h2 class="heading-2 mb-2 font-bold">Franchise {{ work.franchise.name }}</h2>
     <span class="text-sm text-gray-300">

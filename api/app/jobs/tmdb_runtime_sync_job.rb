@@ -40,6 +40,11 @@ class TmdbRuntimeSyncJob < ApplicationJob
     # Skips the callbacks: nothing else of the work changes. A runtime TMDB does not know is kept.
     work.update_columns(runtime: runtime || work.runtime, runtime_synced_at: synced_at) # rubocop:disable Rails/SkipsModelValidations
     runtime.present?
+  # A work removed from TMDB is marked as synced: it would otherwise be requested again on every run
+  rescue ExternalApis::Tmdb::TmdbNotFoundError => e
+    Rails.logger.warn "[TmdbRuntimeSyncJob] #{work.title} (work #{work.id}): #{e.message}"
+    work.update_columns(runtime_synced_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+    false
   rescue ExternalApis::Tmdb::TmdbError, Faraday::Error => e
     Rails.logger.warn "[TmdbRuntimeSyncJob] #{work.title} (work #{work.id}): #{e.message}"
     false

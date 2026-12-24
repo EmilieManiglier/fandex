@@ -27,8 +27,27 @@ RSpec.describe Api::V1::WorksController do
       it 'returns a lightweight payload' do
         expect(json_response['works'].first.keys).to contain_exactly(
           'alternative_titles', 'id', 'poster', 'release_date', 'release_year', 'slug', 'title', 'work_type',
-          'to_watch', 'watched'
+          'to_watch', 'watched', 'matched_person'
         )
+      end
+
+      it 'returns no matched person for a match on the title' do
+        expect(json_response['works'].pluck('matched_person')).to all(be_nil)
+      end
+    end
+
+    context 'with the name of a cast member' do
+      before do
+        create(:work, title: 'Matrix', cast_members: [{ 'id' => 6384, 'name' => 'Keanu Reeves' }])
+        get path, params: { search: 'keanu reeves' }
+      end
+
+      it 'returns the works the person played in' do
+        expect(json_response['works'].pluck('title')).to eq(['Matrix'])
+      end
+
+      it 'returns the matched person' do
+        expect(json_response['works'].first['matched_person']).to eq('name' => 'Keanu Reeves', 'role' => 'cast')
       end
     end
 
@@ -1348,13 +1367,54 @@ RSpec.describe Api::V1::WorksController do
       let(:nullable_fields) do
         ['chapter_count', 'episode_count', 'global_rating', 'original_language', 'parent_work_id', 'release_year',
          'season_number', 'status', 'synopsis', 'poster', 'banner', 'user_rating', 'user_watch_date', 'parent_work',
-         'franchise', 'unit_count_updated_on']
+         'franchise', 'unit_count_updated_on', 'runtime']
       end
 
       before { get "/api/v1/works/#{work.slug}" }
 
       it 'renders them as null instead of an empty string' do
         expect(json_response.values_at(*nullable_fields)).to all(be_nil)
+      end
+
+      it 'renders empty credits and keywords' do
+        expect(json_response.values_at('cast_members', 'crew_members', 'keywords')).to eq([[], [], []])
+      end
+    end
+
+    context 'when the work has a runtime, credits and keywords' do
+      let(:cast_members) { [{ 'name' => 'Keanu Reeves', 'character' => 'Neo', 'photo' => nil }] }
+      let(:crew_members) { [{ 'name' => 'Lana Wachowski', 'job' => 'director' }] }
+      let!(:work) do
+        create(:work, runtime: 136, cast_members: cast_members, crew_members: crew_members, keywords: ['dystopia'])
+      end
+
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'returns them, with the slug of the page of each cast member' do
+        expect(json_response.slice('runtime', 'cast_members', 'crew_members', 'keywords')).to eq(
+          'runtime' => 136, 'cast_members' => [cast_members.first.merge('slug' => 'keanu-reeves')],
+          'crew_members' => crew_members, 'keywords' => ['dystopia']
+        )
+      end
+    end
+
+    context 'when the work is a season without credits of its own' do
+      let(:main_work) do
+        create(:work, work_type: 'serie', runtime: 45, keywords: ['dragon'],
+                      cast_members: [{ 'name' => 'Emilia Clarke', 'character' => 'Daenerys', 'photo' => nil }],
+                      crew_members: [{ 'name' => 'David Benioff', 'job' => 'creator' }])
+      end
+      let!(:work) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 1) }
+
+      before do
+        create(:work, work_type: 'serie', parent_work: main_work, season_number: 2)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the runtime, credits and keywords of its main work' do
+        expect(json_response.slice('runtime', 'cast_members', 'crew_members', 'keywords'))
+          .to eq(WorkSerializer.render_as_hash(main_work, view: :show)
+                               .slice(:runtime, :cast_members, :crew_members, :keywords).deep_stringify_keys)
       end
     end
 
@@ -1753,6 +1813,75 @@ RSpec.describe Api::V1::WorksController do
 
         it 'returns the update date of the number of chapters' do
           expect(json_response).to include('chapter_count' => 120, 'unit_count_updated_on' => '2026-12-01')
+        end
+      end
+
+      context 'with a runtime' do
+        before { patch "/api/v1/works/#{work.slug}", params: { runtime: 98 } }
+
+        it 'saves it' do
+          expect(work.reload.runtime).to eq(98)
+        end
+
+        it 'keeps the next runtime syncs from changing it' do
+          expect(work.reload.runtime_synced_at).to be_present
+        end
+      end
+
+      context 'with a cast and a crew, as JSON strings of a multipart form' do
+        let(:cast) { [{ id: 6384, name: ' Keanu Reeves ', character: 'Neo', slug: 'keanu-reeves' }, { name: '' }] }
+        let(:crew) { [{ name: 'Lana Wachowski', job: 'director' }, { name: 'Someone', job: 'producer' }] }
+
+        before do
+          patch "/api/v1/works/#{work.slug}", params: { cast_members: cast.to_json, crew_members: crew.to_json }
+        end
+
+        it 'saves the named cast members with the known keys only' do
+          expect(work.reload.cast_members).to eq(
+            [{ 'id' => 6384, 'name' => 'Keanu Reeves', 'original_name' => nil, 'character' => 'Neo', 'photo' => nil }]
+          )
+        end
+
+        it 'saves the crew members with a known job only' do
+          expect(work.reload.crew_members)
+            .to eq([{ 'name' => 'Lana Wachowski', 'original_name' => nil, 'job' => 'director' }])
+        end
+
+        it 'keeps the next syncs from changing them' do
+          expect(work.reload.credits_edited_at).to be_present
+        end
+      end
+
+      context 'with keywords' do
+        before { patch "/api/v1/works/#{work.slug}", params: { keywords: [' heist ', 'heist', ''] } }
+
+        it 'saves them stripped and unique' do
+          expect(work.reload.keywords).to eq(['heist'])
+        end
+
+        it 'keeps the next syncs from changing them' do
+          expect(work.reload.keywords_edited_at).to be_present
+        end
+      end
+
+      context 'with an unchanged cast' do
+        let(:cast) { [{ 'id' => 1, 'name' => 'Actor', 'original_name' => nil, 'character' => nil, 'photo' => nil }] }
+        let!(:work) { create(:work, cast_members: cast) }
+
+        before { patch "/api/v1/works/#{work.slug}", params: { cast_members: cast.to_json } }
+
+        it 'does not mark it as edited' do
+          expect(work.reload.credits_edited_at).to be_nil
+        end
+      end
+
+      context 'with an unreadable cast' do
+        let!(:work) { create(:work, cast_members: [{ 'name' => 'Actor' }]) }
+
+        before { patch "/api/v1/works/#{work.slug}", params: { cast_members: '{not json' } }
+
+        it 'keeps the cast' do
+          expect(work.reload.cast_members).to eq([{ 'name' => 'Actor' }])
         end
       end
 

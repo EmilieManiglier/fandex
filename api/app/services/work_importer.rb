@@ -224,7 +224,7 @@ class WorkImporter < ApplicationService
     if existing
       return results[:skipped] += 1 unless options[:update_existing]
 
-      existing.update!(attributes.except(:slug, :global_rating))
+      existing.update!(attributes.except(:slug, :global_rating, *admin_edited_attributes(existing)))
       assign_genres_by_name(existing, genre_names)
       results[:updated] += 1
     else
@@ -235,6 +235,11 @@ class WorkImporter < ApplicationService
     end
   rescue ActiveRecord::RecordInvalid => e
     results[:errors] << { anilist_id: media['id'], title: attributes&.dig(:title), error: e.message }
+  end
+
+  # The authors and keywords edited by an admin are kept
+  def admin_edited_attributes(work)
+    [(:crew_members if work.credits_edited_at), (:keywords if work.keywords_edited_at)].compact
   end
 
   def assign_genres_by_name(work, genre_names)

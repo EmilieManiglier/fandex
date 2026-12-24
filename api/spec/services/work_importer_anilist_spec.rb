@@ -70,6 +70,32 @@ RSpec.describe WorkImporter do
       expect { results }.to change(WorkDuplicate, :count).by(1)
     end
 
+    context 'when an admin edited the authors of the work' do
+      before do
+        create(:work, work_type: 'manhwa', source: 'anilist', anilist_id: 105_398, credits_edited_at: 1.day.ago,
+                      crew_members: [{ 'name' => 'Chugong', 'job' => 'author' }])
+        media['staff'] = { 'edges' => [{ 'role' => 'Art', 'node' => { 'id' => 2, 'name' => { 'full' => 'Other' } } }] }
+      end
+
+      it 'keeps them' do
+        results
+        expect(Work.find_by(anilist_id: 105_398).crew_members).to eq([{ 'name' => 'Chugong', 'job' => 'author' }])
+      end
+    end
+
+    context 'when an admin edited the keywords of the work' do
+      before do
+        create(:work, work_type: 'manhwa', source: 'anilist', anilist_id: 105_398, keywords_edited_at: 1.day.ago,
+                      keywords: ['Edited'])
+        media['tags'] = [{ 'name' => 'Dungeon', 'rank' => 90, 'isMediaSpoiler' => false, 'isAdult' => false }]
+      end
+
+      it 'keeps them' do
+        results
+        expect(Work.find_by(anilist_id: 105_398).keywords).to eq(['Edited'])
+      end
+    end
+
     context 'when AniList has no more pages' do
       let(:page) { { 'pageInfo' => { 'hasNextPage' => false }, 'media' => [media] } }
 

@@ -7,10 +7,55 @@ export type Genre = {
   slug: string;
 };
 
+// Actor (or voice actor) of a work, imported from TMDB
+export type CastMember = {
+  id?: number | null;
+  name: string;
+  // Name in its original script, e.g. "内山夕実" for "Yumi Uchiyama"
+  original_name?: string | null;
+  // Slug of their page, null for a name without latin letters (the page is then reached by id)
+  slug?: string | null;
+  character: string | null;
+  photo: string | null;
+};
+
+// Actor and the works of the catalogue they played in, latest first, by page
+export type Person = {
+  id: number;
+  slug: string | null;
+  name: string;
+  photo: string | null;
+  works: (Work & { character: string | null })[];
+  // Pagination of the works, count of the works the user does not hide
+  meta: { count: number; page: number; limit: number };
+};
+
+export type CrewJob = 'director' | 'creator' | 'author' | 'artist';
+
+export type CrewMember = {
+  // TMDB person id, none for the AniList authors, who have an AniList staff id instead
+  id?: number | null;
+  anilist_id?: number | null;
+  name: string;
+  original_name?: string | null;
+  job: CrewJob;
+};
+
+export const crewJobLabels: Record<CrewJob, string> = {
+  director: 'Réalisation',
+  creator: 'Création',
+  author: 'Auteur',
+  artist: 'Dessin'
+} as const;
+
 export type Work = {
   id: number;
   alternative_titles?: string[];
   banner: string | null;
+  runtime?: number | null;
+  cast_members?: CastMember[];
+  crew_members?: CrewMember[];
+  keywords?: string[];
   chapter_count: number | null;
   episode_count: number | null;
   // Date (YYYY-MM-DD) on which an admin last checked the number of episodes or chapters
@@ -146,7 +191,10 @@ export type WorkSuggestion = Pick<
   | 'work_type'
   | 'watched'
   | 'to_watch'
->;
+> & {
+  // Cast or crew member whose name matched the search, null for a match on the titles or synopsis
+  matched_person?: { name: string; role: 'cast' | 'crew' } | null;
+};
 
 export type WorkSuggestions = {
   works: WorkSuggestion[];

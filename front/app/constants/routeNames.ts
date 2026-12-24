@@ -3,6 +3,8 @@ export const ACCOUNT_DELETED_QUERY = { compte: 'supprime' } as const;
 export const ROUTES = {
   home: '/',
   catalogue: '/catalogue',
+  people: '/personnes',
+
   legalNotice: '/mentions-legales',
   privacyPolicy: '/politique-de-confidentialite',
   terms: '/conditions-generales-utilisation',

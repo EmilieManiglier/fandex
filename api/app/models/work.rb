@@ -125,12 +125,15 @@ class Work < ApplicationRecord
       works.where.not("works.work_type = ? AND #{CONTENT_LANGUAGE_SQL} IN (?)", work_type, languages)
     end
   }
+  # Works an actor played in, by TMDB person id (uses the jsonb_path_ops GIN index of cast_members)
+  scope :with_cast_member, ->(person_id) { where('works.cast_members @> ?', [{ id: person_id }].to_json) }
   scope :not_in_lists_of, lambda { |user|
     where.not(id: ListWork.joins(:list).where(lists: { user_id: user.id }).select(:work_id))
   }
   # Matches the term (String or SearchQuery), case, accent and punctuation insensitive:
   # - 3+ characters: the whole term in the title, alternative titles, slug or synopsis, or all its words in any
-  #   order in the title, alternative titles or slug ("looney cartoons" finds "Looney Tunes Cartoons").
+  #   order in the title, alternative titles or slug ("looney cartoons" finds "Looney Tunes Cartoons"),
+  #   or the name of a cast or crew member ("keanu reeves", see `search_people`).
   #   Each word of 3+ characters is also looked for in `search_document`, indexed with pg_trgm (GIN)
   #   for LIKE '%word%';
   # - 1-2 characters: titles starting with the term only (trigrams need 3 characters),
@@ -142,11 +145,18 @@ class Work < ApplicationRecord
 
     words_conditions = ['works.search_title', 'works.search_alternative_titles', 'works.search_slug']
                        .map { |column| "(#{query.all_words_condition(column)})" }
-    # Words shorter than a trigram cannot narrow the index scan: only the per field conditions check them
+    # Words shorter than a trigram cannot narrow the index scan: only the per field conditions check them.
+    # A cast or crew member is matched by their whole name only: words of two people must not add up.
+    people_condition = 'works.search_people LIKE :contains'
     indexed_words = query.indexed_words
-    works = indexed_words.empty? ? all : where(query.all_words_condition('works.search_document', only: indexed_words))
+    works = if indexed_words.empty?
+              all
+            else
+              where("(#{query.all_words_condition('works.search_document', only: indexed_words)}) " \
+                    "OR #{people_condition}", contains: query.contains_pattern)
+            end
 
-    works.where("works.search_document LIKE :contains OR #{words_conditions.join(' OR ')}",
+    works.where("works.search_document LIKE :contains OR #{words_conditions.join(' OR ')} OR #{people_condition}",
                 contains: query.contains_pattern)
   }
 
@@ -178,6 +188,7 @@ class Work < ApplicationRecord
   before_validation :ensure_unique_slug, if: -> { slug.present? && (new_record? || slug_changed?) }
 
   before_save :refresh_search_columns, if: :search_columns_outdated?
+  before_save :refresh_search_people, if: -> { cast_members_changed? || crew_members_changed? }
   before_save :refresh_unit_count_updated_on, if: -> { episode_count_changed? || chapter_count_changed? }
   # Set when several seasons are created together, so that the actions move once they all exist
   attr_accessor :skip_main_work_actions_transfer
@@ -236,7 +247,7 @@ class Work < ApplicationRecord
      'updated_at', 'work_type']
   end
 
-  def self.ransackable_associations(auth_object = nil)
+  def self.ransackable_associations(_auth_object = nil)
     ['franchise']
   end
 
@@ -289,6 +300,23 @@ class Work < ApplicationRecord
     banner
   end
 
+  # Cast or crew member whose name holds the searched term, nil when the work matched on something else
+  # @param term [String, SearchQuery]
+  # @return [Hash, nil] { name:, role: 'cast' | 'crew' }
+  def person_matching(term)
+    query = SearchQuery.wrap(term)
+    return nil if query.short?
+
+    [['cast', cast_members], ['crew', crew_members]].each do |role, people|
+      # Same names as the search column: romanized, original and reversed
+      person = people.find do |member|
+        WorkSearchPeople.document(cast_members: [member], crew_members: []).to_s.include?(query.normalized)
+      end
+      return { name: person['name'], role: role } if person
+    end
+    nil
+  end
+
   # Kind of the work on TMDB, whose movies and TV shows are numbered separately
   def tmdb_type
     movie? ? :movie : :tv
@@ -336,6 +364,10 @@ class Work < ApplicationRecord
     elsif unit_count_updated_on.present? && !unit_count_updated_on_changed? && !unit_count_date_given
       self.unit_count_updated_on = Date.current
     end
+  end
+
+  def refresh_search_people
+    self.search_people = WorkSearchPeople.document(cast_members: cast_members, crew_members: crew_members)
   end
 
   def refresh_search_columns

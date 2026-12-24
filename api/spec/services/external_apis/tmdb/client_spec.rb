@@ -42,4 +42,29 @@ RSpec.describe ExternalApis::Tmdb::Client do
       expect(described_class.new.genres(:tv)).to eq([{ 'id' => 16, 'name' => 'Animation' }])
     end
   end
+
+  describe '#details_with_credits' do
+    before { stub_const('ENV', ENV.to_h.merge('TMDB_API_TOKEN' => 'token')) }
+
+    it 'appends the credits and keywords to the movie details' do
+      stub_request(:get, 'https://api.themoviedb.org/3/movie/603?append_to_response=credits,keywords&language=fr-FR')
+        .to_return(status: 200, body: { id: 603 }.to_json, headers: { 'Content-Type' => 'application/json' })
+
+      expect(described_class.new.details_with_credits(:movie, 603)).to eq('id' => 603)
+    end
+
+    it 'requests the details in the given language' do
+      stub_request(:get, 'https://api.themoviedb.org/3/movie/603?append_to_response=credits,keywords&language=en-US')
+        .to_return(status: 200, body: { id: 603 }.to_json, headers: { 'Content-Type' => 'application/json' })
+
+      expect(described_class.new.details_with_credits(:movie, 603, language: 'en-US')).to eq('id' => 603)
+    end
+
+    it 'appends the aggregated credits and keywords to the TV show details' do
+      stub_request(:get, 'https://api.themoviedb.org/3/tv/1399?append_to_response=aggregate_credits,keywords&language=fr-FR')
+        .to_return(status: 200, body: { id: 1399 }.to_json, headers: { 'Content-Type' => 'application/json' })
+
+      expect(described_class.new.details_with_credits(:tv, 1399)).to eq('id' => 1399)
+    end
+  end
 end
