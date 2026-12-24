@@ -38,9 +38,11 @@ RSpec.describe 'api/v1/people', type: :request do
                        slug: { type: :string },
                        title: { type: :string },
                        work_type: { type: :string },
-                       character: { type: :string, nullable: true }
+                       character: { type: :string, nullable: true },
+                       to_watch: { type: :boolean, nullable: true, description: 'Null when signed out' },
+                       watched: { type: :boolean, nullable: true, description: 'Null when signed out' }
                      },
-                     required: ['slug', 'title', 'work_type', 'character']
+                     required: ['slug', 'title', 'work_type', 'character', 'to_watch', 'watched']
                    }
                  }
                },

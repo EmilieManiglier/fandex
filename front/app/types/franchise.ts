@@ -12,6 +12,8 @@ export type FranchiseWork = {
   status: 'finished' | 'ongoing' | 'cancelled' | 'upcoming';
   synopsis: string | null;
   title: string;
+  to_watch?: boolean | null;
+  watched?: boolean | null;
   work_type: WorkType;
 };
 

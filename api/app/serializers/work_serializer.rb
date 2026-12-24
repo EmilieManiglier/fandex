@@ -30,7 +30,7 @@ class WorkSerializer < ApplicationSerializer
     options[:next_seasons]&.[](work.id)
   end
 
-  # Given by the works list for the signed in user (see List.status_work_ids_for), null elsewhere
+  # Given for the signed in user by the works lists, seasons, franchises and people (see List.status_work_ids_for)
   field :watched, default: nil do |work, options|
     WorkSerializer.in_status_list?(work, options, List::WATCHED_SLUG)
   end
@@ -97,7 +97,7 @@ class WorkSerializer < ApplicationSerializer
 
     # Seasons display the franchise of their main work. `inherited` keeps its id out of the season edit form,
     # since a season cannot have a franchise of its own.
-    field :franchise, default: nil do |work|
+    field :franchise, default: nil do |work, options|
       franchise = work.resolved_franchise
       next nil unless franchise
 
@@ -106,11 +106,15 @@ class WorkSerializer < ApplicationSerializer
         name: franchise.name,
         slug: franchise.slug,
         inherited: work.franchise_id.nil?,
-        works: WorkSerializer.render_as_json(
-          franchise.works.where.not(id: work.season_group.id).with_serialized_associations.order(:release_date)
-        )
+        works: WorkSerializer.franchise_works_of(work, franchise, options[:current_user])
       }
     end
+  end
+
+  # Other works of the franchise, with the "Vu" / "À voir" status of each one for the user
+  def self.franchise_works_of(work, franchise, user)
+    works = franchise.works.where.not(id: work.season_group.id).with_serialized_associations.order(:release_date).to_a
+    render_as_json(works, status_work_ids: List.status_work_ids_for(user: user, works: works))
   end
 
   # Seasons of the main work, with the "Vu" / "À voir" status of each one for the user

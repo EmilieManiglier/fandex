@@ -57,11 +57,12 @@ module Api
         params[:limit].present? ? params[:limit].to_i.clamp(1, MAX_LIMIT) : DEFAULT_LIMIT
       end
 
-      # Each work with the character the person plays in it
+      # Each work with the character the person plays in it, and its "Vu" / "À voir" status for the user
       def with_roles(works, person_id)
+        status_work_ids = List.status_work_ids_for(user: current_user, works: works)
         works.map do |work|
           character = work.cast_members.find { |member| member['id'] == person_id }&.dig('character')
-          WorkSerializer.render_as_hash(work).merge(character: character)
+          WorkSerializer.render_as_hash(work, status_work_ids: status_work_ids).merge(character: character)
         end
       end
     end

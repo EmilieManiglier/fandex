@@ -60,10 +60,10 @@ async function handleRatingChange(score: number) {
       </div>
     </div>
 
-    <div class="flex min-w-0 flex-col gap-1">
+    <div class="flex w-full flex-col gap-1">
       <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Ma note</span>
 
-      <div class="flex min-h-7 flex-wrap items-center gap-3">
+      <div class="flex min-h-7 flex-wrap items-center gap-2">
         <span v-if="currentUser && work.user_rating" class="text-warning text-xl font-bold">
           {{ Number(work.user_rating).toFixed(1) }}
         </span>

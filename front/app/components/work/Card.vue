@@ -3,7 +3,6 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 import { toast } from '@yusufceng1z/ding-vue';
 import { ROUTES } from '~/constants/routeNames';
 import type { FranchiseWork } from '~/types/franchise';
-import { TO_WATCH_SLUG, WATCHED_SLUG } from '~/types/list';
 import { progressUnitByWorkType, workTypeLabels, type Work } from '~/types/work';
 
 const {
@@ -11,7 +10,7 @@ const {
   fixedSize = false,
   fluid = false,
   actions = null,
-  listSlug = null
+  hideStatus = false
 } = defineProps<{
   work: Work | FranchiseWork;
   fixedSize?: boolean;
@@ -20,8 +19,8 @@ const {
   // Groups of actions following the favorite in the menu of the poster, "Ajouter à une liste" by default
   // (e.g. a list page offers to move, copy or remove the work instead)
   actions?: DropdownMenuItem[][] | null;
-  // Slug of the list displaying the card: its own status badge ("Vu" in the "Vu" list) would repeat on every card
-  listSlug?: string | null;
+  // Hides the "Vu" / "À voir" badges, e.g. in the personal lists of the user
+  hideStatus?: boolean;
 }>();
 
 const articleClass = computed(() => {
@@ -54,10 +53,8 @@ const nextSeasonLabel = computed(() => {
   return `Saison ${nextSeason.season_number} ${isRead.value ? 'à lire' : 'à voir'}`;
 });
 
-const isWatched = computed(() => listSlug !== WATCHED_SLUG && 'watched' in work && !!work.watched);
-const isToWatch = computed(
-  () => listSlug !== TO_WATCH_SLUG && 'to_watch' in work && !!work.to_watch
-);
+const isWatched = computed(() => !hideStatus && !!work.watched);
+const isToWatch = computed(() => !hideStatus && !!work.to_watch);
 
 const isFavoriteLoading = ref(false);
 const isFavorite = computed(() => isInFavorites(work.slug));

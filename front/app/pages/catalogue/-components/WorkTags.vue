@@ -19,7 +19,9 @@ defineProps<{ work: Pick<Work, 'genres' | 'keywords'> }>();
       <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Mots-clés</span>
       <ul class="flex flex-wrap gap-2" lang="en">
         <li v-for="keyword in work.keywords" :key="keyword">
-          <UBadge color="neutral" variant="outline" size="sm">{{ keyword }}</UBadge>
+          <UBadge color="neutral" variant="outline" size="sm" class="capitalize">
+            {{ keyword }}
+          </UBadge>
         </li>
       </ul>
     </div>
