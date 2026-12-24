@@ -8,6 +8,8 @@ RSpec.describe 'api/v1/people', type: :request do
   end
 
   path '/api/v1/people/{id}' do
+    parameter name: 'page', in: :query, type: :integer, required: false
+    parameter name: 'limit', in: :query, type: :integer, required: false, description: 'Works per page, 100 at most'
     parameter name: 'id', in: :path, type: :string,
               description: 'Slug of the name (keanu-reeves), or TMDB person id for a name without slug'
 
@@ -24,6 +26,10 @@ RSpec.describe 'api/v1/people', type: :request do
                  slug: { type: :string, nullable: true },
                  name: { type: :string },
                  photo: { type: :string, nullable: true },
+                 meta: {
+                   type: :object,
+                   properties: { page: { type: :integer }, limit: { type: :integer }, count: { type: :integer } }
+                 },
                  works: {
                    type: :array,
                    items: {
@@ -38,7 +44,7 @@ RSpec.describe 'api/v1/people', type: :request do
                    }
                  }
                },
-               required: ['id', 'slug', 'name', 'photo', 'works']
+               required: ['id', 'slug', 'name', 'photo', 'works', 'meta']
 
         run_test!
       end

@@ -4,11 +4,14 @@ import type { FormSubmitEvent } from '@nuxt/ui';
 import { object, string, number, array } from 'yup';
 import type { InferType } from 'yup';
 import { ROUTES } from '~/constants/routeNames';
-import type { Work, Genre, ExternalWork, WorkType, CastMember, CrewMember } from '~/types/work';
+import type { Work, Genre, ExternalWork, WorkType } from '~/types/work';
 import { externalSourceLabels, progressUnitByWorkType, workTypeLabels } from '~/types/work';
 import ExternalWorkSearch from './ExternalWorkSearch.vue';
 import FormSection from './FormSection.vue';
-import WorkCreditsFields from './WorkCreditsFields.vue';
+import WorkCreditsFields, {
+  type KeyedCastMember,
+  type KeyedCrewMember
+} from './WorkCreditsFields.vue';
 import type { Franchise } from '~/types/franchise';
 
 type GenreWithId = Genre & { id: number };
@@ -186,8 +189,8 @@ const runtimeLabel = computed(() =>
   form.work_type === 'movie' ? 'Durée (minutes)' : 'Durée d’un épisode (minutes)'
 );
 
-const castMembers = ref<CastMember[]>([]);
-const crewMembers = ref<CrewMember[]>([]);
+const castMembers = ref<KeyedCastMember[]>([]);
+const crewMembers = ref<KeyedCrewMember[]>([]);
 // A season displays the credits (and runtime, when it has none) of its main work: edited on the main work
 const isSeason = computed(() => form.parent_work_id != null);
 
@@ -195,8 +198,11 @@ const isSeason = computed(() => form.parent_work_id != null);
 // then keeps them from the next syncs (and a season would otherwise save the ones inherited from its main work)
 const initialRuntime = ref<number | null>(null);
 const initialCredits = ref('');
-const namedOnly = <T extends { name: string }>(people: T[]) =>
-  people.map((person) => ({ ...person, name: person.name.trim() })).filter((person) => person.name);
+// Without the row keys of the form, and without the rows left without name
+const namedOnly = <T extends { name: string; _key: number }>(people: T[]) =>
+  people
+    .map(({ _key, ...person }) => ({ ...person, name: person.name.trim() }))
+    .filter((person) => person.name);
 const creditsSnapshot = () =>
   JSON.stringify([namedOnly(castMembers.value), namedOnly(crewMembers.value)]);
 const runtimeChanged = computed(() => form.runtime !== initialRuntime.value);
@@ -211,6 +217,13 @@ const cleanKeywords = () =>
 const keywordsChanged = computed(
   () => !isSeason.value && JSON.stringify(cleanKeywords()) !== initialKeywords.value
 );
+
+// After each save: the saved values become the reference, so that going back to the loaded ones is sent too
+function resetChangeReferences() {
+  initialRuntime.value = form.runtime ?? null;
+  initialCredits.value = creditsSnapshot();
+  initialKeywords.value = JSON.stringify(cleanKeywords());
+}
 
 // The number of episodes or chapters of an ongoing work changes: the admin dates it, today by default.
 // Today in Paris, the time zone in which the API checks that the date is not in the future
@@ -292,15 +305,17 @@ watch(
     form.chapter_count = work.chapter_count ?? null;
     form.unit_count_updated_on = work.unit_count_updated_on ?? '';
     form.runtime = work.runtime ?? null;
-    initialRuntime.value = form.runtime;
     // The slug of the person page is computed by the API, never sent back
-    castMembers.value = (work.cast_members ?? []).map(({ slug: _slug, ...member }) => ({
-      ...member
+    castMembers.value = (work.cast_members ?? []).map(({ slug: _slug, ...member }, index) => ({
+      ...member,
+      _key: index
     }));
-    crewMembers.value = (work.crew_members ?? []).map((member) => ({ ...member }));
-    initialCredits.value = creditsSnapshot();
+    crewMembers.value = (work.crew_members ?? []).map((member, index) => ({
+      ...member,
+      _key: index
+    }));
     keywords.value = [...(work.keywords ?? [])];
-    initialKeywords.value = JSON.stringify(cleanKeywords());
+    resetChangeReferences();
     form.genre_ids = work.genres?.map((g) => g.id!).filter(Boolean) ?? [];
     form.alternative_titles_input = work.alternative_titles?.join(', ') ?? '';
   },
@@ -310,91 +325,67 @@ watch(
 const isSubmitting = ref(false);
 const submitError = ref('');
 
+// Sent as JSON in a multipart form: lists of objects, or lists that can be emptied (an empty list has no entry)
+const JSON_FIELDS = ['cast_members', 'crew_members', 'keywords'];
+
+// One payload, sent as JSON or, with uploaded images, as a multipart form: undefined values are left out
 function formatPayload(event: FormSubmitEvent<FormState>) {
-  const alternativeTitles = event.data.alternative_titles_input
-    ? event.data.alternative_titles_input
+  const { data } = event;
+  const alternativeTitles = data.alternative_titles_input
+    ? data.alternative_titles_input
         .split(',')
         .map((t) => t.trim())
         .filter(Boolean)
     : [];
 
-  // Use FormData if files are uploaded
-  const hasFiles = posterFile.value || bannerFile.value;
+  const payload: Record<string, unknown> = {
+    title: data.title,
+    slug: data.slug || undefined,
+    work_type: data.work_type,
+    status: data.status,
+    synopsis: data.synopsis || undefined,
+    release_date: fixedDate.value ? data.release_date || null : null,
+    release_year: fixedDate.value ? null : data.release_year,
+    original_language: data.original_language || undefined,
+    poster: data.poster || undefined,
+    banner: data.banner || undefined,
+    franchise_id: data.franchise_id,
+    parent_work_id: data.parent_work_id,
+    season_number: data.season_number,
+    episode_count: data.episode_count,
+    chapter_count: data.chapter_count,
+    unit_count_updated_on: data.unit_count_updated_on || null,
+    genre_ids: data.genre_ids,
+    custom_genres: data.custom_genres || undefined,
+    alternative_titles: alternativeTitles,
+    tmdb_id: data.tmdb_id ?? undefined,
+    tmdb_rating: data.tmdb_rating ?? undefined,
+    anilist_id: data.anilist_id ?? undefined,
+    anilist_rating: data.anilist_rating ?? undefined,
+    runtime: runtimeChanged.value ? data.runtime : undefined,
+    cast_members: creditsChanged.value ? namedOnly(castMembers.value) : undefined,
+    crew_members: creditsChanged.value ? namedOnly(crewMembers.value) : undefined,
+    keywords: keywordsChanged.value ? cleanKeywords() : undefined
+  };
 
-  let body: FormData | Record<string, unknown>;
+  return posterFile.value || bannerFile.value ? toFormData(payload) : payload;
+}
 
-  if (hasFiles) {
-    const formData = new FormData();
-    formData.append('title', event.data.title);
-    if (event.data.slug) formData.append('slug', event.data.slug);
-    formData.append('work_type', event.data.work_type);
-    formData.append('status', event.data.status);
-    if (event.data.synopsis) formData.append('synopsis', event.data.synopsis);
-    formData.append('release_date', fixedDate.value ? event.data.release_date || '' : '');
-    formData.append('release_year', fixedDate.value ? '' : String(event.data.release_year ?? ''));
-    if (event.data.original_language)
-      formData.append('original_language', event.data.original_language);
-    if (event.data.poster) formData.append('poster', event.data.poster);
-    if (event.data.banner) formData.append('banner', event.data.banner);
-    formData.append('franchise_id', event.data.franchise_id?.toString() ?? '');
-    formData.append('parent_work_id', event.data.parent_work_id?.toString() ?? '');
-    if (event.data.season_number != null)
-      formData.append('season_number', String(event.data.season_number));
-    if (event.data.episode_count != null)
-      formData.append('episode_count', String(event.data.episode_count));
-    if (event.data.chapter_count != null)
-      formData.append('chapter_count', String(event.data.chapter_count));
-    formData.append('unit_count_updated_on', event.data.unit_count_updated_on || '');
-    event.data.genre_ids?.forEach((id) => formData.append('genre_ids[]', String(id)));
-    alternativeTitles.forEach((title) => formData.append('alternative_titles[]', title));
-    if (event.data.custom_genres) formData.append('custom_genres', event.data.custom_genres);
-    (['tmdb_id', 'tmdb_rating', 'anilist_id', 'anilist_rating'] as const).forEach((key) => {
-      if (event.data[key] != null) formData.append(key, String(event.data[key]));
-    });
+// Lists of values as "key[]" entries, null values as empty strings (cleared by the API)
+function toFormData(payload: Record<string, unknown>) {
+  const formData = new FormData();
 
-    if (runtimeChanged.value) formData.append('runtime', String(event.data.runtime ?? ''));
-    if (creditsChanged.value) {
-      formData.append('cast_members', JSON.stringify(namedOnly(castMembers.value)));
-      formData.append('crew_members', JSON.stringify(namedOnly(crewMembers.value)));
-    }
-    if (keywordsChanged.value) formData.append('keywords', JSON.stringify(cleanKeywords()));
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value === undefined) return;
+    if (JSON_FIELDS.includes(key)) formData.append(key, JSON.stringify(value));
+    else if (Array.isArray(value))
+      value.forEach((item) => formData.append(`${key}[]`, String(item)));
+    else formData.append(key, value == null ? '' : String(value));
+  });
 
-    if (posterFile.value) formData.append('poster_image', posterFile.value);
-    if (bannerFile.value) formData.append('banner_image', bannerFile.value);
-
-    body = formData;
-  } else {
-    body = {
-      title: event.data.title,
-      slug: event.data.slug || undefined,
-      work_type: event.data.work_type,
-      status: event.data.status,
-      synopsis: event.data.synopsis || undefined,
-      release_date: fixedDate.value ? event.data.release_date || null : null,
-      release_year: fixedDate.value ? null : event.data.release_year,
-      original_language: event.data.original_language || undefined,
-      poster: event.data.poster || undefined,
-      banner: event.data.banner || undefined,
-      franchise_id: event.data.franchise_id,
-      parent_work_id: event.data.parent_work_id,
-      season_number: event.data.season_number,
-      episode_count: event.data.episode_count,
-      chapter_count: event.data.chapter_count,
-      unit_count_updated_on: event.data.unit_count_updated_on || null,
-      genre_ids: event.data.genre_ids,
-      custom_genres: event.data.custom_genres || undefined,
-      alternative_titles: alternativeTitles,
-      tmdb_id: event.data.tmdb_id ?? undefined,
-      tmdb_rating: event.data.tmdb_rating ?? undefined,
-      anilist_id: event.data.anilist_id ?? undefined,
-      anilist_rating: event.data.anilist_rating ?? undefined,
-      runtime: runtimeChanged.value ? event.data.runtime : undefined,
-      cast_members: creditsChanged.value ? namedOnly(castMembers.value) : undefined,
-      crew_members: creditsChanged.value ? namedOnly(crewMembers.value) : undefined,
-      keywords: keywordsChanged.value ? cleanKeywords() : undefined
-    };
-  }
-  return body;
+  if (posterFile.value) formData.append('poster_image', posterFile.value);
+  if (bannerFile.value) formData.append('banner_image', bannerFile.value);
+  return formData;
 }
 
 // A main work with seasons is rated season by season, from the page of each season
@@ -429,6 +420,7 @@ async function handleSubmit(event: FormSubmitEvent<FormState>) {
       type: 'success',
       title: isEditMode.value ? 'Œuvre mise à jour' : 'Nouvelle œuvre créée'
     });
+    resetChangeReferences();
     emit('success', work);
   } catch (error: unknown) {
     const err = error as { data?: { errors?: string[] } };

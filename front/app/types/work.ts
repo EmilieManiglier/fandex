@@ -19,13 +19,15 @@ export type CastMember = {
   photo: string | null;
 };
 
-// Actor and the works of the catalogue they played in, latest first
+// Actor and the works of the catalogue they played in, latest first, by page
 export type Person = {
   id: number;
   slug: string | null;
   name: string;
   photo: string | null;
   works: (Work & { character: string | null })[];
+  // Pagination of the works, count of the works the user does not hide
+  meta: { count: number; page: number; limit: number };
 };
 
 export type CrewJob = 'director' | 'creator' | 'author' | 'artist';

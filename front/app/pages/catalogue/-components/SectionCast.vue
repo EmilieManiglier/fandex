@@ -28,7 +28,11 @@ const personLink = (member: CastMember) =>
       class="no-scrollbar scroll-fade flex gap-4 overflow-x-auto pb-2"
       :style="fadeStyle"
     >
-      <li v-for="member in props.cast" :key="`${member.name}-${member.character}`" class="shrink-0">
+      <li
+        v-for="(member, index) in props.cast"
+        :key="member.id ?? `${member.name}-${index}`"
+        class="shrink-0"
+      >
         <component
           :is="personLink(member).is"
           :to="personLink(member).to"

@@ -42,6 +42,11 @@ class TmdbCreditsSyncJob < ApplicationJob
     # Skips the callbacks (nothing else of the work changes): the search column is computed here instead
     work.update_columns(synced_attributes(work).merge(credits_synced_at: Time.current)) # rubocop:disable Rails/SkipsModelValidations
     true
+  # A work removed from TMDB is marked as synced: it would otherwise be requested again on every run
+  rescue ExternalApis::Tmdb::TmdbNotFoundError => e
+    Rails.logger.warn "[TmdbCreditsSyncJob] #{work.title} (work #{work.id}): #{e.message}"
+    work.update_columns(credits_synced_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+    false
   rescue ExternalApis::Tmdb::TmdbError, Faraday::Error => e
     Rails.logger.warn "[TmdbCreditsSyncJob] #{work.title} (work #{work.id}): #{e.message}"
     false

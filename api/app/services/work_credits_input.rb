@@ -23,21 +23,17 @@ module WorkCreditsInput
 
   # @return [Array<String>, nil] Stripped, unique and without blanks, nil when not sent or not readable
   def keywords(value)
-    list = value.is_a?(String) ? JSON.parse(value) : value
-    return nil unless list.is_a?(Array)
-
-    list.filter_map { |keyword| text(keyword) }.uniq
-  rescue JSON::ParserError
-    nil
+    parse_list(value)&.filter_map { |keyword| text(keyword) }&.uniq
   end
 
   def entries(value)
-    return nil if value.nil?
+    parse_list(value)&.map { |entry| entry.respond_to?(:to_unsafe_h) ? entry.to_unsafe_h : entry }&.grep(Hash)
+  end
 
+  # A JSON string (multipart form) or an array (JSON body), nil otherwise
+  def parse_list(value)
     list = value.is_a?(String) ? JSON.parse(value) : value
-    return nil unless list.is_a?(Array)
-
-    list.map { |entry| entry.respond_to?(:to_unsafe_h) ? entry.to_unsafe_h : entry }.grep(Hash)
+    list if list.is_a?(Array)
   rescue JSON::ParserError
     nil
   end
@@ -50,6 +46,8 @@ module WorkCreditsInput
     end
     return nil if cleaned['name'].blank?
 
+    # Shown as an image by the browsers: only web URLs are kept
+    cleaned['photo'] = nil if cleaned.key?('photo') && !cleaned['photo'].to_s.match?(%r{\Ahttps?://})
     cleaned.reject { |key, value| ID_KEYS.include?(key) && value.nil? }
   end
 
@@ -57,5 +55,5 @@ module WorkCreditsInput
     value.to_s.strip.presence
   end
 
-  private_class_method :entries, :clean, :text
+  private_class_method :entries, :parse_list, :clean, :text
 end

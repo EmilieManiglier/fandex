@@ -1,17 +1,21 @@
+<script lang="ts">
+import type { CastMember, CrewMember } from '~/types/work';
+
+// A key per row, kept while the rows are edited or removed: the index would move the inputs to the next row
+export type KeyedCastMember = CastMember & { _key: number };
+export type KeyedCrewMember = CrewMember & { _key: number };
+</script>
+
 <script setup lang="ts">
-import {
-  crewJobLabels,
-  type CastMember,
-  type CrewJob,
-  type CrewMember,
-  type WorkType
-} from '~/types/work';
+import { crewJobLabels, type CrewJob, type WorkType } from '~/types/work';
 
 const props = defineProps<{ workType: WorkType }>();
 
 // The TMDB or AniList ids of the existing entries are kept untouched: they link the person page
-const cast = defineModel<CastMember[]>('cast', { required: true });
-const crew = defineModel<CrewMember[]>('crew', { required: true });
+const cast = defineModel<KeyedCastMember[]>('cast', { required: true });
+const crew = defineModel<KeyedCrewMember[]>('crew', { required: true });
+
+const nextKey = (rows: { _key: number }[]) => Math.max(-1, ...rows.map((row) => row._key)) + 1;
 
 // Mangas and manhwas have no cast, only authors and artists
 const hasCast = computed(() => !['manga', 'manhwa'].includes(props.workType));
@@ -35,11 +39,17 @@ const crewJobOptions = computed(() => {
 });
 
 function addCastMember() {
-  cast.value = [...cast.value, { name: '', character: null, photo: null }];
+  cast.value = [
+    ...cast.value,
+    { name: '', character: null, photo: null, _key: nextKey(cast.value) }
+  ];
 }
 
 function addCrewMember() {
-  crew.value = [...crew.value, { name: '', job: crewJobsByWorkType[props.workType][0]! }];
+  crew.value = [
+    ...crew.value,
+    { name: '', job: crewJobsByWorkType[props.workType][0]!, _key: nextKey(crew.value) }
+  ];
 }
 
 function updateCastMember(index: number, changes: Partial<CastMember>) {
@@ -65,7 +75,7 @@ function updateCrewMember(index: number, changes: Partial<CrewMember>) {
     <ul class="flex flex-col gap-3">
       <li
         v-for="(member, index) in crew"
-        :key="index"
+        :key="member._key"
         class="border-border grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-lg border p-3 md:grid-cols-[minmax(0,1fr)_12rem_auto]"
       >
         <UFormField label="Nom" class="max-md:col-span-2">
@@ -108,7 +118,7 @@ function updateCrewMember(index: number, changes: Partial<CrewMember>) {
     <ul class="flex flex-col gap-3">
       <li
         v-for="(member, index) in cast"
-        :key="index"
+        :key="member._key"
         class="border-border grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-lg border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
       >
         <UFormField label="Nom" class="max-md:col-span-2">

@@ -5,6 +5,8 @@
 Rails.application.config.x.works_suggestions_throttle_limit = 120
 # The catalogue filters request the facets on each change: each request runs several counting queries.
 Rails.application.config.x.works_facets_throttle_limit = 120
+# A person found by the slug of their name loads the cast of the works holding it.
+Rails.application.config.x.people_throttle_limit = 60
 
 module Rack
   # Throttles of the API endpoints that are costly or open to abuse
@@ -70,6 +72,13 @@ module Rack
       req.ip if (req.get? || req.head?) && req.path.match?(works_facets_path)
     end
 
+    # Same request forms as the suggestions: GET and HEAD, with or without a format suffix
+    people_path = %r{\A/api/v1/people/[^/]+\z}
+    throttle('people/ip', limit: ->(_req) { Rails.application.config.x.people_throttle_limit },
+                          period: 1.minute) do |req|
+      req.ip if (req.get? || req.head?) && req.path.match?(people_path)
+    end
+
     # Throttle the personal data exports to 10 per hour per IP address: each one loads all the data of the user
     data_export_path = %r{\A/api/v1/data_export(?:\.[^/]+)?\z}
     throttle('data_export/ip', limit: 10, period: 1.hour) do |req|
@@ -93,6 +102,7 @@ module Rack
                 when 'comment_reports/ip' then 'Too many comment reports sent. Please try again later.'
                 when 'works_suggestions/ip' then 'Too many search requests. Please try again later.'
                 when 'works_facets/ip' then 'Too many filter requests. Please try again later.'
+                when 'people/ip' then 'Too many person requests. Please try again later.'
                 when 'data_export/ip' then 'Too many data exports. Please try again later.'
                 when 'account_deletion/ip' then 'Too many account deletion attempts. Please try again later.'
                 else 'Too many requests. Please try again later.'

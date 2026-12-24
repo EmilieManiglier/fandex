@@ -154,7 +154,7 @@ module ExternalApis
         when 401
           raise TmdbError, 'Invalid API token'
         when 404
-          raise TmdbError, 'Resource not found'
+          raise TmdbNotFoundError, 'Resource not found'
         when 429
           raise TmdbError, 'Rate limit exceeded'
         else

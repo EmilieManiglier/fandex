@@ -61,6 +61,7 @@ const crewFacts = computed<Fact[]>(() =>
 const facts = computed<Fact[]>(() => {
   const { work } = props;
   const countDate = work.unit_count_updated_on;
+  const language = upperFirst(getLanguageName(work.original_language ?? ''));
 
   return [
     work.release_date && { label: 'Sortie', date: work.release_date },
@@ -68,7 +69,8 @@ const facts = computed<Fact[]>(() => {
     work.episode_count && { label: 'Épisodes', value: work.episode_count, countDate },
     work.chapter_count && { label: 'Chapitres', value: work.chapter_count, countDate },
     ...crewFacts.value,
-    { label: 'Langue d’origine', value: upperFirst(getLanguageName(work.original_language ?? '')) }
+    // Unknown or unnamed language: no fact rather than a label without value
+    language && { label: 'Langue d’origine', value: language }
   ].filter((fact): fact is Fact => !!fact);
 });
 
