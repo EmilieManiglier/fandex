@@ -67,8 +67,36 @@ RSpec.describe TmdbCreditsSyncJob do
     expect(job.perform).to eq(2)
   end
 
-  it 'ignores the works whose credits were edited by an admin' do
-    movie.update!(credits_edited_at: 1.day.ago)
+  context 'when an admin edited the credits' do
+    before { movie.update!(credits_edited_at: 1.day.ago, cast_members: [{ 'name' => 'Edited' }]) }
+
+    it 'keeps them' do
+      job.perform
+      expect(movie.reload.cast_members).to eq([{ 'name' => 'Edited' }])
+    end
+
+    it 'still syncs the keywords' do
+      job.perform
+      expect(movie.reload.keywords).to eq(['dystopia'])
+    end
+  end
+
+  context 'when an admin edited the keywords' do
+    before { movie.update!(keywords_edited_at: 1.day.ago, keywords: ['edited']) }
+
+    it 'keeps them' do
+      job.perform
+      expect(movie.reload.keywords).to eq(['edited'])
+    end
+
+    it 'still syncs the credits' do
+      job.perform
+      expect(movie.reload.cast_members.first['name']).to eq('Keanu Reeves')
+    end
+  end
+
+  it 'ignores the works whose credits and keywords were both edited by an admin' do
+    movie.update!(credits_edited_at: 1.day.ago, keywords_edited_at: 1.day.ago)
     expect(job.perform).to eq(1)
   end
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Cast and crew sent by the admin form, as a JSON string (multipart form) or an array (JSON body).
+# Cast, crew and keywords sent by the admin form, as a JSON string (multipart form) or an array (JSON body).
 # Entries keep the keys stored by the syncs only, so that an unchanged list is not seen as edited.
 module WorkCreditsInput
   CAST_KEYS = ['id', 'name', 'original_name', 'character', 'photo'].freeze
@@ -19,6 +19,16 @@ module WorkCreditsInput
   def crew(value)
     entries(value)&.filter_map { |entry| clean(entry, CREW_KEYS) }
                   &.select { |entry| CREW_JOBS.include?(entry['job']) }
+  end
+
+  # @return [Array<String>, nil] Stripped, unique and without blanks, nil when not sent or not readable
+  def keywords(value)
+    list = value.is_a?(String) ? JSON.parse(value) : value
+    return nil unless list.is_a?(Array)
+
+    list.filter_map { |keyword| text(keyword) }.uniq
+  rescue JSON::ParserError
+    nil
   end
 
   def entries(value)

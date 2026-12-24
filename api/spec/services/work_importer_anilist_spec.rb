@@ -83,6 +83,19 @@ RSpec.describe WorkImporter do
       end
     end
 
+    context 'when an admin edited the keywords of the work' do
+      before do
+        create(:work, work_type: 'manhwa', source: 'anilist', anilist_id: 105_398, keywords_edited_at: 1.day.ago,
+                      keywords: ['Edited'])
+        media['tags'] = [{ 'name' => 'Dungeon', 'rank' => 90, 'isMediaSpoiler' => false, 'isAdult' => false }]
+      end
+
+      it 'keeps them' do
+        results
+        expect(Work.find_by(anilist_id: 105_398).keywords).to eq(['Edited'])
+      end
+    end
+
     context 'when AniList has no more pages' do
       let(:page) { { 'pageInfo' => { 'hasNextPage' => false }, 'media' => [media] } }
 

@@ -1852,6 +1852,18 @@ RSpec.describe Api::V1::WorksController do
         end
       end
 
+      context 'with keywords' do
+        before { patch "/api/v1/works/#{work.slug}", params: { keywords: [' heist ', 'heist', ''] } }
+
+        it 'saves them stripped and unique' do
+          expect(work.reload.keywords).to eq(['heist'])
+        end
+
+        it 'keeps the next syncs from changing them' do
+          expect(work.reload.keywords_edited_at).to be_present
+        end
+      end
+
       context 'with an unchanged cast' do
         let(:cast) { [{ 'id' => 1, 'name' => 'Actor', 'original_name' => nil, 'character' => nil, 'photo' => nil }] }
         let!(:work) { create(:work, cast_members: cast) }

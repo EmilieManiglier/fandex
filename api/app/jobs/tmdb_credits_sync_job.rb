@@ -26,8 +26,9 @@ class TmdbCreditsSyncJob < ApplicationJob
   private
 
   def pending_works
-    # Credits edited by an admin are kept
-    works = Work.where(work_type: WORK_TYPES, parent_work_id: nil, credits_edited_at: nil).where.not(tmdb_id: nil)
+    # Nothing left to sync once an admin edited both the credits and the keywords
+    works = Work.where(work_type: WORK_TYPES, parent_work_id: nil).where.not(tmdb_id: nil)
+                .where('works.credits_edited_at IS NULL OR works.keywords_edited_at IS NULL')
     works.where(credits_synced_at: nil)
          .or(works.where.not(status: FINAL_STATUSES).where(credits_synced_at: ...STALE_AFTER.ago))
   end
@@ -38,18 +39,25 @@ class TmdbCreditsSyncJob < ApplicationJob
   end
 
   def sync(work)
-    mapper = ExternalApis::Tmdb::Mapper
-    details = client.details_with_credits(work.tmdb_type, work.tmdb_id)
-    attributes = mapper.credits(details, work.tmdb_type, english_details: english_details(work, details))
-    search_people = WorkSearchPeople.document(**attributes.slice(:cast_members, :crew_members))
-    # Skips the callbacks: the search column is computed here instead
-    work.update_columns(attributes.merge(search_people: search_people, credits_synced_at: Time.current)) # rubocop:disable Rails/SkipsModelValidations
+    # Skips the callbacks (nothing else of the work changes): the search column is computed here instead
+    work.update_columns(synced_attributes(work).merge(credits_synced_at: Time.current)) # rubocop:disable Rails/SkipsModelValidations
     true
   rescue ExternalApis::Tmdb::TmdbError, Faraday::Error => e
     Rails.logger.warn "[TmdbCreditsSyncJob] #{work.title} (work #{work.id}): #{e.message}"
     false
   ensure
     sleep(REQUEST_DELAY)
+  end
+
+  # What an admin edited (credits or keywords) is kept
+  def synced_attributes(work)
+    mapper = ExternalApis::Tmdb::Mapper
+    details = client.details_with_credits(work.tmdb_type, work.tmdb_id)
+    return mapper.credits(details, work.tmdb_type).slice(:keywords) if work.credits_edited_at
+
+    attributes = mapper.credits(details, work.tmdb_type, english_details: english_details(work, details))
+    attributes[:search_people] = WorkSearchPeople.document(**attributes.slice(:cast_members, :crew_members))
+    work.keywords_edited_at ? attributes.except(:keywords) : attributes
   end
 
   # One more request, only for the works with people named in a non-latin script (mostly animes)

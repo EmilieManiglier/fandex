@@ -204,6 +204,14 @@ const creditsChanged = computed(
   () => !isSeason.value && creditsSnapshot() !== initialCredits.value
 );
 
+const keywords = ref<string[]>([]);
+const initialKeywords = ref('[]');
+const cleanKeywords = () =>
+  [...new Set(keywords.value.map((keyword) => keyword.trim()))].filter(Boolean);
+const keywordsChanged = computed(
+  () => !isSeason.value && JSON.stringify(cleanKeywords()) !== initialKeywords.value
+);
+
 // The number of episodes or chapters of an ongoing work changes: the admin dates it, today by default.
 // Today in Paris, the time zone in which the API checks that the date is not in the future
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
@@ -291,6 +299,8 @@ watch(
     }));
     crewMembers.value = (work.crew_members ?? []).map((member) => ({ ...member }));
     initialCredits.value = creditsSnapshot();
+    keywords.value = [...(work.keywords ?? [])];
+    initialKeywords.value = JSON.stringify(cleanKeywords());
     form.genre_ids = work.genres?.map((g) => g.id!).filter(Boolean) ?? [];
     form.alternative_titles_input = work.alternative_titles?.join(', ') ?? '';
   },
@@ -347,6 +357,7 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
       formData.append('cast_members', JSON.stringify(namedOnly(castMembers.value)));
       formData.append('crew_members', JSON.stringify(namedOnly(crewMembers.value)));
     }
+    if (keywordsChanged.value) formData.append('keywords', JSON.stringify(cleanKeywords()));
 
     if (posterFile.value) formData.append('poster_image', posterFile.value);
     if (bannerFile.value) formData.append('banner_image', bannerFile.value);
@@ -379,7 +390,8 @@ function formatPayload(event: FormSubmitEvent<FormState>) {
       anilist_rating: event.data.anilist_rating ?? undefined,
       runtime: runtimeChanged.value ? event.data.runtime : undefined,
       cast_members: creditsChanged.value ? namedOnly(castMembers.value) : undefined,
-      crew_members: creditsChanged.value ? namedOnly(crewMembers.value) : undefined
+      crew_members: creditsChanged.value ? namedOnly(crewMembers.value) : undefined,
+      keywords: keywordsChanged.value ? cleanKeywords() : undefined
     };
   }
   return body;
@@ -600,6 +612,23 @@ async function onDeleteWork() {
             <UInput
               v-model="form.custom_genres"
               placeholder="Ex: Action, Aventure, Comédie"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField
+            v-if="!isSeason"
+            label="Mots-clés"
+            name="keywords"
+            hint="Entrée ou virgule pour valider chaque mot-clé"
+            class="md:col-span-2"
+            help="Précisent les genres, en anglais comme ceux de TMDB et AniList. Une liste modifiée ici n'est plus mise à jour par les synchronisations."
+          >
+            <UInputTags
+              v-model="keywords"
+              placeholder="Ex : time travel"
+              add-on-blur
+              add-on-paste
               class="w-full"
             />
           </UFormField>

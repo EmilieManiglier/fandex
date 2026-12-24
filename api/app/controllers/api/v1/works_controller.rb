@@ -188,17 +188,19 @@ module Api
                           .merge(credits_attributes)
       end
 
-      # Left out when not sent (or unreadable), so that the cast and crew are kept as is
+      # Left out when not sent (or unreadable), so that the cast, crew and keywords are kept as is
       def credits_attributes
         { cast_members: WorkCreditsInput.cast(params[:cast_members]),
-          crew_members: WorkCreditsInput.crew(params[:crew_members]) }.compact
+          crew_members: WorkCreditsInput.crew(params[:crew_members]),
+          keywords: WorkCreditsInput.keywords(params[:keywords]) }.compact
       end
 
       # What an admin enters is kept by the next syncs: a runtime set by hand is never requested again, and edited
-      # credits are no longer synced (see TmdbCreditsSyncJob and WorkImporter)
+      # credits and keywords are no longer synced (see TmdbCreditsSyncJob and WorkImporter)
       def protect_manual_edits(work)
         work.runtime_synced_at = Time.current if work.runtime_changed?
         work.credits_edited_at = Time.current if work.cast_members_changed? || work.crew_members_changed?
+        work.keywords_edited_at = Time.current if work.keywords_changed?
       end
 
       # The TMDB collection requires one more TMDB request: it is fetched in background to keep the creation fast

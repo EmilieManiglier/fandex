@@ -34,6 +34,16 @@ RSpec.describe WorkCreditsInput do
     end
   end
 
+  describe '.keywords' do
+    it 'reads a JSON string' do
+      expect(described_class.keywords('[" heist ","heist",""]')).to eq(['heist'])
+    end
+
+    it 'returns nil when nothing is sent' do
+      expect(described_class.keywords(nil)).to be_nil
+    end
+  end
+
   describe '.crew' do
     it 'keeps the AniList id of an author' do
       crew = described_class.crew([{ 'anilist_id' => 119_917, 'name' => 'Tatsuki Fujimoto', 'job' => 'author' }])
