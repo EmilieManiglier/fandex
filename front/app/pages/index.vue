@@ -54,13 +54,15 @@ useHead({
   ]
 });
 
-const { data: worksData } = await useApiFetch<PaginatedWorks>('/works', {
-  query: { limit: 10, with_poster: true, with_release_date: true, latest: true }
-});
-
-const { data: topWorksData } = await useApiFetch<PaginatedWorks>('/works', {
-  query: { limit: 20, with_poster: true, with_top_rating: true, with_synopsis: true }
-});
+// Fetched in parallel: during SSR each API call is a round trip that delays the first paint
+const [{ data: worksData }, { data: topWorksData }] = await Promise.all([
+  useApiFetch<PaginatedWorks>('/works', {
+    query: { limit: 10, with_poster: true, with_release_date: true, latest: true }
+  }),
+  useApiFetch<PaginatedWorks>('/works', {
+    query: { limit: 20, with_poster: true, with_top_rating: true, with_synopsis: true }
+  })
+]);
 
 const carouselItems = computed<CarouselItem[]>(() => {
   return (
