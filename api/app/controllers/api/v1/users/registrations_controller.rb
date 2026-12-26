@@ -59,13 +59,22 @@ module Api
 
         # Only require the current password when the password itself is being changed
         def update_resource(resource, params)
-          return resource.update_with_password(params) if params[:password].present?
+          return update_password(resource, params) if params[:password].present?
 
           params.delete(:current_password)
           resource.update_without_password(params)
         end
 
         private
+
+        # The remember cookies hold a token derived from the password: changing it signs out the other devices,
+        # the current one is remembered again if it was
+        def update_password(resource, params)
+          remembered = remember_me_is_active?(resource)
+          updated = resource.update_with_password(params)
+          remember_me(resource) if updated && remembered
+          updated
+        end
 
         # The terms in effect, if any, must be accepted explicitly
         def terms_accepted?

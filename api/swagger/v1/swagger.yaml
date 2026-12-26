@@ -121,7 +121,7 @@ components:
   securitySchemes:
     cookie_auth:
       type: apiKey
-      name: _fandex_dev_session
+      name: _fandex_test_session
       in: cookie
 security:
 - cookie_auth: []
@@ -2122,6 +2122,9 @@ paths:
                       type: string
                     password:
                       type: string
+                    remember_me:
+                      type: boolean
+                      description: keeps the user signed in for 30 days
                   required:
                   - email
                   - password

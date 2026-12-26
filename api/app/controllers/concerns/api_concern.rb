@@ -7,6 +7,7 @@ module ApiConcern
   included do
     include ActionController::RequestForgeryProtection
     include ActionController::Cookies
+    include Devise::Controllers::Rememberable
     include ActionController::MimeResponds
     include ActiveStorage::SetCurrent
     include JsonErrors
@@ -17,6 +18,7 @@ module ApiConcern
     protect_from_forgery with: :exception, prepend: true, unless: -> { developing_webhooks }
 
     before_action :track_user_visit
+    before_action :refresh_remember_me
     after_action :set_csrf_cookie
 
     def set_csrf_cookie
@@ -49,6 +51,16 @@ module ApiConcern
   end
 
   private
+
+  # Devise only renews the remember cookie when it signs the user back in, once the session has expired:
+  # a user visiting every day would keep their session and lose the cookie after Devise.remember_for anyway.
+  # Renewed at most once a day, so that every response does not send it again
+  def refresh_remember_me
+    return unless current_user && remember_me_is_active?(current_user)
+
+    generated_at = Time.zone.at(cookies.signed[remember_key(current_user, Devise::Mapping.find_scope!(current_user))].last.to_f)
+    remember_me(current_user) if generated_at.before?(1.day.ago)
+  end
 
   # Tells the release notifications whether the user is still around (see ReleaseNotifier)
   def track_user_visit

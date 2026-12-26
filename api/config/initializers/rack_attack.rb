@@ -19,6 +19,13 @@ module Rack
       req.ip if req.post? && req.path.match?(password_reset_path)
     end
 
+    # Throttle sign in attempts to 10 per minute per IP address: slows down the password guessing,
+    # the remembered sessions making a stolen account usable for a long time
+    sign_in_path = %r{\A/api/v1/users/sign_in(?:\.[^/]+)?\z}
+    throttle('sign_in/ip', limit: 10, period: 1.minute) do |req|
+      req.ip if req.post? && req.path.match?(sign_in_path)
+    end
+
     # Throttle sign ups to 10 per hour per IP address: slows down the creation of accounts in bulk,
     # and the attempts to find out which emails are registered
     sign_up_path = %r{\A/api/v1/users/sign_up(?:\.[^/]+)?\z}
@@ -94,6 +101,7 @@ module Rack
     self.throttled_responder = lambda do |request|
       message = case request.env['rack.attack.matched']
                 when 'password_reset/ip' then 'Too many password reset attempts. Please try again later.'
+                when 'sign_in/ip' then 'Too many sign in attempts. Please try again later.'
                 when 'sign_up/ip' then 'Too many sign up attempts. Please try again later.'
                 when 'confirmation_resend/ip' then 'Too many confirmation codes requested. Please try again later.'
                 when 'confirmation/ip' then 'Too many confirmation attempts. Please try again later.'
