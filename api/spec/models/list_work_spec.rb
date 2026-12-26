@@ -166,6 +166,30 @@ RSpec.describe ListWork do
     end
   end
 
+  describe '.status_slug_for' do
+    let(:user) { create(:user) }
+    let(:work) { create(:work) }
+
+    it 'returns the slug of the "Vu" list holding the work' do
+      create(:list_work, list: user.lists.find_by!(slug: List::WATCHED_SLUG), work: work)
+      expect(described_class.status_slug_for(user: user, work: work)).to eq(List::WATCHED_SLUG)
+    end
+
+    it 'returns the slug of the "À voir" list holding the work' do
+      create(:list_work, list: user.lists.find_by!(slug: List::TO_WATCH_SLUG), work: work)
+      expect(described_class.status_slug_for(user: user, work: work)).to eq(List::TO_WATCH_SLUG)
+    end
+
+    it 'ignores the other lists of the user' do
+      create(:list_work, list: user.favorites_list, work: work)
+      expect(described_class.status_slug_for(user: user, work: work)).to be_nil
+    end
+
+    it 'returns nil without user' do
+      expect(described_class.status_slug_for(user: nil, work: work)).to be_nil
+    end
+  end
+
   describe '.work_slugs_by_list' do
     let(:list) { create(:list) }
     let(:work) { create(:work) }

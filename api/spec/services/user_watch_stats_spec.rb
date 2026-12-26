@@ -8,8 +8,9 @@ RSpec.describe UserWatchStats do
   let(:user) { create(:user) }
   let(:watched_list) { user.lists.find_by!(slug: List::WATCHED_SLUG) }
 
-  def mark_watched(work)
+  def mark_watched(work, watch_count: 1)
     create(:list_work, list: watched_list, work: work)
+    create(:work_watch_count, user: user, work: work, count: watch_count) if watch_count > 1
   end
 
   def create_season(main_work, number, **attributes)
@@ -27,6 +28,51 @@ RSpec.describe UserWatchStats do
 
     it 'counts its runtime' do
       expect(stats[:by_type]['movie']).to include(minutes: 120, estimated_minutes: 0, units_count: 1, works_count: 1)
+    end
+  end
+
+  context 'with a movie watched three times' do
+    before { mark_watched(create(:work, work_type: 'movie', runtime: 100), watch_count: 3) }
+
+    it 'counts its runtime once per viewing' do
+      expect(stats[:by_type]['movie'][:minutes]).to eq(300)
+    end
+
+    it 'returns the time of the rewatches apart' do
+      expect(stats[:rewatch_minutes]).to eq(200)
+    end
+
+    it 'counts the movie once in the units' do
+      expect(stats[:by_type]['movie'][:units_count]).to eq(1)
+    end
+  end
+
+  context 'with a series without runtime watched twice' do
+    let(:serie) { create(:work, work_type: 'serie') }
+
+    before do
+      create_season(serie, 1, episode_count: 10)
+      mark_watched(serie, watch_count: 2)
+    end
+
+    it 'counts the estimated time of each viewing' do
+      expect(stats[:by_type]['serie']).to include(minutes: 900, estimated_minutes: 900, rewatch_minutes: 450)
+    end
+
+    it 'returns the rewatch time by original language' do
+      expect(stats[:by_type]['serie'][:languages].first[:rewatch_minutes]).to eq(450)
+    end
+  end
+
+  context 'with a movie watched twice and put back in the "À voir" list' do
+    before do
+      movie = create(:work, work_type: 'movie', runtime: 100)
+      mark_watched(movie, watch_count: 2)
+      create(:list_work, list: user.lists.find_by!(slug: List::TO_WATCH_SLUG), work: movie)
+    end
+
+    it 'does not count it' do
+      expect(stats[:total_minutes]).to eq(0)
     end
   end
 
@@ -172,9 +218,9 @@ RSpec.describe UserWatchStats do
 
     it 'details the time by language, the most watched first' do
       expect(stats[:by_type]['movie'][:languages]).to eq(
-        [{ language: 'ko', minutes: 190, estimated_minutes: 0, works_count: 2 },
-         { language: 'en', minutes: 120, estimated_minutes: 0, works_count: 1 },
-         { language: nil, minutes: 80, estimated_minutes: 0, works_count: 1 }]
+        [{ language: 'ko', minutes: 190, estimated_minutes: 0, rewatch_minutes: 0, works_count: 2 },
+         { language: 'en', minutes: 120, estimated_minutes: 0, rewatch_minutes: 0, works_count: 1 },
+         { language: nil, minutes: 80, estimated_minutes: 0, rewatch_minutes: 0, works_count: 1 }]
       )
     end
   end
@@ -190,8 +236,8 @@ RSpec.describe UserWatchStats do
 
     it 'counts each work in each of its genres' do
       expect(stats[:by_type]['movie'][:genres]).to eq(
-        [{ slug: 'drama', name: 'Drama', minutes: 190, estimated_minutes: 0, works_count: 2 },
-         { slug: 'comedy', name: 'Comedy', minutes: 100, estimated_minutes: 0, works_count: 1 }]
+        [{ slug: 'drama', name: 'Drama', minutes: 190, estimated_minutes: 0, rewatch_minutes: 0, works_count: 2 },
+         { slug: 'comedy', name: 'Comedy', minutes: 100, estimated_minutes: 0, rewatch_minutes: 0, works_count: 1 }]
       )
     end
   end

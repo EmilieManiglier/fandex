@@ -60,6 +60,7 @@ Rails.application.routes.draw do
           post :complete_seasons
         end
         resource :watch_date, only: [:update, :destroy], controller: :work_watch_dates
+        resource :watch_count, only: :update, controller: :work_watch_counts
         resources :comments, only: [:index, :create, :update, :destroy] do
           resource :report, only: :create, controller: :comment_reports
         end

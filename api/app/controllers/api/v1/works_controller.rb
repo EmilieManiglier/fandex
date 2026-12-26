@@ -40,7 +40,7 @@ module Api
       def show
         return render404 unless @work
 
-        render json: WorkSerializer.render(@work, view: :show, current_user: current_user), status: :ok
+        render json: WorkSerializer.render_show(@work, current_user: current_user), status: :ok
       end
 
       # Lightweight search used by the header search bar: ranked by relevance, minimal payload
@@ -100,7 +100,7 @@ module Api
           assign_genres(work)
           link_tmdb_franchise_later(work)
           import_tmdb_seasons_later(work)
-          render json: WorkSerializer.render(work, view: :show, current_user: current_user), status: :created
+          render json: WorkSerializer.render_show(work, current_user: current_user), status: :created
         else
           render json: { errors: work.errors.full_messages }, status: :unprocessable_content
         end
@@ -115,7 +115,7 @@ module Api
         if @work.save
           assign_genres(@work)
           import_tmdb_seasons_later(@work) if @work.saved_change_to_tmdb_id?
-          render json: WorkSerializer.render(@work.reload, view: :show, current_user: current_user), status: :ok
+          render json: WorkSerializer.render_show(@work.reload, current_user: current_user), status: :ok
         else
           render json: { errors: @work.errors.full_messages }, status: :unprocessable_content
         end

@@ -19,6 +19,16 @@ class ListWork < ApplicationRecord
     :genres, :rich_text_synopsis, { poster_image_attachment: :blob, banner_image_attachment: :blob }
   ].freeze
 
+  # Slug of the default list holding the work for the user ("Vu" or "À voir"), nil when in none of them.
+  # Seasons are never there: their main work is.
+  def self.status_slug_for(user:, work:)
+    return nil unless user
+
+    joins(:list).where(work: work, lists: { user_id: user.id, slug: List::EXCLUSIVE_LIST_SLUGS.keys,
+                                            is_auto_list: true })
+                .pick('lists.slug')
+  end
+
   # Returns { list_id => [work slugs] } in a single query
   def self.work_slugs_by_list(list_ids)
     joins(:work)

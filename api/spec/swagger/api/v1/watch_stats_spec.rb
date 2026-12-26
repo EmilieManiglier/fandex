@@ -5,6 +5,7 @@ require 'swagger_helper'
 WATCH_STATS_GROUP_PROPERTIES = {
   minutes: { type: :integer },
   estimated_minutes: { type: :integer },
+  rewatch_minutes: { type: :integer },
   works_count: { type: :integer }
 }.freeze
 
@@ -16,6 +17,7 @@ WATCH_STATS_TYPE_SCHEMA = {
       type: :integer,
       description: 'Part of the time estimated, from the runtime of the main work or the standard runtime'
     },
+    rewatch_minutes: { type: :integer, description: 'Part of the time spent on viewings after the first one' },
     units_count: { type: :integer, description: 'Movies, episodes or chapters counted' },
     works_count: { type: :integer },
     uncounted_works: {
@@ -39,7 +41,7 @@ WATCH_STATS_TYPE_SCHEMA = {
       items: {
         type: :object,
         properties: { language: { type: :string, nullable: true }, **WATCH_STATS_GROUP_PROPERTIES },
-        required: ['language', 'minutes', 'estimated_minutes', 'works_count']
+        required: ['language', 'minutes', 'estimated_minutes', 'rewatch_minutes', 'works_count']
       }
     },
     genres: {
@@ -48,11 +50,12 @@ WATCH_STATS_TYPE_SCHEMA = {
       items: {
         type: :object,
         properties: { slug: { type: :string }, name: { type: :string }, **WATCH_STATS_GROUP_PROPERTIES },
-        required: ['slug', 'name', 'minutes', 'estimated_minutes', 'works_count']
+        required: ['slug', 'name', 'minutes', 'estimated_minutes', 'rewatch_minutes', 'works_count']
       }
     }
   },
-  required: ['minutes', 'estimated_minutes', 'units_count', 'works_count', 'uncounted_works', 'languages', 'genres']
+  required: ['minutes', 'estimated_minutes', 'rewatch_minutes', 'units_count', 'works_count', 'uncounted_works',
+             'languages', 'genres']
 }.freeze
 
 RSpec.describe 'api/v1/watch_stats', type: :request do
@@ -75,6 +78,7 @@ RSpec.describe 'api/v1/watch_stats', type: :request do
                properties: {
                  total_minutes: { type: :integer },
                  estimated_minutes: { type: :integer, description: 'Part of the time estimated' },
+                 rewatch_minutes: { type: :integer, description: 'Part of the time spent on rewatches' },
                  by_type: {
                    type: :object,
                    properties: Work.work_types.keys.index_with { WATCH_STATS_TYPE_SCHEMA },
@@ -87,7 +91,7 @@ RSpec.describe 'api/v1/watch_stats', type: :request do
                    required: Work.work_types.keys
                  }
                },
-               required: ['total_minutes', 'estimated_minutes', 'by_type', 'default_runtimes']
+               required: ['total_minutes', 'estimated_minutes', 'rewatch_minutes', 'by_type', 'default_runtimes']
 
         let(:watched_work) do
           watched_list = current_user.lists.find_by!(slug: List::WATCHED_SLUG)

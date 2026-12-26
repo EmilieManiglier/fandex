@@ -1367,7 +1367,7 @@ RSpec.describe Api::V1::WorksController do
       let(:nullable_fields) do
         ['chapter_count', 'episode_count', 'global_rating', 'original_language', 'parent_work_id', 'release_year',
          'season_number', 'status', 'synopsis', 'poster', 'banner', 'user_rating', 'user_watch_date', 'parent_work',
-         'franchise', 'unit_count_updated_on', 'runtime']
+         'franchise', 'unit_count_updated_on', 'runtime', 'user_watch_count', 'user_list_status']
       end
 
       before { get "/api/v1/works/#{work.slug}" }
@@ -1548,6 +1548,61 @@ RSpec.describe Api::V1::WorksController do
 
       it 'returns the user watch date' do
         expect(json_response['user_watch_date']).to eq('year' => 2019, 'month' => 7, 'day' => nil)
+      end
+    end
+
+    context 'when the work is in the "Vu" list of the current user' do
+      include_context 'with authenticated user'
+
+      before do
+        create(:list_work, list: user.lists.find_by!(slug: List::WATCHED_SLUG), work: work)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the list status' do
+        expect(json_response['user_list_status']).to eq(List::WATCHED_SLUG)
+      end
+
+      it 'returns a watch count of 1 by default' do
+        expect(json_response['user_watch_count']).to eq(1)
+      end
+    end
+
+    context 'when the current user watched the work several times' do
+      include_context 'with authenticated user'
+
+      before do
+        create(:list_work, list: user.lists.find_by!(slug: List::WATCHED_SLUG), work: work)
+        create(:work_watch_count, user: user, work: work, count: 3)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the saved watch count' do
+        expect(json_response['user_watch_count']).to eq(3)
+      end
+    end
+
+    context 'when a work watched several times is put back in the "À voir" list' do
+      include_context 'with authenticated user'
+
+      before do
+        create(:work_watch_count, user: user, work: work, count: 2)
+        create(:list_work, list: user.lists.find_by!(slug: List::TO_WATCH_SLUG), work: work)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'keeps the watch count' do
+        expect(json_response.values_at('user_list_status', 'user_watch_count')).to eq([List::TO_WATCH_SLUG, 2])
+      end
+    end
+
+    context 'when the work was never watched by the current user' do
+      include_context 'with authenticated user'
+
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'returns no user watch count' do
+        expect(json_response['user_watch_count']).to be_nil
       end
     end
 

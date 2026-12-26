@@ -59,6 +59,11 @@ RSpec.describe UserDataExport do
     expect(export['progresses'].first['episodes_or_chapters_reached']).to eq(3)
   end
 
+  it 'exports the watch counts' do
+    create(:work_watch_count, user: user, work: work, count: 3)
+    expect(export['watch_counts'].first).to include('times_watched' => 3, 'work' => hash_including('title' => 'Dune'))
+  end
+
   it 'exports the watch dates' do
     create(:work_watch_date, user: user, work: work, year: 2021, month: 5)
     expect(export['watch_dates'].first).to include('year' => 2021, 'month' => 5, 'day' => nil)

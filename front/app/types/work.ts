@@ -1,5 +1,6 @@
 import type { PublicUser } from './user';
 import type { Franchise } from './franchise';
+import type { TO_WATCH_SLUG, WATCHED_SLUG } from './list';
 
 export type Genre = {
   id?: number;
@@ -81,6 +82,9 @@ export type Work = {
   // Seasons of a main work the user can still mark as watched at once, null without user or seasons
   user_seasons_left_count?: number | null;
   user_watch_date?: WorkWatchDate | null;
+  // Default list holding the work for the user, null when in none of them
+  user_list_status?: typeof WATCHED_SLUG | typeof TO_WATCH_SLUG | null;
+  user_watch_count?: number | null;
   // Works list only, for the signed in user: next season to follow of a main work they started
   next_season?: NextSeason | null;
   // Works list only, for the signed in user: the work (or the main work of a season) is in their "À voir" / "Vu" list
@@ -207,10 +211,12 @@ export type WorkStats = {
 };
 
 // Time the current user spent on works, returned by GET /watch_stats. Times are in minutes, estimates included:
-// estimated_minutes is the part estimated from the standard runtime of the work type (default_runtimes)
+// estimated_minutes is the part estimated from the standard runtime of the work type (default_runtimes),
+// rewatch_minutes the part spent on the viewings after the first one (watch count of the "Vu" list)
 export type WatchTypeStats = {
   minutes: number;
   estimated_minutes: number;
+  rewatch_minutes: number;
   // Movies, episodes or chapters counted
   units_count: number;
   works_count: number;
@@ -225,6 +231,7 @@ export type WatchTypeStats = {
 export type WatchGroupStats = {
   minutes: number;
   estimated_minutes: number;
+  rewatch_minutes: number;
   works_count: number;
 };
 
@@ -233,6 +240,7 @@ export type UncountedWork = Pick<Work, 'id' | 'title' | 'slug' | 'poster'>;
 export type WatchStats = {
   total_minutes: number;
   estimated_minutes: number;
+  rewatch_minutes: number;
   by_type: Record<WorkType, WatchTypeStats>;
   default_runtimes: Record<WorkType, number>;
 };

@@ -121,7 +121,7 @@ components:
   securitySchemes:
     cookie_auth:
       type: apiKey
-      name: _fandex_test_session
+      name: _fandex_dev_session
       in: cookie
 security:
 - cookie_auth: []
@@ -1829,11 +1829,21 @@ paths:
                         character:
                           type: string
                           nullable: true
+                        to_watch:
+                          type: boolean
+                          nullable: true
+                          description: Null when signed out
+                        watched:
+                          type: boolean
+                          nullable: true
+                          description: Null when signed out
                       required:
                       - slug
                       - title
                       - work_type
                       - character
+                      - to_watch
+                      - watched
                 required:
                 - id
                 - slug
@@ -2172,6 +2182,9 @@ paths:
                   estimated_minutes:
                     type: integer
                     description: Part of the time estimated
+                  rewatch_minutes:
+                    type: integer
+                    description: Part of the time spent on rewatches
                   by_type:
                     type: object
                     properties:
@@ -2186,6 +2199,10 @@ paths:
                             type: integer
                             description: Part of the time estimated, from the runtime
                               of the main work or the standard runtime
+                          rewatch_minutes:
+                            type: integer
+                            description: Part of the time spent on viewings after
+                              the first one
                           units_count:
                             type: integer
                             description: Movies, episodes or chapters counted
@@ -2227,12 +2244,15 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
                               - language
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                           genres:
                             type: array
@@ -2249,6 +2269,8 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
@@ -2256,10 +2278,12 @@ paths:
                               - name
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                         required:
                         - minutes
                         - estimated_minutes
+                        - rewatch_minutes
                         - units_count
                         - works_count
                         - uncounted_works
@@ -2276,6 +2300,10 @@ paths:
                             type: integer
                             description: Part of the time estimated, from the runtime
                               of the main work or the standard runtime
+                          rewatch_minutes:
+                            type: integer
+                            description: Part of the time spent on viewings after
+                              the first one
                           units_count:
                             type: integer
                             description: Movies, episodes or chapters counted
@@ -2317,12 +2345,15 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
                               - language
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                           genres:
                             type: array
@@ -2339,6 +2370,8 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
@@ -2346,10 +2379,12 @@ paths:
                               - name
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                         required:
                         - minutes
                         - estimated_minutes
+                        - rewatch_minutes
                         - units_count
                         - works_count
                         - uncounted_works
@@ -2366,6 +2401,10 @@ paths:
                             type: integer
                             description: Part of the time estimated, from the runtime
                               of the main work or the standard runtime
+                          rewatch_minutes:
+                            type: integer
+                            description: Part of the time spent on viewings after
+                              the first one
                           units_count:
                             type: integer
                             description: Movies, episodes or chapters counted
@@ -2407,12 +2446,15 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
                               - language
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                           genres:
                             type: array
@@ -2429,6 +2471,8 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
@@ -2436,10 +2480,12 @@ paths:
                               - name
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                         required:
                         - minutes
                         - estimated_minutes
+                        - rewatch_minutes
                         - units_count
                         - works_count
                         - uncounted_works
@@ -2456,6 +2502,10 @@ paths:
                             type: integer
                             description: Part of the time estimated, from the runtime
                               of the main work or the standard runtime
+                          rewatch_minutes:
+                            type: integer
+                            description: Part of the time spent on viewings after
+                              the first one
                           units_count:
                             type: integer
                             description: Movies, episodes or chapters counted
@@ -2497,12 +2547,15 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
                               - language
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                           genres:
                             type: array
@@ -2519,6 +2572,8 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
@@ -2526,10 +2581,12 @@ paths:
                               - name
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                         required:
                         - minutes
                         - estimated_minutes
+                        - rewatch_minutes
                         - units_count
                         - works_count
                         - uncounted_works
@@ -2546,6 +2603,10 @@ paths:
                             type: integer
                             description: Part of the time estimated, from the runtime
                               of the main work or the standard runtime
+                          rewatch_minutes:
+                            type: integer
+                            description: Part of the time spent on viewings after
+                              the first one
                           units_count:
                             type: integer
                             description: Movies, episodes or chapters counted
@@ -2587,12 +2648,15 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
                               - language
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                           genres:
                             type: array
@@ -2609,6 +2673,8 @@ paths:
                                   type: integer
                                 estimated_minutes:
                                   type: integer
+                                rewatch_minutes:
+                                  type: integer
                                 works_count:
                                   type: integer
                               required:
@@ -2616,10 +2682,12 @@ paths:
                               - name
                               - minutes
                               - estimated_minutes
+                              - rewatch_minutes
                               - works_count
                         required:
                         - minutes
                         - estimated_minutes
+                        - rewatch_minutes
                         - units_count
                         - works_count
                         - uncounted_works
@@ -2655,6 +2723,7 @@ paths:
                 required:
                 - total_minutes
                 - estimated_minutes
+                - rewatch_minutes
                 - by_type
                 - default_runtimes
         '401':
@@ -2846,6 +2915,49 @@ paths:
                   maximum: 10
               required:
               - score
+  "/api/v1/works/{work_id}/watch_count":
+    parameters:
+    - name: work_id
+      in: path
+      description: Work slug
+      required: true
+      schema:
+        type: string
+    put:
+      summary: set the number of times the current user watched or read a work of
+        their "Vu" list
+      tags:
+      - Work watch counts
+      parameters: []
+      responses:
+        '200':
+          description: updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                required:
+                - count
+        '422':
+          description: invalid count
+        '401':
+          description: not authenticated
+        '404':
+          description: work not in the "Vu" list
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  description: 1 to 99, rewatches included
+              required:
+              - count
   "/api/v1/works/{work_id}/watch_date":
     parameters:
     - name: work_id
