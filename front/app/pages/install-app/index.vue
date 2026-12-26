@@ -40,10 +40,14 @@ const benefits = [
   }
 ];
 
-const { canPromptInstall, isInstalled, promptInstall } = usePwaInstall();
+const { canPromptInstall, isStandalone, justInstalled, promptInstall } = usePwaInstall();
 
-const device = ref<InstallDevice>(installDevices.IOS);
-const browser = ref<InstallBrowser>(installBrowsers.SAFARI);
+const userAgent = useState('install-user-agent', () =>
+  import.meta.server ? (useRequestHeader('user-agent') ?? '') : navigator.userAgent
+);
+const initialPlatform = detectInstallPlatform(userAgent.value);
+const device = ref<InstallDevice>(initialPlatform.device);
+const browser = ref<InstallBrowser>(initialPlatform.browser);
 
 const browserTabs = computed(() =>
   installGuides
@@ -70,7 +74,7 @@ function selectBrowser(value: string | number) {
   browser.value = value as InstallBrowser;
 }
 
-// The server renders the iPhone guide, the visitor's own one is picked once in the browser
+// Only the touch screen tells an iPad from a Mac, which the server cannot know
 onMounted(() => {
   const platform = detectInstallPlatform(navigator.userAgent, navigator.maxTouchPoints);
   device.value = platform.device;
@@ -94,12 +98,20 @@ async function install() {
 
       <ClientOnly>
         <p
-          v-if="isInstalled"
+          v-if="isStandalone || justInstalled"
           role="status"
           class="border-secondary-400/40 bg-secondary-400/10 mt-6 flex items-center gap-3 rounded-xl border p-4 text-sm"
         >
-          <UIcon name="lucide:circle-check" class="text-secondary size-5 shrink-0" />
-          Vous utilisez déjà l’application Fandex. Bonne lecture et bon visionnage !
+          <UIcon
+            name="lucide:circle-check"
+            class="text-secondary size-5 shrink-0"
+            aria-hidden="true"
+          />
+          {{
+            isStandalone
+              ? 'Vous utilisez déjà l’application Fandex. Bonne lecture et bon visionnage !'
+              : 'Fandex est installé : retrouvez-le sur votre écran d’accueil ou parmi vos applications.'
+          }}
         </p>
         <div v-else-if="canPromptInstall" class="mt-6 flex flex-wrap items-center gap-4">
           <UButton icon="lucide:download" size="xl" @click="install">

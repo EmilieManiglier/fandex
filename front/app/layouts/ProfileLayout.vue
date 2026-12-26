@@ -127,8 +127,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 
     <div class="app-container pt-0! lg:flex lg:gap-8 lg:pt-8!">
       <div
-        class="bg-surface border-border sticky top-16.25 z-40 mx-[calc(var(--app-container-padding)*-1)] border-b transition-[top] duration-300 lg:hidden"
-        :class="{ 'max-lg:top-0': isHeaderHidden }"
+        class="bg-surface border-border sticky top-[calc(4.0625rem+env(safe-area-inset-top))] z-40 mx-[calc(var(--app-container-padding)*-1)] border-b transition-[top] duration-300 lg:hidden"
+        :class="{ 'max-lg:top-[env(safe-area-inset-top)]': isHeaderHidden }"
       >
         <div
           ref="tabsScroller"

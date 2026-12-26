@@ -24,7 +24,8 @@ const menuPositionClasses = computed(() => {
   return 'inset-x-0 bottom-0 rounded-b-none! pb-4';
 });
 
-const homeIconsCount = computed(() => (isPhone.value ? 11 : 0));
+// Other apps of the phone home screen, drawn before the Fandex icon
+const HOME_APPS_COUNT = 11;
 </script>
 
 <template>
@@ -52,7 +53,7 @@ const homeIconsCount = computed(() => (isPhone.value ? 11 : 0));
       </div>
       <div class="grid grid-cols-4 gap-x-2 gap-y-3">
         <span
-          v-for="index in homeIconsCount"
+          v-for="index in HOME_APPS_COUNT"
           :key="`home-icon-${index}`"
           class="flex flex-col items-center gap-1"
         >
