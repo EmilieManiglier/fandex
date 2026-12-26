@@ -6,6 +6,7 @@ import type { PaginatedWorks } from '~/types/work';
 import HomeFaq from './-components/HomeFaq.vue';
 import HomeFormats from './-components/HomeFormats.vue';
 import HomeHero from './-components/HomeHero.vue';
+import HomeInstallBanner from './-components/HomeInstallBanner.vue';
 import HomeSignupCta from './-components/HomeSignupCta.vue';
 import { homeFeatures } from './-components/homeContent';
 
@@ -75,6 +76,8 @@ const carouselItems = computed<CarouselItem[]>(() => {
 
 <template>
   <HomeHero />
+
+  <HomeInstallBanner />
 
   <section class="app-container mb-16" aria-labelledby="home-latest-title">
     <p class="text-secondary text-balance-center mb-3 text-sm font-bold uppercase">

@@ -48,8 +48,8 @@ function isLinkActive(path: string): boolean {
 <template>
   <header
     ref="header"
-    class="bg-surface-elevated border-border fixed top-0 right-0 left-0 z-50 border-b transition-transform duration-300"
-    :class="{ 'max-lg:-translate-y-full': isHeaderHidden }"
+    class="bg-surface-elevated border-border fixed top-0 right-0 left-0 z-50 border-b pt-[env(safe-area-inset-top)] transition-transform duration-300"
+    :class="{ 'max-lg:translate-y-[calc(env(safe-area-inset-top)-100%)]': isHeaderHidden }"
     @focusin="revealHeader"
   >
     <nav class="app-container flex items-center justify-between py-2 md:gap-4 xl:gap-8">

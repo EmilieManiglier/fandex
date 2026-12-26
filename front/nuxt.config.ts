@@ -8,9 +8,22 @@ export default defineNuxtConfig({
       // Tells the development tabs apart from the production ones
       titleTemplate: process.env.NUXT_PUBLIC_SENTRY_ENV === 'Développement' ? '[DEV] %s' : '%s',
       htmlAttrs: { lang: 'fr' },
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
+      meta: [
+        { name: 'theme-color', content: '#0d0f14' },
+        { name: 'application-name', content: 'Fandex' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: 'Fandex' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }
+      ],
       link: [
         { rel: 'preconnect', href: 'https://image.tmdb.org' },
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
+        { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/manifest.webmanifest' }
       ]
     }
   },
@@ -58,7 +71,10 @@ export default defineNuxtConfig({
   },
   // Former address of the personal information, linked from the email change mails already sent
   routeRules: {
-    '/profil/mes-informations': { redirect: { to: '/profil', statusCode: 301 } }
+    '/profil/mes-informations': { redirect: { to: '/profil', statusCode: 301 } },
+    // The browser must always get the latest service worker to pick up its updates
+    '/sw.js': { headers: { 'cache-control': 'no-cache' } },
+    '/manifest.webmanifest': { headers: { 'content-type': 'application/manifest+json' } }
   },
   runtimeConfig: {
     public: {

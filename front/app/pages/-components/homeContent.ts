@@ -119,5 +119,10 @@ export const homeFaq: HomeFaqItem[] = [
     question: 'Puis-je masquer les formats qui ne m’intéressent pas ?',
     answer:
       'Oui. Depuis votre profil, dans « Mes préférences », vous choisissez les formats et les langues à afficher dans le catalogue.'
+  },
+  {
+    question: 'Existe-t-il une application Fandex ?',
+    answer:
+      'Oui. Fandex est une application web (PWA) : elle s’installe depuis votre navigateur, sans passer par un store, sur iPhone, iPad, Android et ordinateur. Le tutoriel « Installer l’application », accessible en bas de chaque page, détaille la marche à suivre pour chaque navigateur.'
   }
 ];

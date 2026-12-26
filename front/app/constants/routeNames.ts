@@ -9,6 +9,7 @@ export const ROUTES = {
   privacyPolicy: '/politique-de-confidentialite',
   terms: '/conditions-generales-utilisation',
   contact: '/contact',
+  installApp: '/installer-l-application',
 
   // Auth
   login: '/connexion',

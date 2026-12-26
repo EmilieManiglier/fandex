@@ -111,12 +111,12 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
 
 <template>
   <div
-    class="bg-surface border-border sticky top-16.25 z-40 flex flex-col gap-3 border-b py-3 transition-[top] duration-300"
+    class="bg-surface border-border sticky top-[calc(4.0625rem+env(safe-area-inset-top))] z-40 flex flex-col gap-3 border-b py-3 transition-[top] duration-300"
     :class="[
       scope
         ? 'max-lg:mx-[calc(var(--app-container-padding)*-1)] max-lg:px-(--app-container-padding)'
         : 'mx-[calc(var(--app-container-padding)*-1)] px-(--app-container-padding)',
-      { 'max-lg:top-0': isHeaderHidden }
+      { 'max-lg:top-[env(safe-area-inset-top)]': isHeaderHidden }
     ]"
   >
     <div class="mb-2 flex items-center gap-3">
