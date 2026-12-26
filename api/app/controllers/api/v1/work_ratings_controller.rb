@@ -38,7 +38,7 @@ module Api
       end
 
       def render_work(status:)
-        render json: WorkSerializer.render(@work.reload, view: :show, current_user: current_user), status: status
+        render json: WorkSerializer.render_show(@work.reload, current_user: current_user), status: status
       end
     end
   end

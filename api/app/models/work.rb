@@ -16,6 +16,7 @@ class Work < ApplicationRecord
   has_many :work_ratings, dependent: :destroy
   has_many :work_progresses, dependent: :destroy
   has_many :work_watch_dates, dependent: :destroy
+  has_many :work_watch_counts, dependent: :destroy
   has_many :comments, dependent: :destroy
   # Deleted in one query: they have no destroy callbacks
   has_many :notifications, dependent: :delete_all

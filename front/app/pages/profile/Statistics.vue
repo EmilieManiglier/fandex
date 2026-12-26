@@ -55,6 +55,7 @@ const breakdownItem = (key: string, label: string, group: WatchGroupStats): Brea
   key,
   label,
   minutes: group.minutes,
+  rewatchMinutes: group.rewatch_minutes,
   estimated: group.estimated_minutes > 0
 });
 
@@ -69,6 +70,9 @@ const languageItems = (typeStats: WatchTypeStats) =>
 
 const genreItems = (typeStats: WatchTypeStats) =>
   typeStats.genres.map((group) => breakdownItem(group.slug, group.name, group));
+
+const rewatchLabelOf = (workType: WorkType) =>
+  READING_TYPES.includes(workType) ? 'de relecture' : 'de revisionnage';
 
 const pluralize = (count: number, { singular, plural }: UnitLabels) =>
   `${formatExactCount(count)} ${count > 1 ? plural : singular}`;
@@ -92,6 +96,7 @@ const summaryOf = (workTypes: WorkType[]) => {
   const typeRows = rows.value.filter((row) => workTypes.includes(row.workType));
   return {
     minutes: typeRows.reduce((sum, row) => sum + row.minutes, 0),
+    rewatchMinutes: typeRows.reduce((sum, row) => sum + row.rewatch_minutes, 0),
     estimated: typeRows.some((row) => row.estimated_minutes > 0)
   };
 };
@@ -100,16 +105,26 @@ const summaries = computed(() => [
   {
     label: 'Temps de visionnage',
     hint: 'Films, séries et animés',
+    rewatchLabel: 'de revisionnage',
     icon: 'lucide:clapperboard',
     ...summaryOf(WORK_TYPES.filter((workType) => !READING_TYPES.includes(workType)))
   },
   {
     label: 'Temps de lecture',
     hint: 'Mangas et manhwas',
+    rewatchLabel: 'de relecture',
     icon: 'lucide:book-open',
     ...summaryOf(READING_TYPES)
   }
 ]);
+
+// "de revisionnage", "de relecture" or "de revisionnage et de relecture", depending on what was rewatched
+const totalRewatchLabel = computed(() =>
+  summaries.value
+    .filter((summary) => summary.rewatchMinutes > 0)
+    .map((summary) => summary.rewatchLabel)
+    .join(' et ')
+);
 
 // Works in the "Vu" list whose time is not (fully) counted, for the user to fill in their progression
 const worksToComplete = computed(() =>
@@ -178,6 +193,13 @@ const hasGenreItems = computed(() => rows.value.some((row) => row.genreItems.len
             {{ formatDuration(totalMinutes) }}
           </p>
           <p class="mt-1 text-sm text-gray-400">soit {{ formatHours(totalMinutes) }}</p>
+          <p
+            v-if="stats.rewatch_minutes > 0"
+            class="mt-1 flex items-center gap-1 text-sm text-gray-400"
+          >
+            <UIcon name="lucide:repeat" class="shrink-0" aria-hidden="true" />
+            dont {{ formatDuration(stats.rewatch_minutes) }} {{ totalRewatchLabel }}
+          </p>
         </div>
 
         <div
@@ -194,6 +216,13 @@ const hasGenreItems = computed(() => rows.value.some((row) => row.genreItems.len
             {{ formatDuration(summary.minutes) }}
           </p>
           <p class="mt-1 text-sm text-gray-400">{{ summary.hint }}</p>
+          <p
+            v-if="summary.rewatchMinutes > 0"
+            class="mt-1 flex items-center gap-1 text-sm text-gray-400"
+          >
+            <UIcon name="lucide:repeat" class="shrink-0" aria-hidden="true" />
+            dont {{ formatDuration(summary.rewatchMinutes) }} {{ summary.rewatchLabel }}
+          </p>
         </div>
       </div>
 
@@ -258,7 +287,8 @@ const hasGenreItems = computed(() => rows.value.some((row) => row.genreItems.len
       <div class="mt-3 mb-6 flex flex-col gap-2 text-sm text-gray-400">
         <p>
           Les œuvres de votre liste « Vu » sont comptées en entier, les autres selon votre
-          progression. Les revisionnages ne sont pas comptés.
+          progression. Les revisionnages et relectures sont comptés selon le nombre de visionnages
+          ou de lectures indiqué sur chaque œuvre de votre liste « Vu ».
         </p>
         <p v-if="hasGenreItems">Une œuvre est comptée dans chacun de ses genres.</p>
       </div>
@@ -312,6 +342,14 @@ const hasGenreItems = computed(() => rows.value.some((row) => row.genreItems.len
             </div>
 
             <p
+              v-if="row.rewatch_minutes > 0"
+              class="mt-2 flex items-center gap-2 text-sm text-gray-300"
+            >
+              <UIcon name="lucide:repeat" class="shrink-0" aria-hidden="true" />
+              dont {{ formatDuration(row.rewatch_minutes) }} {{ rewatchLabelOf(row.workType) }}
+            </p>
+
+            <p
               v-if="row.uncounted_works.length > 0"
               class="mt-2 flex items-center gap-2 text-sm text-gray-400"
             >
@@ -332,6 +370,7 @@ const hasGenreItems = computed(() => rows.value.some((row) => row.genreItems.len
                 :items="row.languageItems"
                 :total-minutes="row.minutes"
                 :bar-class="barClasses[row.workType]"
+                :rewatch-label="rewatchLabelOf(row.workType)"
               />
               <StatsBreakdown
                 v-if="row.genreItems.length"
@@ -339,6 +378,7 @@ const hasGenreItems = computed(() => rows.value.some((row) => row.genreItems.len
                 :items="row.genreItems"
                 :total-minutes="row.minutes"
                 :bar-class="barClasses[row.workType]"
+                :rewatch-label="rewatchLabelOf(row.workType)"
               />
             </div>
           </div>

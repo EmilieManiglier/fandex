@@ -46,6 +46,18 @@ onMounted(loadComments);
 // Signing in adds the private comments of the user, signing out removes them
 watch(isAuthenticated, loadComments);
 
+const { work: listedWork, savedAt: listsSavedAt } = useAddToListModal();
+watch(listsSavedAt, () => {
+  const pageSlugs = [work.value.slug, work.value.parent_work?.slug];
+  const listedSlugs = [listedWork.value?.slug, listedWork.value?.parent_work?.slug];
+
+  // A season card only knows the id of its main work, which default lists hold instead of the season
+  const isSeasonOfPage =
+    !!listedWork.value?.parent_work_id && listedWork.value.parent_work_id === work.value.id;
+
+  if (isSeasonOfPage || listedSlugs.some((slug) => slug && pageSlugs.includes(slug))) refreshWork();
+});
+
 useSeoMeta({
   title: () => (work.value ? `${work.value.title} - Fandex` : 'Fandex'),
   description: () =>

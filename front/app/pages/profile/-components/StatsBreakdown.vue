@@ -5,6 +5,8 @@ export type BreakdownItem = {
   key: string;
   label: string;
   minutes: number;
+  // Part of the time spent on rewatches (or rereadings)
+  rewatchMinutes: number;
   estimated: boolean;
 };
 
@@ -14,6 +16,8 @@ const props = defineProps<{
   // Time the shares are computed on
   totalMinutes: number;
   barClass: string;
+  // "de revisionnage" or "de relecture"
+  rewatchLabel: string;
 }>();
 
 const VISIBLE_COUNT = 5;
@@ -41,6 +45,13 @@ const shareOf = (item: BreakdownItem) =>
             {{ formatDuration(item.minutes) }}
           </span>
         </div>
+        <p
+          v-if="item.rewatchMinutes > 0"
+          class="mt-0.5 flex items-center justify-end gap-1 text-xs text-gray-400"
+        >
+          <UIcon name="lucide:repeat" class="shrink-0" aria-hidden="true" />
+          dont {{ formatDuration(item.rewatchMinutes) }} {{ rewatchLabel }}
+        </p>
         <div class="bg-surface-elevated mt-1 h-1 overflow-hidden rounded-full">
           <div
             class="h-full rounded-full"

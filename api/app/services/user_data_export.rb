@@ -41,6 +41,7 @@ class UserDataExport < ApplicationService
     Rating => { 'score' => :score, 'updated_at' => :rated_at },
     WorkProgress => { 'current_unit' => :episodes_or_chapters_reached, 'updated_at' => :updated_at },
     WorkWatchDate => { 'year' => :year, 'month' => :month, 'day' => :day },
+    WorkWatchCount => { 'count' => :times_watched },
     Comment => { 'content' => :content, 'visibility' => :visibility, 'spoiler' => :spoiler,
                  'moderated_at' => :moderated_at, 'created_at' => :created_at, 'updated_at' => :updated_at },
     CommentReport => { 'reason' => :reason, 'message' => :message, 'status' => :status, 'created_at' => :reported_at },
@@ -68,6 +69,7 @@ class UserDataExport < ApplicationService
     Rating => ['id', 'user_id', 'season_id', 'created_at'],
     WorkProgress => ['id', 'user_id', 'work_id', 'created_at'],
     WorkWatchDate => ['id', 'user_id', 'work_id', 'created_at', 'updated_at'],
+    WorkWatchCount => ['id', 'user_id', 'work_id', 'created_at', 'updated_at'],
     Comment => ['id', 'user_id', 'work_id'],
     # The reported comment belongs to another user: only its work is exported
     CommentReport => ['id', 'user_id', 'comment_id', 'updated_at'],
@@ -94,6 +96,7 @@ class UserDataExport < ApplicationService
       end,
       progresses: with_work(user.work_progresses),
       watch_dates: with_work(user.work_watch_dates),
+      watch_counts: with_work(user.work_watch_counts),
       comments: with_work(user.comments.order(:created_at)),
       comment_reports: comment_reports,
       release_notifications: with_work(user.notifications.order(:created_at))

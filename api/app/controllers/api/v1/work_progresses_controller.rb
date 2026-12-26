@@ -29,7 +29,7 @@ module Api
                         status: :unprocessable_content
         end
 
-        render json: WorkSerializer.render(@work.reload, view: :show, current_user: current_user), status: :ok
+        render json: WorkSerializer.render_show(@work.reload, current_user: current_user), status: :ok
       rescue ActiveRecord::RecordInvalid => e
         render json: { errors: e.record.errors.full_messages }, status: :unprocessable_content
       end

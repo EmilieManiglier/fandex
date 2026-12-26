@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { toast } from '@yusufceng1z/ding-vue';
 import { ROUTES } from '~/constants/routeNames.ts';
+import { WATCHED_SLUG } from '~/types/list';
 import { progressUnitByWorkType, type Work } from '~/types/work';
 
 import Progress from './Progress.vue';
 import SeasonsProgress from './SeasonsProgress.vue';
+import WatchCount from './WatchCount.vue';
 import WatchDate from './WatchDate.vue';
 
 // Everything the user does on a work: progression, watch date, favorites, lists and administration
@@ -43,6 +45,13 @@ const isTrackedBySeasons = computed(
 
 // Movies have no progression, only a watch date
 const hasProgress = computed(() => !!progressUnitByWorkType[props.work.work_type]);
+
+const showWatchCount = computed(() => {
+  const count = props.work.user_watch_count;
+  if (!currentUser.value || !count) return false;
+
+  return props.work.user_list_status === WATCHED_SLUG || count > 1;
+});
 
 const tooltipContent = { align: 'center', side: 'top', sideOffset: 8 } as const;
 
@@ -84,6 +93,9 @@ async function handleFavoriteClick() {
       <Progress v-else :work="singleSeason ?? work" />
     </template>
     <WatchDate :work="work" />
+    <ClientOnly>
+      <WatchCount v-if="showWatchCount" :work="work" />
+    </ClientOnly>
 
     <div class="border-border flex flex-wrap gap-4 border-t pt-5">
       <UTooltip

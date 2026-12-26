@@ -64,6 +64,16 @@ class WorkSerializer < ApplicationSerializer
       WorkProgress.seasons_left_count(user: options[:current_user], work: work)
     end
 
+    # Default list holding the work for the user: "watched", "to-watch" or null
+    field :user_list_status, default: nil do |work, options|
+      WorkSerializer.list_status_of(work, options)
+    end
+
+    field :user_watch_count, default: nil do |work, options|
+      watched = WorkSerializer.list_status_of(work, options) == List::WATCHED_SLUG
+      WorkWatchCount.count_for(user: options[:current_user], work: work, watched: watched)
+    end
+
     field :user_watch_date, default: nil do |work, options|
       WorkWatchDate.summary_for(user: options[:current_user], work: work)
     end
@@ -115,6 +125,18 @@ class WorkSerializer < ApplicationSerializer
   def self.franchise_works_of(work, franchise, user)
     works = franchise.works.where.not(id: work.season_group.id).with_serialized_associations.order(:release_date).to_a
     render_as_json(works, status_work_ids: List.status_work_ids_for(user: user, works: works))
+  end
+
+  def self.render_show(work, current_user:)
+    render(work, view: :show, current_user: current_user,
+                 list_status: ListWork.status_slug_for(user: current_user, work: work))
+  end
+
+  # Given by render_show, looked up otherwise
+  def self.list_status_of(work, options)
+    return options[:list_status] if options.key?(:list_status)
+
+    ListWork.status_slug_for(user: options[:current_user], work: work)
   end
 
   # Seasons of the main work, with the "Vu" / "À voir" status of each one for the user
