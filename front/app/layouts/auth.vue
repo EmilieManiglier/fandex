@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ROUTES } from '~/constants/routeNames';
-
 const route = useRoute();
 
 // Posters are hidden on mobile, except on the pages asking for them (see `showMobilePosters` page meta)
@@ -13,7 +11,7 @@ const hidePosters = computed(() => route.meta.hidePosters === true);
 <template>
   <section v-if="hidePosters" class="flex min-h-screen flex-col p-4 lg:px-16">
     <div class="flex items-center justify-between gap-4">
-      <NuxtLink :to="ROUTES.home" class="font-title text-xl font-bold">Fandex</NuxtLink>
+      <NavigationLogo class="h-6" />
       <ThemeToggle />
     </div>
 
@@ -34,7 +32,7 @@ const hidePosters = computed(() => route.meta.hidePosters === true);
         class="flex items-center justify-between gap-4 lg:hidden"
         :class="{ 'mb-8': showMobilePosters }"
       >
-        <NuxtLink :to="ROUTES.home" class="font-title text-xl font-bold">Fandex</NuxtLink>
+        <NavigationLogo class="h-6" />
         <ThemeToggle />
       </div>
 
@@ -49,9 +47,9 @@ const hidePosters = computed(() => route.meta.hidePosters === true);
     <div
       class="flex max-w-120 shrink-0 flex-col justify-center p-4 max-lg:mx-auto lg:p-16 xl:max-w-160"
     >
-      <NuxtLink :to="ROUTES.home" class="font-title hidden w-fit text-xl font-bold lg:block">
-        Fandex
-      </NuxtLink>
+      <div class="hidden lg:block">
+        <NavigationLogo class="h-7" />
+      </div>
 
       <div class="flex h-full max-w-130 flex-col justify-center">
         <slot />

@@ -9,7 +9,6 @@ const formatLinks = Object.values(workTypes).map((type) => ({
 
 const legalLinks = [
   { label: 'Installer l’application', to: ROUTES.installApp },
-  { label: 'Contact', to: ROUTES.contact },
   { label: 'Mentions légales', to: ROUTES.legalNotice },
   { label: 'CGU', to: ROUTES.terms },
   { label: 'Politique de confidentialité', to: ROUTES.privacyPolicy }
@@ -23,6 +22,11 @@ const legalLinks = [
       <p class="mt-2 text-sm text-gray-300">
         Votre catalogue multimédia à portée de main à tout moment.
       </p>
+
+      <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p class="text-sm text-gray-300">Une question, une œuvre manquante ?</p>
+        <UButton :to="ROUTES.contact" icon="lucide:mail" variant="outline">Nous contacter</UButton>
+      </div>
     </div>
 
     <nav
