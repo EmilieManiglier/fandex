@@ -8,6 +8,7 @@ const formatLinks = Object.values(workTypes).map((type) => ({
 }));
 
 const legalLinks = [
+  { label: 'Installer l’application', to: ROUTES.installApp },
   { label: 'Contact', to: ROUTES.contact },
   { label: 'Mentions légales', to: ROUTES.legalNotice },
   { label: 'CGU', to: ROUTES.terms },
