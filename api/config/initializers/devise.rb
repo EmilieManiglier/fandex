@@ -218,17 +218,24 @@ Devise.setup do |config|
 
   # ==> Configuration for :rememberable
   # The time the user will be remembered without asking for credentials again.
-  # config.remember_for = 2.weeks
+  # Long session, only when "Remember me" is checked on sign in: other sessions end after a day without visit
+  config.remember_for = 30.days
 
   # Invalidates all the remember me tokens when the user signs out.
   config.expire_all_remember_me_on_sign_out = true
 
   # If true, extends the user's remember period when remembered via cookie.
-  # config.extend_remember_period = false
+  # Renewed for another period whenever the user comes back (see ApiConcern#refresh_remember_me)
+  config.extend_remember_period = true
 
   # Options to be passed to the created cookie. For instance, you can set
   # secure: true in order to force SSL only cookies.
-  # config.rememberable_options = {}
+  # Same domain as the session cookie, so that SSR can forward it to the API.
+  # Secure in production thanks to config.force_ssl, like every cookie
+  config.rememberable_options = {
+    domain: Rails.configuration.x.cookie_domain,
+    same_site: :lax
+  }
 
   # ==> Configuration for :validatable
   # Range for password length.

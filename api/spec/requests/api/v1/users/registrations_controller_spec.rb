@@ -162,6 +162,24 @@ RSpec.describe Api::V1::Users::RegistrationsController do
     end
   end
 
+  # The password change invalidates the remember cookies, the current device is remembered again
+  describe '#PUT /api/v1/users/profile with a password updated on a remembered session' do
+    before do
+      sign_out(user)
+      post '/api/v1/users/sign_in', params: { user: { email: user.email, password: 'password', remember_me: true } }
+      put '/api/v1/users/profile',
+          params: { user: { password: 'new_password', password_confirmation: 'new_password',
+                            current_password: 'password' } },
+          headers: { 'X-CSRF-Token' => cookies['_fandex_csrf_token'] }
+      travel 2.days
+      get '/api/v1/users/me'
+    end
+
+    it 'keeps the user signed in once the session has expired' do
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   describe '#PUT /api/v1/users/profile' do
     before do
       request_format = params[:avatar_image].present? ? :multipart : :json

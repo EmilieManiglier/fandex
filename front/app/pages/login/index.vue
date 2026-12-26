@@ -27,7 +27,9 @@ const schema = object({
 
 const loginForm = reactive({
   email: '',
-  password: ''
+  password: '',
+  // Keeps the user signed in for 30 days instead of a day without visit
+  rememberMe: false
 });
 const loginError = ref('');
 // Suspended by an admin, on sign in or while browsing (see useApiFetch): the user must contact us
@@ -47,7 +49,8 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
     body: {
       user: {
         email: event.data.email,
-        password: event.data.password
+        password: event.data.password,
+        remember_me: loginForm.rememberMe
       }
     }
   });
@@ -119,12 +122,19 @@ async function handleSubmit(event: FormSubmitEvent<InferType<typeof schema>>) {
           name="password"
           auto-complete="current-password"
         />
-        <NuxtLink
-          :to="ROUTES.forgotPassword"
-          class="link-hover-dotted ml-auto w-fit text-sm text-gray-300"
-        >
-          Mot de passe oublié ?
-        </NuxtLink>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <UCheckbox
+            v-model="loginForm.rememberMe"
+            label="Se souvenir de moi"
+            :ui="{ label: 'text-sm font-normal text-gray-300' }"
+          />
+          <NuxtLink
+            :to="ROUTES.forgotPassword"
+            class="link-hover-dotted ml-auto w-fit text-sm text-gray-300"
+          >
+            Mot de passe oublié ?
+          </NuxtLink>
+        </div>
       </div>
 
       <UButton type="submit" class="w-full" trailing-icon="lucide:arrow-right">

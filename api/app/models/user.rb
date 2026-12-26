@@ -37,6 +37,9 @@ class User < ApplicationRecord
 
   # Without a visit for this long, the user is told about the releases by email rather than on the site only
   INACTIVITY_DELAY = 14.days
+  # The remember cookie is renewed on each visit (see ApiConcern#refresh_remember_me): the password is asked again
+  # after this period anyway, so that a stolen cookie cannot be used forever
+  REMEMBER_ME_MAX_PERIOD = 1.year
   # Visits are stored at most once per period, so that every request does not write the user
   LAST_SEEN_PRECISION = 1.hour
 
@@ -167,6 +170,18 @@ class User < ApplicationRecord
 
     update_columns(suspended_at: nil, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
     send_account_notice(:account_reactivated)
+  end
+
+  # remember_created_at is set on the first "Remember me" sign in and kept while the cookie is renewed
+  def remember_me?(token, generated_at)
+    super && remember_created_at.present? && remember_created_at.after?(REMEMBER_ME_MAX_PERIOD.ago)
+  end
+
+  # Devise keeps remember_created_at until the user signs out: once over the period, it is restarted
+  # on the next "Remember me" sign in, otherwise the new cookie would be refused right away
+  def remember_me!
+    self.remember_created_at = nil if remember_created_at&.before?(REMEMBER_ME_MAX_PERIOD.ago)
+    super
   end
 
   # Checked by Devise on sign in and on every request: a suspended user is signed out right away

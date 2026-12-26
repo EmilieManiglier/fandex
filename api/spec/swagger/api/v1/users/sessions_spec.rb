@@ -21,7 +21,8 @@ describe 'api/v1/users/sessions', type: :request do
             type: :object,
             properties: {
               email: { type: :string },
-              password: { type: :string }
+              password: { type: :string },
+              remember_me: { type: :boolean, description: 'keeps the user signed in for 30 days' }
             },
             required: ['email', 'password']
           }
@@ -30,6 +31,11 @@ describe 'api/v1/users/sessions', type: :request do
 
       response(201, 'successful') do
         let(:user) { { user: { email: existing_user.email, password: existing_user.password } } }
+        run_test!
+      end
+
+      response(201, 'successful') do
+        let(:user) { { user: { email: existing_user.email, password: existing_user.password, remember_me: true } } }
         run_test!
       end
 
