@@ -7,9 +7,8 @@ const emit = defineEmits<{ 'open-search': []; 'open-account': [] }>();
 const route = useRoute();
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
-const { listsCount, fetchListsCount, setListsCount } = useListsCount();
 
-type TabLink = { to: string; label: string; icon: string; badge?: number | null };
+type TabLink = { to: string; label: string; icon: string };
 
 // Search sits in the middle, the most reachable spot for the thumb: two tabs on each side
 const leftTabs: TabLink[] = [
@@ -23,8 +22,7 @@ const rightTabs = computed<TabLink[]>(() =>
         {
           to: ROUTES.profileLists,
           label: 'Mes listes',
-          icon: 'lucide:book-marked',
-          badge: listsCount.value
+          icon: 'lucide:book-marked'
         }
       ]
     : [
@@ -46,15 +44,6 @@ function isLinkActive(path: string): boolean {
 
   return route.path === path || route.path.startsWith(`${path}/`);
 }
-
-function syncListsCount() {
-  if (currentUser.value) fetchListsCount();
-  else setListsCount(null);
-}
-
-// Client side only: during SSR the request would not carry the session cookies
-onMounted(syncListsCount);
-watch(currentUser, syncListsCount);
 </script>
 
 <template>

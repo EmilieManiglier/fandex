@@ -10,6 +10,18 @@ const readingListLabels: Record<string, string> = {
   [WATCHED_SLUG]: 'Lu'
 };
 
+const watchingListLabels: Record<string, string> = {
+  [TO_WATCH_SLUG]: 'À voir',
+  [WATCHED_SLUG]: 'Vu'
+};
+
+export function statusListLabel(
+  slug: typeof TO_WATCH_SLUG | typeof WATCHED_SLUG,
+  workType: WorkType
+) {
+  return (READING_WORK_TYPES.includes(workType) ? readingListLabels : watchingListLabels)[slug]!;
+}
+
 // Default lists are named after watching ("À voir", "Vu"): use reading labels for mangas and manhwas,
 // unless the user renamed the list
 export function defaultListLabel(list: List, workType?: WorkType): string {

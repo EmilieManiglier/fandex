@@ -602,6 +602,18 @@ RSpec.describe User do
     end
   end
 
+  describe '#inactive_since?' do
+    it 'is true without recent activity' do
+      user = build(:user, created_at: 2.months.ago, last_seen_at: 1.month.ago)
+      expect(user.inactive_since?(2.weeks.ago)).to be(true)
+    end
+
+    it 'is false after a recent sign in' do
+      user = build(:user, created_at: 2.months.ago, last_seen_at: 1.month.ago, current_sign_in_at: 1.day.ago)
+      expect(user.inactive_since?(2.weeks.ago)).to be(false)
+    end
+  end
+
   describe '.inactive_since' do
     let!(:recent_visitor) { create(:user, last_seen_at: 1.day.ago) }
     let!(:old_visitor) { create(:user, created_at: 2.months.ago, last_seen_at: 1.month.ago) }

@@ -46,7 +46,8 @@ class UserDataExport < ApplicationService
                  'moderated_at' => :moderated_at, 'created_at' => :created_at, 'updated_at' => :updated_at },
     CommentReport => { 'reason' => :reason, 'message' => :message, 'status' => :status, 'created_at' => :reported_at },
     Notification => { 'released_on' => :released_on, 'read_at' => :read_at, 'emailed_at' => :emailed_at,
-                      'created_at' => :notified_at }
+                      'created_at' => :notified_at },
+    ReleaseAlert => { 'created_at' => :asked_at }
   }.freeze
 
   # Identifiers (replaced by the references to the works), counters and technical dates are left out everywhere
@@ -74,7 +75,8 @@ class UserDataExport < ApplicationService
     # The reported comment belongs to another user: only its work is exported
     CommentReport => ['id', 'user_id', 'comment_id', 'updated_at'],
     # A single kind of notification so far: the release of a work
-    Notification => ['id', 'user_id', 'work_id', 'kind', 'updated_at']
+    Notification => ['id', 'user_id', 'work_id', 'kind', 'updated_at'],
+    ReleaseAlert => ['id', 'user_id', 'work_id', 'updated_at']
   }.freeze
 
   def initialize(user:)
@@ -99,11 +101,18 @@ class UserDataExport < ApplicationService
       watch_counts: with_work(user.work_watch_counts),
       comments: with_work(user.comments.order(:created_at)),
       comment_reports: comment_reports,
-      release_notifications: with_work(user.notifications.order(:created_at))
+      **releases
     }.as_json
   end
 
   private
+
+  def releases
+    {
+      release_notifications: with_work(user.notifications.order(:created_at)),
+      release_alerts: with_work(user.release_alerts.order(:created_at))
+    }
+  end
 
   attr_reader :user
 

@@ -17,7 +17,6 @@ const open = defineModel<boolean>('open', { default: false });
 
 const apiFetch = useApiFetchRaw();
 const { transferWork } = useWorkList();
-const { setListsCount } = useListsCount();
 
 const lists = ref<List[]>([]);
 const isLoading = ref(false);
@@ -82,7 +81,6 @@ async function loadLists() {
       query: { view: 'with_work_slugs' }
     });
     lists.value = data.lists;
-    setListsCount(data.lists.length);
   } finally {
     isLoading.value = false;
   }

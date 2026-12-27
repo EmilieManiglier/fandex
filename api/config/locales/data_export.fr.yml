@@ -20,6 +20,7 @@ fr:
       comments: Commentaires
       comment_reports: Commentaires signalés
       release_notifications: Notifications de sortie
+      release_alerts: Alertes de sortie
     fields:
       email: Adresse email
       pending_email: Nouvelle adresse email en attente de confirmation
@@ -69,6 +70,7 @@ fr:
       read_at: Lue le
       emailed_at: Envoyée par email le
       notified_at: Notifiée le
+      asked_at: Demandée le
       work: Œuvre
       season: Saison
     values:

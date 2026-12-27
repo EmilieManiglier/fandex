@@ -1367,7 +1367,8 @@ RSpec.describe Api::V1::WorksController do
       let(:nullable_fields) do
         ['chapter_count', 'episode_count', 'global_rating', 'original_language', 'parent_work_id', 'release_year',
          'season_number', 'status', 'synopsis', 'poster', 'banner', 'user_rating', 'user_watch_date', 'parent_work',
-         'franchise', 'unit_count_updated_on', 'runtime', 'user_watch_count', 'user_list_status']
+         'franchise', 'unit_count_updated_on', 'runtime', 'user_watch_count', 'user_list_status',
+         'user_release_alert', 'user_main_list_status']
       end
 
       before { get "/api/v1/works/#{work.slug}" }
@@ -1603,6 +1604,66 @@ RSpec.describe Api::V1::WorksController do
 
       it 'returns no user watch count' do
         expect(json_response['user_watch_count']).to be_nil
+      end
+    end
+
+    context 'when the work is upcoming' do
+      let!(:work) { create(:work, status: 'upcoming', release_date: 1.month.from_now.to_date) }
+
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'tells that a release alert can be asked' do
+        expect(json_response['upcoming_release']).to be(true)
+      end
+    end
+
+    context 'when the work is released' do
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'tells that no release alert can be asked' do
+        expect(json_response['upcoming_release']).to be(false)
+      end
+    end
+
+    context 'when the main work of a season is in the "Vu" list of the current user' do
+      include_context 'with authenticated user'
+
+      let(:main_work) { create(:work, work_type: 'serie') }
+      let!(:work) { create(:work, work_type: 'serie', parent_work: main_work, season_number: 2) }
+
+      before do
+        create(:work, work_type: 'serie', parent_work: main_work, season_number: 1)
+        create(:list_work, list: user.lists.find_by!(slug: List::WATCHED_SLUG), work: main_work)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the list status of the main work' do
+        expect(json_response['user_main_list_status']).to eq(List::WATCHED_SLUG)
+      end
+    end
+
+    context 'when the current user asked a release alert for the work' do
+      include_context 'with authenticated user'
+
+      let!(:work) { create(:release_alert, user: user).work }
+
+      before { get "/api/v1/works/#{work.slug}" }
+
+      it 'returns the alert' do
+        expect(json_response['user_release_alert']).to be(true)
+      end
+    end
+
+    context 'when the current user asked no release alert for the work' do
+      include_context 'with authenticated user'
+
+      before do
+        create(:release_alert, work: work.tap { it.update!(status: 'upcoming', release_date: 1.month.from_now) })
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns no alert' do
+        expect(json_response['user_release_alert']).to be(false)
       end
     end
 

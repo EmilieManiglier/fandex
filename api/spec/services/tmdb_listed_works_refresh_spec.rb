@@ -51,6 +51,14 @@ RSpec.describe TmdbListedWorksRefresh do
     expect(refresh).to eq({ refreshed: 1, failed: 0 })
   end
 
+  it 'refreshes a work with a release alert, even in no list' do
+    alerted = create(:work, work_type: 'movie', tmdb_id: 14, status: 'upcoming', release_date: Date.new(2027, 3, 1))
+    create(:release_alert, work: alerted)
+    allow(client).to receive(:movie_details).with(14).and_return(movie_details.merge('id' => 14))
+    refresh
+    expect(client).to have_received(:movie_details).with(14)
+  end
+
   it 'leaves out the works no list holds' do
     create(:work, work_type: 'movie', tmdb_id: 11, status: 'upcoming', release_date: Date.new(2027, 3, 1))
     refresh

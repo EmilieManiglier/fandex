@@ -165,6 +165,39 @@ RSpec.describe WorkProgress do
       expect(to_watch_list.works).to include(work)
     end
 
+    it 'adds the work back when its last chapter is read after the user removed it from "Vu"' do
+      described_class.track(user: user, work: work, current_unit: 3)
+      watched_list.list_works.destroy_all
+      described_class.track(user: user, work: work, current_unit: 10)
+
+      expect(watched_list.works).to include(work)
+    end
+
+    it 'moves the work from "À voir" to "Vu" when its last chapter is read' do
+      described_class.track(user: user, work: work, current_unit: 3)
+      to_watch_list = user.lists.find_by!(slug: List::TO_WATCH_SLUG)
+      to_watch_list.list_works.create!(work: work)
+      described_class.track(user: user, work: work, current_unit: 10)
+
+      expect(to_watch_list.works).not_to include(work)
+    end
+
+    it 'does not add the work back when the progression goes on before the last chapter' do
+      described_class.track(user: user, work: work, current_unit: 3)
+      watched_list.list_works.destroy_all
+      described_class.track(user: user, work: work, current_unit: 9)
+
+      expect(watched_list.works).not_to include(work)
+    end
+
+    it 'does not add the work back when the last chapter was already read' do
+      described_class.track(user: user, work: work, current_unit: 10)
+      watched_list.list_works.destroy_all
+      described_class.track(user: user, work: work, current_unit: 10)
+
+      expect(watched_list.works).not_to include(work)
+    end
+
     it 'adds the work again when started over from 0' do
       described_class.track(user: user, work: work, current_unit: 1)
       described_class.track(user: user, work: work, current_unit: 0)
