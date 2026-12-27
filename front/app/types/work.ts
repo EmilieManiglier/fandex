@@ -82,6 +82,12 @@ export type Work = {
   // Seasons of a main work the user can still mark as watched at once, null without user or seasons
   user_seasons_left_count?: number | null;
   user_watch_date?: WorkWatchDate | null;
+  // Not released yet: a release alert can be asked (work page only)
+  upcoming_release?: boolean;
+  // Whether the user asked to be told of the release by email, null when signed out
+  user_release_alert?: boolean | null;
+  // Default list holding the main work ("À voir" or "Vu"): the one of the main work on a season page
+  user_main_list_status?: typeof WATCHED_SLUG | typeof TO_WATCH_SLUG | null;
   // Default list holding the work for the user, null when in none of them
   user_list_status?: typeof WATCHED_SLUG | typeof TO_WATCH_SLUG | null;
   user_watch_count?: number | null;

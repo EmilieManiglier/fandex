@@ -211,20 +211,22 @@ fr:
     releases:
       subject:
         one: « %{work} » vient de sortir
-        other: "%{count} œuvres de vos listes viennent de sortir"
+        other: "%{count} œuvres que vous suivez viennent de sortir"
       preheader:
-        one: Une œuvre de vos listes vient de sortir.
-        other: "%{count} œuvres de vos listes viennent de sortir."
+        one: Une œuvre que vous suivez vient de sortir.
+        other: "%{count} œuvres que vous suivez viennent de sortir."
       eyebrow: Nouvelles sorties
       title:
-        one: Une œuvre de vos listes est sortie
-        other: Des œuvres de vos listes sont sorties
+        one: Une œuvre que vous suivez est sortie
+        other: Des œuvres que vous suivez sont sorties
       hello: Bonjour %{username},
       text1:
-        one: "Pendant votre absence, une œuvre de vos listes est sortie :"
-        other: "Pendant votre absence, %{count} œuvres de vos listes sont sorties :"
+        one: "Bonne nouvelle, une œuvre que vous suivez est sortie :"
+        other: "Bonne nouvelle, %{count} œuvres que vous suivez sont sorties :"
       season_title: "%{work} - Saison %{number}"
       released_on: sortie le %{date}
       see_lists: Voir mes listes
-      settings: "Vous ne souhaitez plus recevoir ces emails ?"
+      settings: >-
+        Vous recevez cet email pour les œuvres de vos listes ou celles dont vous avez demandé
+        l'alerte de sortie. Vous ne souhaitez plus recevoir les sorties de vos listes ?
       settings_link: Gérer mes préférences

@@ -146,7 +146,7 @@ RSpec.describe ReleaseNotifier do
     it 'gathers the releases of a user in a single email' do
       add_to_list(create(:work, release_date: today - 1))
       notify
-      expect(ActionMailer::Base.deliveries.last.subject).to end_with('2 œuvres de vos listes viennent de sortir')
+      expect(ActionMailer::Base.deliveries.last.subject).to end_with('2 œuvres que vous suivez viennent de sortir')
     end
 
     context 'when an email fails' do
@@ -163,6 +163,80 @@ RSpec.describe ReleaseNotifier do
       it 'reports the error' do
         notify
         expect(Sentry).to have_received(:capture_exception)
+      end
+    end
+  end
+
+  describe 'release alerts' do
+    # Asked while the work was upcoming: it is released now
+    def alert(work)
+      build(:release_alert, user: user, work: work).tap { it.save!(validate: false) }
+    end
+
+    before { user.update!(last_seen_at: 1.hour.ago, release_email_notifications: false) }
+
+    it 'notifies a released work the user asked an alert for' do
+      alert(movie)
+      notify
+      expect(user.notifications.pluck(:work_id)).to eq([movie.id])
+    end
+
+    it 'sends the alert by email even to a user who visited the site recently and turned the emails off' do
+      alert(movie)
+      expect { notify }.to change(ActionMailer::Base.deliveries, :count).by(1)
+    end
+
+    it 'deletes the alert once sent' do
+      alert(movie)
+      notify
+      expect(user.release_alerts).to be_empty
+    end
+
+    it 'gathers the alerted works released the same day in a single email' do
+      alert(movie)
+      alert(create(:work, release_date: today))
+      notify
+      expect(ActionMailer::Base.deliveries.last.subject).to end_with('2 œuvres que vous suivez viennent de sortir')
+    end
+
+    it 'leaves out of the email the listed works of a user who visited the site recently' do
+      alert(movie)
+      add_to_list(create(:work, title: 'Listed only', release_date: today))
+      notify
+      expect(ActionMailer::Base.deliveries.last.text_part.body.decoded).not_to include('Listed only')
+    end
+
+    it 'adds the listed works to the email of an inactive user who wants them' do
+      user.update!(last_seen_at: 1.month.ago, release_email_notifications: true)
+      alert(movie)
+      add_to_list(create(:work, title: 'Listed only', release_date: today))
+      notify
+      expect(ActionMailer::Base.deliveries.last.text_part.body.decoded).to include('Listed only')
+    end
+
+    it 'sends a single notification for a work both listed and alerted' do
+      alert(movie)
+      add_to_list(movie)
+      notify
+      expect(user.notifications.count).to eq(1)
+    end
+
+    it 'keeps the alert of a work not released yet' do
+      upcoming = create(:release_alert, user: user)
+      notify
+      expect(user.release_alerts).to contain_exactly(upcoming)
+    end
+
+    context 'when the email fails' do
+      before do
+        allow(ReleaseMailer).to receive(:releases).and_raise(StandardError, 'Mailjet is down')
+        allow(Sentry).to receive(:capture_exception)
+      end
+
+      it 'keeps the alert to send it on the next run' do
+        alert(movie)
+        notify
+        expect(user.release_alerts.count).to eq(1)
       end
     end
   end

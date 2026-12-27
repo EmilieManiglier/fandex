@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-# Refreshes from TMDB the works of the users' lists whose release may still change: upcoming works, works without
-# release date and works released recently are refreshed daily, the other ongoing works weekly (a show can stay
-# ongoing for years). Their release date, status, rating and images are
-# updated, and the TV shows get their new seasons, so that the release notifications (see ReleaseNotifier) rely
-# on up to date dates even for the works the TMDB syncs, ranked by popularity, never reach.
+# Refreshes from TMDB the works of the users' lists, or with a release alert, whose release may still change:
+# upcoming works, works without release date and works released recently are refreshed daily, the other ongoing
+# works weekly (a show can stay ongoing for years). Their release date, status, rating and images are updated,
+# and the TV shows get their new seasons, so that the release notifications (see ReleaseNotifier) rely on up to
+# date dates even for the works the TMDB syncs, ranked by popularity, never reach.
 # The titles are left as they are: TMDB details may be in another script than the title already chosen.
 class TmdbListedWorksRefresh < ApplicationService
   WORK_TYPES = ['movie', 'serie', 'anime'].freeze
@@ -30,11 +30,11 @@ class TmdbListedWorksRefresh < ApplicationService
 
   def works
     tmdb_works = Work.where(parent_work_id: nil, work_type: WORK_TYPES).where.not(tmdb_id: nil)
-    listed_ids = ListWork.select(:work_id)
-    # A season listed on its own stands for its main work
-    listed = tmdb_works.where(id: listed_ids)
-                       .or(tmdb_works.where(id: Work.where(id: listed_ids).select(:parent_work_id)))
-    listed.and(due_works)
+    followed = Work.where(id: ListWork.select(:work_id)).or(Work.where(id: ReleaseAlert.select(:work_id)))
+    # A season listed or alerted on its own stands for its main work
+    tmdb_works.where(id: followed.select(:id))
+              .or(tmdb_works.where(id: followed.select(:parent_work_id)))
+              .and(due_works)
   end
 
   def due_works

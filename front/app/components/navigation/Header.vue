@@ -13,7 +13,6 @@ const accountSheetOpen = ref(false);
 const desktopSearchBar = useTemplateRef('desktopSearchBar');
 
 const isMobile = computed(() => $viewport.isLessThan('desktop'));
-const { listsCount } = useListsCount();
 const { isHeaderHidden, trackScroll, revealHeader } = useHeaderVisibility();
 const header = useTemplateRef('header');
 
@@ -21,10 +20,8 @@ trackScroll(header);
 
 // The logo leads home: only the main sections are listed next to it
 const navLinks = computed(() => [
-  { to: ROUTES.catalogue, label: 'Catalogue', badge: null },
-  ...(currentUser.value
-    ? [{ to: ROUTES.profileLists, label: 'Mes listes', badge: listsCount.value }]
-    : [])
+  { to: ROUTES.catalogue, label: 'Catalogue' },
+  ...(currentUser.value ? [{ to: ROUTES.profileLists, label: 'Mes listes' }] : [])
 ]);
 
 // Cmd + K on macOS, Ctrl + K on other OS (handled by Nuxt UI)
@@ -61,32 +58,14 @@ function isLinkActive(path: string): boolean {
             :to="link.to"
             variant="ghost"
             :color="isLinkActive(link.to) ? 'primary' : 'neutral'"
-            class="gap-2 text-sm whitespace-nowrap"
+            class="text-sm whitespace-nowrap"
           >
             {{ link.label }}
-            <span
-              v-if="link.badge"
-              class="bg-secondary text-ink min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-bold"
-            >
-              {{ link.badge }}
-              <span class="sr-only">listes</span>
-            </span>
           </UButton>
         </li>
       </ul>
 
       <div class="flex grow items-center justify-end gap-4 lg:gap-6">
-        <UButton
-          color="neutral"
-          variant="ghost"
-          icon="lucide:search"
-          class="shrink-0 lg:hidden"
-          :ui="{ base: 'rounded-full w-12 h-12' }"
-          aria-label="Ouvrir la recherche"
-          aria-haspopup="dialog"
-          @click="mobileSearchOpen = true"
-        />
-
         <NavigationSearchBar
           ref="desktopSearchBar"
           class="hidden max-w-xl lg:block"
@@ -95,7 +74,7 @@ function isLinkActive(path: string): boolean {
 
         <NavigationNotificationBell />
 
-        <ThemeToggle />
+        <ThemeToggle v-if="!currentUser" />
 
         <div class="hidden lg:block">
           <UserDropdown v-if="currentUser" />

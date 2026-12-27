@@ -15,6 +15,7 @@ const props = defineProps<{ work: Work }>();
 const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const apiFetch = useApiFetchRaw();
+const { notifyWorkChanged } = useWorkChanged();
 
 const unit = computed(() => progressUnitByWorkType[props.work.work_type]);
 const unitLabels = computed(() => (unit.value ? progressUnitLabels[unit.value] : null));
@@ -68,7 +69,16 @@ async function saveProgress() {
       method: 'PUT',
       body: { current_unit: value }
     });
+    const justStarted = savedUnit.value === 0 && progress.current_unit > 0;
+    const justCompleted =
+      !!total.value && savedUnit.value < total.value && progress.current_unit >= total.value;
     savedUnit.value = progress.current_unit;
+
+    // The API puts the work in "Vu" from the first episode or chapter, and again once the last one is reached:
+    // the page reloads the work, so that the "À voir" / "Vu" buttons follow
+    if (justStarted || justCompleted) {
+      notifyWorkChanged(props.work);
+    }
   } catch {
     // Only roll back when nothing newer was entered meanwhile, the pending save will retry it
     if (currentUnit.value === value) currentUnit.value = savedUnit.value;
@@ -114,17 +124,17 @@ function markAsCompleted() {
         <span class="text-sm text-gray-300">
           {{ total ? `/ ${total} ${unitLabels.plural}` : `${unitLabels.plural} (total inconnu)` }}
         </span>
+      </div>
+
+      <div v-if="percentage !== null" class="flex w-full items-center gap-3">
+        <UProgress :model-value="percentage" :max="100" size="sm" class="flex-1" />
         <UIcon
           v-if="isSaving"
           name="i-lucide-loader-circle"
           class="size-4 animate-spin text-gray-300"
           aria-hidden="true"
         />
-      </div>
-
-      <div v-if="percentage !== null" class="flex w-full items-center gap-3">
-        <UProgress :model-value="percentage" :max="100" size="sm" class="flex-1" />
-        <span class="text-sm font-bold">{{ percentage }} %</span>
+        <span v-else class="text-sm font-bold">{{ percentage }} %</span>
       </div>
 
       <UButton

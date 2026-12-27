@@ -64,7 +64,7 @@ RSpec.describe ReleaseMailer do
       before { notifications << create(:notification, user: user, work: create(:work, title: 'Arcane')) }
 
       it 'counts the works in its title' do
-        expect(mail.subject).to end_with('2 œuvres de vos listes viennent de sortir')
+        expect(mail.subject).to end_with('2 œuvres que vous suivez viennent de sortir')
       end
 
       it 'lists every work' do

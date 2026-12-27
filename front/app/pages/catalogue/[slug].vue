@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { type Work } from '~/types/work';
+import type { ListableWork } from '~/composables/useAddToListModal';
 import { useAuthStore } from '~/stores/auth';
 import { ROUTES } from '~/constants/routeNames';
 import SectionCast from './-components/SectionCast.vue';
@@ -46,16 +47,26 @@ onMounted(loadComments);
 // Signing in adds the private comments of the user, signing out removes them
 watch(isAuthenticated, loadComments);
 
-const { work: listedWork, savedAt: listsSavedAt } = useAddToListModal();
-watch(listsSavedAt, () => {
+// Whether a work changed elsewhere (a card, the lists modal, a component of the page) is shown on this page
+function isShownOnPage(changedWork: ListableWork | null) {
   const pageSlugs = [work.value.slug, work.value.parent_work?.slug];
-  const listedSlugs = [listedWork.value?.slug, listedWork.value?.parent_work?.slug];
+  const changedSlugs = [changedWork?.slug, changedWork?.parent_work?.slug];
 
   // A season card only knows the id of its main work, which default lists hold instead of the season
   const isSeasonOfPage =
-    !!listedWork.value?.parent_work_id && listedWork.value.parent_work_id === work.value.id;
+    !!changedWork?.parent_work_id && changedWork.parent_work_id === work.value.id;
 
-  if (isSeasonOfPage || listedSlugs.some((slug) => slug && pageSlugs.includes(slug))) refreshWork();
+  return isSeasonOfPage || changedSlugs.some((slug) => slug && pageSlugs.includes(slug));
+}
+
+const { work: listedWork, savedAt: listsSavedAt } = useAddToListModal();
+watch(listsSavedAt, () => {
+  if (isShownOnPage(listedWork.value)) refreshWork();
+});
+
+const { lastChange: lastWorkChange } = useWorkChanged();
+watch(lastWorkChange, (change) => {
+  if (change && isShownOnPage(change.work)) refreshWork();
 });
 
 useSeoMeta({

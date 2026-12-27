@@ -95,6 +95,11 @@ RSpec.describe UserDataExport do
       .to include('released_on' => '2026-12-21', 'work' => include('title' => 'Dune'))
   end
 
+  it 'exports the release alerts' do
+    create(:release_alert, user: user, work: create(:work, title: 'Avatar 4', release_date: 1.year.from_now))
+    expect(export['release_alerts'].first['work']).to include('title' => 'Avatar 4')
+  end
+
   it 'does not export the data of other users' do
     create(:comment, work: work)
     expect(export['comments']).to be_empty

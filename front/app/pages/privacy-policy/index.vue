@@ -65,7 +65,8 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
       <p>
         Lorsqu’une œuvre de vos listes sort, une notification est enregistrée pour votre compte :
         l’œuvre concernée, sa date de sortie, la date à laquelle vous l’avez lue et, le cas échéant,
-        la date à laquelle elle vous a été envoyée par e-mail.
+        la date à laquelle elle vous a été envoyée par e-mail. Si vous demandez une alerte de sortie
+        sur une œuvre à venir, l’œuvre et la date de votre demande sont également enregistrées.
       </p>
 
       <h3>Signalements de commentaires</h3>
@@ -117,8 +118,9 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
           <strong>Vous prévenir des sorties des œuvres de vos listes</strong> : notification sur le
           site et, si vous ne vous êtes pas connecté depuis deux semaines, e-mail récapitulatif que
           vous pouvez désactiver dans
-          <NuxtLink :to="ROUTES.profilePreferences">vos préférences</NuxtLink> : exécution des
-          conditions d’utilisation.
+          <NuxtLink :to="ROUTES.profilePreferences">vos préférences</NuxtLink>, et e-mail dès la
+          sortie des œuvres pour lesquelles vous avez demandé une alerte : exécution des conditions
+          d’utilisation.
         </li>
         <li>
           <strong>Modérer les commentaires publics</strong> (traitement des signalements, masquage
@@ -210,6 +212,10 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         </li>
         <li>adresses IP utilisées pour limiter les abus : une heure au maximum ;</li>
         <li>notifications de sortie : 30 jours, qu’elles aient été lues ou non ;</li>
+        <li>
+          alertes de sortie : jusqu’à l’envoi de l’e-mail de sortie ou jusqu’à leur annulation, et
+          au plus 30 jours après la date de sortie de l’œuvre ;
+        </li>
         <li>rapports d’erreurs techniques : 90 jours au maximum ;</li>
         <li>code de confirmation de l’adresse e-mail : valable trente minutes ;</li>
         <li>lien de réinitialisation du mot de passe : valable six heures ;</li>

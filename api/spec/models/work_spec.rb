@@ -487,4 +487,22 @@ RSpec.describe Work do
       expect(described_class.tmdb_tv_shows).to contain_exactly(show)
     end
   end
+
+  describe '#upcoming_release?' do
+    it 'is true for an upcoming work' do
+      expect(build(:work, status: 'upcoming', release_date: nil)).to be_upcoming_release
+    end
+
+    it 'is true for a work released in the future' do
+      expect(build(:work, status: 'ongoing', release_date: 1.day.from_now.to_date)).to be_upcoming_release
+    end
+
+    it 'is false for a work released today' do
+      expect(build(:work, status: 'finished', release_date: Date.current)).not_to be_upcoming_release
+    end
+
+    it 'is false for a work without release date nor upcoming status' do
+      expect(build(:work, status: 'ongoing', release_date: nil)).not_to be_upcoming_release
+    end
+  end
 end

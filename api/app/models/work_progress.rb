@@ -20,7 +20,7 @@ class WorkProgress < ApplicationRecord
       User.where(id: user.id).lock.pick(:id)
       progress = find_or_initialize_by(user: user, work: work)
       saved = progress.update(current_unit: current_unit)
-      add_to_watched_list(user: user, work: work) if saved && progress.just_started?
+      add_to_watched_list(user: user, work: work) if saved && (progress.just_started? || progress.just_completed?)
       progress
     end
   end
@@ -55,8 +55,9 @@ class WorkProgress < ApplicationRecord
     work.seasons.to_a.select { |season| season.aired? && known_total_of(season) }
   end
 
-  # A work goes to the "Vu" list of the user from the first episode or chapter, which removes it from "À voir".
-  # Only once: a user who moves it back to "À voir" keeps it there while going on.
+  # A work goes to the "Vu" list of the user from the first episode or chapter, which removes it from "À voir",
+  # and again once its last episode or chapter is reached: a user who moves it back to "À voir" keeps it there
+  # while going on, until they finish it.
   # Default lists hold main works only: a season adds its main work. Lists deleted before default lists were
   # locked are not created again.
   def self.add_to_watched_list(user:, work:)
@@ -183,6 +184,12 @@ class WorkProgress < ApplicationRecord
   # The first episode watched or chapter read was just saved, the progression being new or at 0 before
   def just_started?
     current_unit.to_i.positive? && current_unit_before_last_save.to_i.zero?
+  end
+
+  # The last episode or chapter has just been reached (never when the total is unknown)
+  def just_completed?
+    total = known_total
+    !total.nil? && current_unit.to_i >= total && current_unit_before_last_save.to_i < total
   end
 
   # Percentage of the work completed, nil when the total is unknown (e.g. an ongoing manga)

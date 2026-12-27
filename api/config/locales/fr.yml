@@ -23,6 +23,8 @@ fr:
         one: CGU
         other: CGU
     attributes:
+      release_alert:
+        work: L'œuvre
       admin_user:
         current_sign_in_at: Date de la connexion actuelle
         sign_in_count: Nombre de connexions
@@ -59,6 +61,10 @@ fr:
             name:
               taken: est déjà utilisé par une autre de vos listes
               reserved: est réservé à votre liste de favoris
+        release_alert:
+          attributes:
+            work:
+              not_upcoming: est déjà sortie, aucune alerte de sortie n'est possible
         user:
           attributes:
             confirmation_code:

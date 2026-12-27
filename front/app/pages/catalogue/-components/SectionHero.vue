@@ -174,7 +174,7 @@ const breadcrumbUi = {
             <UBadge color="neutral">
               {{ workStatus }}
             </UBadge>
-            <UBadge v-if="runtimeLabel" color="neutral" variant="outline" icon="lucide:clock">
+            <UBadge v-if="runtimeLabel" color="neutral" icon="lucide:clock">
               {{ runtimeLabel }}
             </UBadge>
           </div>

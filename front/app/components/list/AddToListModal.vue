@@ -11,7 +11,6 @@ const props = defineProps<{ work: ListableWork }>();
 const open = defineModel<boolean>('open', { default: false });
 
 const { removeWorkFromList, addWorkToList } = useWorkList();
-const { setListsCount } = useListsCount();
 const { notifySaved } = useAddToListModal();
 
 // Loaded when the modal opens, so that the lists and their works are up to date
@@ -140,8 +139,6 @@ async function saveLists() {
 async function onCreateList() {
   showListForm.value = false;
   await refreshLists();
-  // Keeps the "Mes listes" counters of the navigation in sync with the new list
-  if (listsData.value) setListsCount(listsData.value.lists.length);
 }
 </script>
 

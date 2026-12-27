@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -184,6 +184,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.index ["season_id"], name: "index_ratings_on_season_id"
     t.index ["user_id", "season_id"], name: "index_ratings_on_user_id_and_season_id", unique: true
     t.index ["user_id"], name: "index_ratings_on_user_id"
+  end
+
+  create_table "release_alerts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "work_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "work_id"], name: "index_release_alerts_on_user_id_and_work_id", unique: true
+    t.index ["work_id"], name: "index_release_alerts_on_work_id"
   end
 
   create_table "seasons", force: :cascade do |t|
@@ -427,6 +436,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
   add_foreign_key "notifications", "works", on_delete: :cascade
   add_foreign_key "ratings", "seasons"
   add_foreign_key "ratings", "users"
+  add_foreign_key "release_alerts", "users", on_delete: :cascade
+  add_foreign_key "release_alerts", "works", on_delete: :cascade
   add_foreign_key "seasons", "works"
   add_foreign_key "user_season_entries", "lists"
   add_foreign_key "user_season_entries", "seasons"

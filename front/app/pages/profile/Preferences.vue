@@ -61,7 +61,7 @@ async function handleContentSubmit() {
         :model-value="currentUser?.release_email_notifications ?? true"
         :disabled="isSavingReleaseEmails"
         label="Recevoir les sorties par email"
-        description="Les sorties s’affichent toujours dans vos notifications sur Fandex. Si vous ne vous êtes pas connecté depuis deux semaines, elles vous sont aussi envoyées par email."
+        description="Les sorties s’affichent toujours dans vos notifications sur Fandex. Si vous ne vous êtes pas connecté depuis deux semaines, elles vous sont aussi envoyées par email. Les alertes de sortie demandées sur une œuvre à venir sont toujours envoyées par email."
         :ui="{ root: 'min-h-11 items-center' }"
         @update:model-value="handleReleaseEmailsChange"
       />

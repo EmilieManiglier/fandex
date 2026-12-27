@@ -74,12 +74,31 @@ class WorkSerializer < ApplicationSerializer
       WorkWatchCount.count_for(user: options[:current_user], work: work, watched: watched)
     end
 
+    field :user_release_alert, default: nil do |work, options|
+      options[:current_user]&.release_alerts&.exists?(work: work)
+    end
+
     field :user_watch_date, default: nil do |work, options|
       WorkWatchDate.summary_for(user: options[:current_user], work: work)
     end
   end
 
+  view :page_actions do
+    # Not released yet: the user can ask for a release alert
+    field :upcoming_release, &:upcoming_release?
+
+    # Default list holding the main work for the user ("watched", "to-watch" or null): default lists hold main
+    # works only, so a season page shows the status of its main work
+    field :user_main_list_status, default: nil do |work, options|
+      next WorkSerializer.list_status_of(work, options) unless work.parent_work
+
+      ListWork.status_slug_for(user: options[:current_user], work: work.parent_work)
+    end
+  end
+
   view :show do
+    include_view :page_actions
+
     # Date on which an admin checked the number of episodes or chapters
     field :unit_count_updated_on, default: nil
 

@@ -20,6 +20,7 @@ class Work < ApplicationRecord
   has_many :comments, dependent: :destroy
   # Deleted in one query: they have no destroy callbacks
   has_many :notifications, dependent: :delete_all
+  has_many :release_alerts, dependent: :delete_all
   has_many :duplicate_reports, class_name: 'WorkDuplicate', dependent: :destroy
   has_many :reported_as_duplicate, class_name: 'WorkDuplicate', foreign_key: :duplicate_work_id,
                                    dependent: :destroy, inverse_of: :duplicate_work
@@ -208,6 +209,12 @@ class Work < ApplicationRecord
   # A season has no franchise of its own: it belongs to the franchise of its main work
   def resolved_franchise
     franchise || parent_work&.franchise
+  end
+
+  # Not released yet: a release alert can be asked for it (see ReleaseAlert). A known release date prevails over
+  # the status, which may be out of date (e.g. a work created by hand still "upcoming" once released)
+  def upcoming_release?
+    release_date ? release_date.after?(Date.current) : upcoming?
   end
 
   def progress_unit

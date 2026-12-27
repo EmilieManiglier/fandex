@@ -25,6 +25,7 @@ class User < ApplicationRecord
   has_many :comments, dependent: :delete_all
   has_many :comment_reports, dependent: :delete_all
   has_many :notifications, dependent: :delete_all
+  has_many :release_alerts, dependent: :delete_all
 
   has_one_attached :avatar_image
 
@@ -141,6 +142,11 @@ class User < ApplicationRecord
   # GREATEST ignores NULL values in PostgreSQL: the latest known activity wins.
   def self.inactive_since(time)
     where('GREATEST(users.last_seen_at, users.current_sign_in_at, users.created_at) < ?', time)
+  end
+
+  # Same rule as .inactive_since, for a user already loaded
+  def inactive_since?(time)
+    [last_seen_at, current_sign_in_at, created_at].compact.max.before?(time)
   end
 
   # The user is told by email, with the comment of the admin if any. Suspending again sends nothing.
