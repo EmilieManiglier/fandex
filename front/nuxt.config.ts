@@ -74,7 +74,10 @@ export default defineNuxtConfig({
     '/profil/mes-informations': { redirect: { to: '/profil', statusCode: 301 } },
     // The browser must always get the latest service worker to pick up its updates
     '/sw.js': { headers: { 'cache-control': 'no-cache' } },
-    '/manifest.webmanifest': { headers: { 'content-type': 'application/manifest+json' } }
+    '/manifest.webmanifest': { headers: { 'content-type': 'application/manifest+json' } },
+    // App shell served by the service worker when the PWA is launched: it shows the loader at once instead
+    // of a blank screen while the SSR waits for the API, and holds no user data so it is cached until the next deployment
+    '/pwa-shell': { ssr: false, isr: true }
   },
   runtimeConfig: {
     public: {

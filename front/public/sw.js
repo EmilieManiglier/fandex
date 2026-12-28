@@ -3,6 +3,8 @@
 const VERSION = 'v1';
 const STATIC_CACHE = `fandex-static-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
+// Rendered without SSR, it shows a loader at once and lets the app load the page in the browser
+const PWA_SHELL_URL = '/pwa-shell';
 
 const PRECACHED_URLS = [
   OFFLINE_URL,
@@ -38,9 +40,9 @@ self.addEventListener('activate', (event) => {
 
 // Pages are never cached: they may hold the data of a signed in user and reference build assets
 // that a new deployment removes. The offline page is served when the network is unreachable.
-async function networkOrOffline(event) {
+async function networkOrOffline(fetchPage) {
   try {
-    return (await event.preloadResponse) ?? (await fetch(event.request));
+    return await fetchPage();
   } catch {
     return (
       (await caches.match(OFFLINE_URL)) ??
@@ -50,6 +52,11 @@ async function networkOrOffline(event) {
       })
     );
   }
+}
+
+// The launch of the installed app, as set by the start_url of the manifest
+function isPwaLaunch(url) {
+  return url.pathname === '/' && url.searchParams.get('source') === 'pwa';
 }
 
 // Serves the cached file at once and refreshes it in the background, so that a new logo shows up
@@ -78,8 +85,23 @@ self.addEventListener('fetch', (event) => {
   // The API, the images, the build assets and every other origin are left to the browser
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
+  if (request.mode === 'navigate' && isPwaLaunch(url)) {
+    // The preloaded SSR page is not used, it is awaited so that the browser does not report it as cancelled
+    if (event.preloadResponse) event.waitUntil(event.preloadResponse.catch(() => undefined));
+    event.respondWith(
+      networkOrOffline(async () => {
+        const shell = await fetch(PWA_SHELL_URL);
+        // Falls back to the SSR page rather than showing an error
+        return shell.ok ? shell : fetch(request);
+      })
+    );
+    return;
+  }
+
   if (request.mode === 'navigate') {
-    event.respondWith(networkOrOffline(event));
+    event.respondWith(
+      networkOrOffline(async () => (await event.preloadResponse) ?? fetch(request))
+    );
     return;
   }
 
