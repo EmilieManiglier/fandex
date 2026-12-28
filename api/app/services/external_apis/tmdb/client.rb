@@ -52,9 +52,18 @@ module ExternalApis
 
       # Get TV show details by TMDB ID
       # @param tmdb_id [Integer] TMDB TV show ID
+      # @param append_to_response [String, nil] Other data returned by the same request, e.g. 'alternative_titles'
       # @return [Hash] TV show details
-      def tv_details(tmdb_id)
-        get("tv/#{tmdb_id}", { language: 'fr-FR' })
+      def tv_details(tmdb_id, append_to_response: nil)
+        get("tv/#{tmdb_id}", { language: 'fr-FR', append_to_response: append_to_response }.compact)
+      end
+
+      # Get the alternative titles of a movie or TV show, by country
+      # @param type [Symbol] :movie or :tv
+      # @param tmdb_id [Integer] TMDB movie or TV show ID
+      # @return [Hash] Titles under 'titles' (movie) or 'results' (TV show)
+      def alternative_titles(type, tmdb_id)
+        get("#{type}/#{tmdb_id}/alternative_titles")
       end
 
       # Get the details of a movie or TV show with its credits and keywords, in a single request. TV shows get

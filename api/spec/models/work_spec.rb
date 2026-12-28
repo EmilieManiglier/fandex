@@ -30,6 +30,15 @@ RSpec.describe Work do
     end
   end
 
+  describe '#add_alternative_titles' do
+    it 'skips the titles already known whatever their case and accents' do
+      work = build(:work, title: 'The Dawn of the Witch', alternative_titles: ['Mahōtsukai Reimeiki'])
+      work.add_alternative_titles(['the dawn of the witch', 'Mahotsukai Reimeiki', 'Mahoutsukai Reimeiki'])
+
+      expect(work.alternative_titles).to eq(['Mahōtsukai Reimeiki', 'Mahoutsukai Reimeiki'])
+    end
+  end
+
   describe 'tmdb_id uniqueness' do
     it 'rejects a second movie with the same TMDB id' do
       create(:work, work_type: 'movie', tmdb_id: 68_734)

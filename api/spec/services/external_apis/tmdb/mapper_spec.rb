@@ -50,6 +50,19 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
     end
   end
 
+  describe '.romaji_titles' do
+    it 'keeps the latin titles known in Japan' do
+      alternative_titles = { 'results' => [
+        { 'iso_3166_1' => 'JP', 'title' => 'Mahoutsukai Reimeiki', 'type' => 'Romaji' },
+        { 'iso_3166_1' => 'JP', 'title' => '魔法使い黎明期', 'type' => '' },
+        { 'iso_3166_1' => 'JP', 'title' => 'Mahoutsukai Reimeiki Special', 'type' => 'special' },
+        { 'iso_3166_1' => 'VN', 'title' => 'Bình Minh Của Phù Thủy', 'type' => '' }
+      ] }
+
+      expect(described_class.romaji_titles(alternative_titles)).to eq(['Mahoutsukai Reimeiki'])
+    end
+  end
+
   describe '.movie_to_work' do
     it 'marks a movie with a future release date as upcoming' do
       attributes = described_class.movie_to_work(

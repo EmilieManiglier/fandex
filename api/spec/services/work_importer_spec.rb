@@ -261,7 +261,7 @@ RSpec.describe WorkImporter do
     before do
       allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
       allow(client).to receive(:discover_movies).and_return({ 'total_pages' => 1, 'results' => [tmdb_movie] })
-      allow(client).to receive(:movie_details).and_return({ 'belongs_to_collection' => nil })
+      allow(client).to receive_messages(movie_details: { 'belongs_to_collection' => nil }, alternative_titles: {})
       allow(importer).to receive(:sleep)
     end
 
@@ -445,7 +445,8 @@ RSpec.describe WorkImporter do
     end
 
     before do
-      allow(client).to receive(:tv_details).with(42).and_return({ 'seasons' => tmdb_seasons })
+      allow(client).to receive(:tv_details).with(42, append_to_response: 'alternative_titles')
+                                           .and_return({ 'seasons' => tmdb_seasons })
       allow(importer).to receive(:sleep)
       build(:work_rating, user: user, work: main_work, score: 8.0).save!(validate: false)
       create(:work_progress, user: user, work: main_work, current_unit: 15)
@@ -501,6 +502,34 @@ RSpec.describe WorkImporter do
 
     it 'does not create a duplicate of the show' do
       expect(Work.where(tmdb_id: 68_734, parent_work_id: nil).count).to eq(1)
+    end
+  end
+
+  describe 'alternative titles of an updated work' do
+    let(:client) { instance_double(ExternalApis::Tmdb::Client) }
+    let(:importer) do
+      described_class.new(source: :tmdb, media_type: :tv, pages: 1, with_origin_country: 'JP', update_existing: true,
+                          import_seasons: true)
+    end
+    let!(:show) do
+      create(:work, work_type: 'anime', title: 'The Dawn of the Witch', tmdb_id: 124_363, original_language: 'ja',
+                    alternative_titles: ['Added by an admin'])
+    end
+
+    before do
+      tmdb_tv = { 'id' => 124_363, 'name' => 'The Dawn of the Witch', 'original_name' => '魔法使い黎明期',
+                  'origin_country' => ['JP'], 'genre_ids' => [16], 'original_language' => 'ja' }
+      romaji = { 'iso_3166_1' => 'JP', 'title' => 'Mahoutsukai Reimeiki', 'type' => 'Romaji' }
+      allow(ExternalApis::Tmdb::Client).to receive(:new).and_return(client)
+      tv_details = { 'seasons' => [], 'alternative_titles' => { 'results' => [romaji] } }
+      discovery = { 'total_pages' => 1, 'results' => [tmdb_tv] }
+      allow(client).to receive_messages(discover_tv: discovery, tv_details: tv_details)
+      allow(importer).to receive(:sleep)
+      importer.call
+    end
+
+    it 'keeps the titles added by an admin and adds the TMDB and romaji ones' do
+      expect(show.reload.alternative_titles).to eq(['Added by an admin', '魔法使い黎明期', 'Mahoutsukai Reimeiki'])
     end
   end
 end

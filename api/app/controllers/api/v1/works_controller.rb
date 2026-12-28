@@ -100,6 +100,7 @@ module Api
           assign_genres(work)
           link_tmdb_franchise_later(work)
           import_tmdb_seasons_later(work)
+          add_tmdb_romaji_titles_later(work)
           render json: WorkSerializer.render_show(work, current_user: current_user), status: :created
         else
           render json: { errors: work.errors.full_messages }, status: :unprocessable_content
@@ -114,7 +115,10 @@ module Api
 
         if @work.save
           assign_genres(@work)
-          import_tmdb_seasons_later(@work) if @work.saved_change_to_tmdb_id?
+          if @work.saved_change_to_tmdb_id?
+            import_tmdb_seasons_later(@work)
+            add_tmdb_romaji_titles_later(@work)
+          end
           render json: WorkSerializer.render_show(@work.reload, current_user: current_user), status: :ok
         else
           render json: { errors: @work.errors.full_messages }, status: :unprocessable_content
@@ -213,6 +217,11 @@ module Api
       # The seasons require one more TMDB request: they are imported in background to keep the creation fast
       def import_tmdb_seasons_later(work)
         TmdbSeasonsImportJob.perform_later(work_id: work.id) if work.tmdb_tv_show?
+      end
+
+      # The romaji titles require one more TMDB request: they are added in background to keep the creation fast
+      def add_tmdb_romaji_titles_later(work)
+        TmdbRomajiTitlesJob.perform_later(work_id: work.id) if TmdbRomajiTitles.japanese?(work)
       end
 
       def assign_genres(work)

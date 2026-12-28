@@ -91,6 +91,11 @@ namespace :import do
       puts "#{TmdbEnglishTitleBackfill.call} work(s) renamed"
     end
 
+    desc 'Add their romaji titles (e.g. "Mahoutsukai Reimeiki") to the Japanese TMDB works'
+    task romaji_titles: :environment do
+      puts "#{TmdbRomajiTitlesBackfill.call} work(s) given romaji titles"
+    end
+
     desc 'Create the TMDB genres and give their genres to the TMDB works without any'
     task genres: :environment do
       results = TmdbGenreBackfill.call

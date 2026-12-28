@@ -325,6 +325,13 @@ class Work < ApplicationRecord
     nil
   end
 
+  # Adds titles to the alternative ones, skipping those already known (the title included), case and accents ignored
+  # @param titles [Array<String>]
+  def add_alternative_titles(titles)
+    self.alternative_titles = [title.to_s, *alternative_titles, *titles].uniq { SearchNormalizer.normalize(it.to_s) }
+                                                                        .drop(1).compact_blank
+  end
+
   # Kind of the work on TMDB, whose movies and TV shows are numbered separately
   def tmdb_type
     movie? ? :movie : :tv

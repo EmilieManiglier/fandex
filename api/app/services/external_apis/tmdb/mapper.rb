@@ -109,6 +109,19 @@ module ExternalApis
         letters.any? && letters.count { |letter| letter.match?(/\p{Latin}/) } * 2 >= letters.size
       end
 
+      # Latin titles TMDB knows in Japan, mostly romaji ("Mahoutsukai Reimeiki"): users search for them, whereas
+      # the work is imported under its French or English title. Titles of another type (special, OAD title,
+      # initialism...) name a part of the work or are too short, and would make the search match it wrongly.
+      # @param alternative_titles [Hash, nil] TMDB alternative titles, under 'titles' (movie) or 'results' (TV show)
+      # @return [Array<String>]
+      def self.romaji_titles(alternative_titles)
+        entries = alternative_titles.to_h.values_at('titles', 'results').compact.flatten
+        entries.filter_map do |entry|
+          entry['title'] if entry['iso_3166_1'] == 'JP' && entry['type'].to_s.match?(/\A(romaji)?\z/i) &&
+                            readable_title?(entry['title'])
+        end
+      end
+
       # Runtimes are only in the TMDB detail responses, never in the discover ones: they are mapped apart so that
       # a sync from the discover endpoint does not erase them. Each returns minutes, nil when unknown.
 

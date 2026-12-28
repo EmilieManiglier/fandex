@@ -67,13 +67,14 @@ class WorkImporter < ApplicationService
     tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
 
     if existing
-      existing.update!(attributes.except(:slug))
+      update_tmdb_work!(existing, attributes)
       assign_genres_to_work(existing, tmdb_genre_ids)
       results[:updated] += 1
     else
       work = Work.create!(attributes)
       assign_genres_to_work(work, tmdb_genre_ids)
       link_tmdb_franchise(work, client)
+      add_movie_romaji_titles(work, client)
       results[:imported] += 1
       register_potential_duplicate(work)
     end
@@ -136,9 +137,7 @@ class WorkImporter < ApplicationService
     tmdb_genre_ids = attributes.delete(:tmdb_genre_ids)
 
     if existing
-      # The runtime of the movie that overwrote the show is synced again
-      runtime_reset = existing.movie? ? { runtime: nil, runtime_synced_at: nil } : {}
-      existing.update!(attributes.except(:slug).merge(runtime_reset))
+      update_tmdb_show!(existing, attributes)
       assign_genres_to_work(existing, tmdb_genre_ids)
       import_seasons_for_work(existing, client) if options[:import_seasons]
       results[:updated] += 1
@@ -151,6 +150,33 @@ class WorkImporter < ApplicationService
     end
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
     results[:errors] << { tmdb_id: tmdb_tv['id'], title: tmdb_tv['name'], error: e.message }
+  end
+
+  # The alternative titles already known (added by an admin, romaji titles...) are kept: TMDB ones are added
+  def update_tmdb_work!(work, attributes)
+    work.assign_attributes(attributes.except(:slug, :alternative_titles))
+    work.add_alternative_titles(attributes[:alternative_titles])
+    work.save!
+  end
+
+  # A show overwritten by the movie sharing its TMDB id gets its own data back: the runtime and the titles of the
+  # movie are dropped, the runtime being synced again
+  def update_tmdb_show!(show, attributes)
+    return update_tmdb_work!(show, attributes) unless show.movie?
+
+    show.alternative_titles = []
+    update_tmdb_work!(show, attributes.merge(runtime: nil, runtime_synced_at: nil))
+  end
+
+  # Movies need one more request for their romaji titles, whereas TV shows get them with the details requested for
+  # their seasons
+  def add_movie_romaji_titles(work, client)
+    return unless TmdbRomajiTitles.japanese?(work)
+
+    TmdbRomajiTitles.call(work: work, alternative_titles: client.alternative_titles(:movie, work.tmdb_id))
+    sleep(TMDB_REQUEST_DELAY)
+  rescue ExternalApis::Tmdb::TmdbError, Faraday::Error => e
+    Rails.logger.warn "[WorkImporter] Romaji titles of #{work.title} not imported: #{e.message}"
   end
 
   # Loaded once per source: an import goes through thousands of works
@@ -187,8 +213,9 @@ class WorkImporter < ApplicationService
   def import_seasons_for_work(work, client)
     return unless work.tmdb_id
 
-    tv_details = client.tv_details(work.tmdb_id)
+    tv_details = client.tv_details(work.tmdb_id, append_to_response: 'alternative_titles')
     sleep(TMDB_REQUEST_DELAY)
+    TmdbRomajiTitles.call(work: work, alternative_titles: tv_details['alternative_titles'])
     TmdbSeasonsImporter.call(work: work, tv_details: tv_details, include_specials: options[:include_specials])
   rescue ExternalApis::Tmdb::TmdbError => e
     Rails.logger.error "[WorkImporter] Error importing seasons for #{work.title}: #{e.message}"

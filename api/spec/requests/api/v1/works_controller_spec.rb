@@ -1859,6 +1859,17 @@ RSpec.describe Api::V1::WorksController do
         end
       end
 
+      context 'when a Japanese work is prefilled from TMDB' do
+        before do
+          params = { title: 'Frieren', work_type: 'anime', tmdb_id: 209_867, original_language: 'ja' }
+          post '/api/v1/works', params: params
+        end
+
+        it 'adds its romaji titles in background' do
+          expect(TmdbRomajiTitlesJob).to have_been_enqueued.with(work_id: Work.find_by!(title: 'Frieren').id)
+        end
+      end
+
       context 'when a TV show is created without TMDB id' do
         before { post '/api/v1/works', params: { title: 'Manual show', work_type: 'serie' } }
 
