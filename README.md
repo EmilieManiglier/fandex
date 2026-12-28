@@ -129,8 +129,8 @@ succeeds but no source maps are uploaded.
 
 ## TMDB Imports
 
-The `TMDB Sync` GitHub Actions workflow imports on the first day of every month
-at 03:17 UTC. It can
+The `TMDB Sync` GitHub Actions workflow imports every two weeks, on the Friday
+of even ISO weeks at 23:00 UTC (midnight in Paris in winter). It can
 also be started from the Actions tab or the web administration panel. GitHub
 connects to the production server over SSH and runs the deployed Rails code;
 the workflow does not deploy code or need direct database access.

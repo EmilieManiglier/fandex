@@ -2,7 +2,8 @@ name: TMDB Sync
 
 on:
   schedule:
-    - cron: '17 3 1 * *'
+    # Every Friday at 23:00 UTC (midnight in Paris in winter, 1am in summer): the gate keeps one week out of two
+    - cron: '0 23 * * 5'
   workflow_dispatch:
     inputs:
       skip_import:
@@ -54,7 +55,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.week.outputs.run }}
+    steps:
+      - id: week
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ] || [ $((10#$(date -u +%V) % 2)) -eq 0 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   sync:
+    needs: gate
+    if: ${{ needs.gate.outputs.run == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     environment: production
