@@ -9,6 +9,12 @@ RSpec.describe TmdbSyncJob, :aggregate_failures do
     allow(WorkImporter).to receive(:call).and_return(result)
   end
 
+  def perform_ignoring_import_errors(**)
+    described_class.perform_now(**)
+  rescue described_class::ImportError
+    nil
+  end
+
   it 'runs successive backfill batches inline and caps the final batch' do
     allow(WorkImporter).to receive(:call).and_return(result.merge(next_page: 11), result)
 
@@ -53,5 +59,29 @@ RSpec.describe TmdbSyncJob, :aggregate_failures do
     allow(WorkImporter).to receive(:call).and_return(result.merge(errors: [{ title: 'Movie', error: 'Invalid' }]))
 
     expect { described_class.perform_now(media_type: :movies) }.to raise_error(described_class::ImportError)
+  end
+
+  it 'imports the animes even when the series import fails' do
+    failed_import = result.merge(errors: [{ title: 'Show', error: 'Invalid' }])
+    allow(WorkImporter).to receive(:call).and_return(failed_import, result)
+
+    perform_ignoring_import_errors(media_type: :tv)
+
+    expect(WorkImporter).to have_received(:call).with(hash_including(work_type: 'anime'))
+  end
+
+  it 'goes on with the next batches of a full sync after import errors' do
+    failed_batch = result.merge(errors: [{ title: 'Movie', error: 'Invalid' }], next_page: 11)
+    allow(WorkImporter).to receive(:call).and_return(failed_batch, result)
+
+    perform_ignoring_import_errors(media_type: :movies, full_sync: true, max_pages: 12)
+
+    expect(WorkImporter).to have_received(:call).with(hash_including(page_start: 11))
+  end
+
+  it 'imports the animes from Japan only' do
+    described_class.perform_now(media_type: :anime)
+
+    expect(WorkImporter).to have_received(:call).with(hash_including(work_type: 'anime', with_origin_country: 'JP'))
   end
 end

@@ -44,6 +44,11 @@ RSpec.describe TmdbReleasesSyncJob do
     expect(WorkImporter).to have_received(:call).with(hash_including(work_type: 'anime', with_genres: '16'))
   end
 
+  it 'imports the animes from Japan only' do
+    perform
+    expect(WorkImporter).to have_received(:call).with(hash_including(work_type: 'anime', with_origin_country: 'JP'))
+  end
+
   it 'returns the results by kind of work' do
     expect(perform.keys).to eq([:movies, :series, :anime])
   end

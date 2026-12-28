@@ -20,7 +20,7 @@ class TmdbReleasesSyncJob < ApplicationJob
   def perform(pages: PAGES, date: Date.current)
     window = { from: (date - PAST_DAYS).iso8601, to: (date + FUTURE_DAYS).iso8601 }
     results = { movies: import_movies(pages, window), series: import_tv(pages, window),
-                anime: import_tv(pages, window, work_type: 'anime', with_genres: '16') }
+                anime: import_anime(pages, window) }
 
     results.each { |kind, kind_results| log_results(kind, kind_results) }
     errors_count = results.values.sum { it[:errors].count }
@@ -40,6 +40,11 @@ class TmdbReleasesSyncJob < ApplicationJob
   def import_tv(pages, window, **filters)
     WorkImporter.call(source: :tmdb, media_type: :tv, pages: pages, update_existing: false, import_seasons: true,
                       'air_date.gte': window[:from], 'air_date.lte': window[:to], **filters)
+  end
+
+  def import_anime(pages, window)
+    import_tv(pages, window, work_type: 'anime', with_genres: '16',
+                             with_origin_country: ExternalApis::Tmdb::Mapper::ANIME_ORIGIN_COUNTRY)
   end
 
   def log_results(kind, results)

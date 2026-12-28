@@ -6,6 +6,8 @@ module ExternalApis
     # This allows normalizing external data to our internal format
     class Mapper
       TITLE_KEYS = { movie: ['title', 'original_title'], tv: ['name', 'original_name'] }.freeze
+      # TMDB animations from this country are animes: the anime imports only look for them there
+      ANIME_ORIGIN_COUNTRY = 'JP'
       MAX_CAST_MEMBERS = 12
       MAX_KEYWORDS = 10
       # Anime directors are credited as series directors, their episode directors as directors
@@ -290,7 +292,7 @@ module ExternalApis
 
         def japanese_origin?(tmdb_tv)
           origin_countries = tmdb_tv['origin_country'] || []
-          origin_countries.include?('JP')
+          origin_countries.include?(ANIME_ORIGIN_COUNTRY)
         end
 
         def parse_date(date_string)

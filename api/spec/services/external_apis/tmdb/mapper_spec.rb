@@ -34,6 +34,22 @@ RSpec.describe ExternalApis::Tmdb::Mapper do
     end
   end
 
+  describe '.tv_to_work work type' do
+    let(:animation) { { 'name' => 'Animation', 'genre_ids' => [16] } }
+
+    it 'classifies a Japanese animation as an anime' do
+      attributes = described_class.tv_to_work(animation.merge('origin_country' => ['JP']))
+
+      expect(attributes[:work_type]).to eq('anime')
+    end
+
+    it 'keeps the given work type of a non Japanese animation, e.g. chosen by an admin' do
+      attributes = described_class.tv_to_work(animation.merge('origin_country' => ['CN']), work_type: 'anime')
+
+      expect(attributes[:work_type]).to eq('anime')
+    end
+  end
+
   describe '.movie_to_work' do
     it 'marks a movie with a future release date as upcoming' do
       attributes = described_class.movie_to_work(

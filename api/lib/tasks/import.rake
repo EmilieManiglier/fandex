@@ -37,13 +37,14 @@ namespace :import do
 
       puts "Importing #{pages} page(s) of anime from TMDB..."
 
-      # Genre 16 = Animation, with Japanese origin filtering done in mapper
+      # Genre 16 = Animation: only the Japanese ones are animes, the other countries would bring cartoons
       results = WorkImporter.call(
         source: :tmdb,
         media_type: :tv,
         pages: pages,
         work_type: 'anime',
         with_genres: '16',
+        with_origin_country: ExternalApis::Tmdb::Mapper::ANIME_ORIGIN_COUNTRY,
         import_seasons: true,
         update_existing: false
       )
@@ -259,6 +260,7 @@ namespace :import do
         pages: anime_pages,
         work_type: 'anime',
         with_genres: '16',
+        with_origin_country: ExternalApis::Tmdb::Mapper::ANIME_ORIGIN_COUNTRY,
         import_seasons: true,
         update_existing: true
       )
@@ -307,11 +309,21 @@ namespace :import do
       File.open(Rails.root.join('tmp/tmdb-sync.lock'), File::RDWR | File::CREAT, 0o600) do |lock|
         abort 'Another TMDB sync is already running' unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
-        media_types.each do |media_type|
+        # A failing type (import errors, TMDB unavailable) must not keep the following ones out: the failures are
+        # raised once every type is done
+        failures = media_types.filter_map do |media_type|
           TmdbSyncJob.perform_now(media_type: types.fetch(media_type), full_sync: full_sync, pages: pages.to_i,
                                   page_start: page_start.to_i, max_pages: full_sync ? pages.to_i : nil,
                                   minimum_release_date: minimum_release_date)
+          nil
+        rescue StandardError => e
+          # Reported on its own: the final error only carries the messages, not the class and backtrace
+          Sentry.capture_exception(e)
+          warn "#{media_type} import failed: #{e.message}"
+          # The import errors already name their type
+          e.is_a?(TmdbSyncJob::ImportError) ? e.message : "#{media_type}: #{e.message}"
         end
+        raise TmdbSyncJob::ImportError, failures.join(' / ') if failures.any?
       end
       puts 'Done!'
     end

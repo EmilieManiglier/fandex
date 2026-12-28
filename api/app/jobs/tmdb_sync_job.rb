@@ -10,29 +10,38 @@ class TmdbSyncJob < ApplicationJob
   BACKFILL_BATCH_SIZE = 10
   MINIMUM_RELEASE_DATE = '1990-01-01'
 
+  # Import errors are raised once every category and batch is done: a work failing to import must not keep the
+  # following ones out (e.g. the animes, imported after the series)
   def perform(media_type: :all, full_sync: false, page_start: 1, batch_size: BACKFILL_BATCH_SIZE,
               pages: nil, max_pages: nil, minimum_release_date: MINIMUM_RELEASE_DATE)
     Rails.logger.info "[TmdbSyncJob] Starting sync for #{media_type}"
+    @errors_count = Hash.new(0)
 
     if full_sync
       run_backfill(media_type, page_start: page_start, batch_size: batch_size, max_pages: max_pages,
                                minimum_release_date: minimum_release_date)
-      return
+    else
+      run_sync(media_type, pages: pages || PAGES_PER_SYNC, minimum_release_date: minimum_release_date)
     end
 
+    raise_import_errors
+  end
+
+  private
+
+  def run_sync(media_type, pages:, minimum_release_date:)
     case media_type.to_sym
     when :movies
-      sync_movies(pages: pages || PAGES_PER_SYNC, minimum_release_date: minimum_release_date)
+      sync_movies(pages: pages, minimum_release_date: minimum_release_date)
     when :series, :serie
-      sync_tv_shows(pages: pages || PAGES_PER_SYNC, include_anime: false,
-                    minimum_release_date: minimum_release_date)
+      sync_tv_shows(pages: pages, include_anime: false, minimum_release_date: minimum_release_date)
     when :anime
-      sync_anime(pages: pages || PAGES_PER_SYNC, minimum_release_date: minimum_release_date)
+      sync_anime(pages: pages, minimum_release_date: minimum_release_date)
     when :tv
-      sync_tv_shows(pages: pages || PAGES_PER_SYNC, minimum_release_date: minimum_release_date)
+      sync_tv_shows(pages: pages, minimum_release_date: minimum_release_date)
     when :all
-      sync_movies(pages: pages || PAGES_PER_SYNC, minimum_release_date: minimum_release_date)
-      sync_tv_shows(pages: pages || PAGES_PER_SYNC, minimum_release_date: minimum_release_date)
+      sync_movies(pages: pages, minimum_release_date: minimum_release_date)
+      sync_tv_shows(pages: pages, minimum_release_date: minimum_release_date)
     else
       Rails.logger.error "[TmdbSyncJob] Unknown media type: #{media_type}"
     end
@@ -40,7 +49,11 @@ class TmdbSyncJob < ApplicationJob
     Rails.logger.info '[TmdbSyncJob] Sync completed'
   end
 
-  private
+  def raise_import_errors
+    return if @errors_count.empty?
+
+    raise ImportError, @errors_count.map { |category, count| "#{category}: #{count} import errors" }.join(', ')
+  end
 
   def run_backfill(media_type, page_start:, batch_size:, max_pages:, minimum_release_date:)
     if media_type.to_sym == :all
@@ -128,6 +141,7 @@ class TmdbSyncJob < ApplicationJob
       page_start: page_start,
       work_type: 'anime',
       with_genres: '16',
+      with_origin_country: ExternalApis::Tmdb::Mapper::ANIME_ORIGIN_COUNTRY,
       import_seasons: true,
       update_existing: true,
       'first_air_date.gte': minimum_release_date
@@ -147,6 +161,6 @@ class TmdbSyncJob < ApplicationJob
       Rails.logger.warn "[TmdbSyncJob] #{category} error - #{error[:title]}: #{error[:error]}"
     end
 
-    raise ImportError, "#{category}: #{results[:errors].count} import errors"
+    @errors_count[category] += results[:errors].count
   end
 end

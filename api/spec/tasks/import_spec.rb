@@ -38,6 +38,45 @@ RSpec.describe Rake::Task, :aggregate_failures do
     end
   end
 
+  context 'when the import of a type fails' do
+    let(:error) { TmdbSyncJob::ImportError.new('Movies: 1 import errors') }
+
+    before do
+      allow(TmdbSyncJob).to receive(:perform_now).with(hash_including(media_type: :movies)).and_raise(error)
+      allow(Sentry).to receive(:capture_exception)
+    end
+
+    def run_import_ignoring_failures
+      run_import
+    rescue TmdbSyncJob::ImportError
+      nil
+    end
+
+    it 'imports the following types' do
+      run_import_ignoring_failures
+
+      expect(TmdbSyncJob).to have_received(:perform_now).with(media_type: :anime, **options)
+    end
+
+    it 'reports each failure to Sentry with its own class and backtrace' do
+      run_import_ignoring_failures
+
+      expect(Sentry).to have_received(:capture_exception).with(error)
+    end
+
+    it 'reports the failing types once every type is done' do
+      expect { run_import }.to raise_error(TmdbSyncJob::ImportError, 'Movies: 1 import errors')
+    end
+
+    context 'with an unexpected error' do
+      let(:error) { ExternalApis::Tmdb::TmdbError.new('Rate limit exceeded') }
+
+      it 'names the failing type' do
+        expect { run_import }.to raise_error(TmdbSyncJob::ImportError, 'movie: Rate limit exceeded')
+      end
+    end
+  end
+
   it 'rejects invalid pages before importing' do
     allow(ENV).to receive(:fetch).with('TMDB_SYNC_PAGES', anything).and_return('101')
 
@@ -60,6 +99,36 @@ RSpec.describe Rake::Task, :aggregate_failures do
     end
 
     expect(TmdbSyncJob).not_to have_received(:perform_now)
+  end
+
+  describe 'import:tmdb:anime' do
+    subject(:run_anime) { Rake::Task['import:tmdb:anime'].invoke }
+
+    before do
+      allow(WorkImporter).to receive(:call).and_return({ imported: 0, updated: 0, skipped: 0, errors: [] })
+      allow($stdout).to receive(:puts)
+    end
+
+    it 'imports the animes from Japan only' do
+      run_anime
+
+      expect(WorkImporter).to have_received(:call).with(hash_including(work_type: 'anime', with_origin_country: 'JP'))
+    end
+  end
+
+  describe 'import:tmdb:full_import' do
+    subject(:run_full_import) { Rake::Task['import:tmdb:full_import'].invoke(1, 1, 1) }
+
+    before do
+      allow(WorkImporter).to receive(:call).and_return({ imported: 0, updated: 0, skipped: 0, errors: [] })
+      allow($stdout).to receive(:puts)
+    end
+
+    it 'imports the animes from Japan only' do
+      run_full_import
+
+      expect(WorkImporter).to have_received(:call).with(hash_including(work_type: 'anime', with_origin_country: 'JP'))
+    end
   end
 
   describe 'import:tmdb:releases' do
