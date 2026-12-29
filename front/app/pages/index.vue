@@ -6,13 +6,14 @@ import type { PaginatedWorks } from '~/types/work';
 import HomeFaq from './-components/HomeFaq.vue';
 import HomeFormats from './-components/HomeFormats.vue';
 import HomeHero from './-components/HomeHero.vue';
+import HomeHighlights from './-components/HomeHighlights.vue';
 import HomeInstallBanner from './-components/HomeInstallBanner.vue';
 import HomeSignupCta from './-components/HomeSignupCta.vue';
 import { homeFeatures } from './-components/homeContent';
 
 const SEO_TITLE = 'Fandex – Votre bibliothèque films, séries, animés, mangas et manhwas';
 const SEO_DESCRIPTION =
-  'Suivez vos films, séries, animés, mangas et manhwas au même endroit : notez-les de 0 à 10, reprenez au bon épisode ou chapitre et organisez-les dans vos listes. Gratuit.';
+  'Suivez vos films, séries, animés, mangas et manhwas au même endroit : notez-les, reprenez au bon épisode ou chapitre, soyez alerté des sorties et suivez vos statistiques. Gratuit.';
 
 useSeoMeta({
   title: SEO_TITLE,
@@ -98,7 +99,7 @@ const carouselItems = computed<CarouselItem[]>(() => {
 
   <section class="app-container relative mb-24" aria-labelledby="home-features-title">
     <p class="text-secondary text-balance-center mb-3 text-sm font-bold uppercase">
-      Découvrir, suivre, organiser, partager, personnaliser
+      Découvrir, suivre, organiser, être alerté, analyser, partager
     </p>
     <h2 id="home-features-title" class="heading-2 text-balance-center mb-12 font-bold">
       Ce que Fandex fait pour vous
@@ -106,13 +107,10 @@ const carouselItems = computed<CarouselItem[]>(() => {
 
     <div class="relative z-20 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-6 lg:gap-8">
       <TileCard
-        v-for="(feature, index) in homeFeatures"
+        v-for="feature in homeFeatures"
         :key="`feature-card-${feature.title}`"
         :feature="feature"
-        :class="[
-          index < 3 ? 'lg:col-span-2' : 'lg:col-span-3',
-          { 'md:col-span-2 lg:col-span-3': index === homeFeatures.length - 1 }
-        ]"
+        class="lg:col-span-2"
       />
 
       <div
@@ -120,6 +118,8 @@ const carouselItems = computed<CarouselItem[]>(() => {
       />
     </div>
   </section>
+
+  <HomeHighlights />
 
   <section class="mb-24" aria-labelledby="home-top-title">
     <div class="mx-auto max-w-4xl px-6 lg:max-w-5xl 2xl:max-w-7xl">

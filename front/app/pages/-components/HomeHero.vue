@@ -43,8 +43,8 @@ function submitSearch() {
         </h1>
 
         <p class="max-w-lg text-pretty text-gray-300">
-          Notez vos œuvres de 0 à 10, reprenez au bon épisode ou au bon chapitre et rangez tout dans
-          vos listes. Une seule bibliothèque, quel que soit le format.
+          Notez vos œuvres de 0 à 10, reprenez au bon épisode ou au bon chapitre, rangez tout dans
+          vos listes et soyez alerté des sorties. Une seule bibliothèque, quel que soit le format.
         </p>
 
         <form role="search" class="flex w-full max-w-lg gap-2" @submit.prevent="submitSearch">

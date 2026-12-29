@@ -23,15 +23,15 @@ export const homeFeatures: HomeFeature[] = [
     icon: 'lucide:compass',
     title: 'Découvrir',
     description:
-      'Un catalogue unique pour tous vos formats, avec une fiche complète pour chaque œuvre : synopsis, genres, saisons et note de la communauté.',
-    items: ['Recherche avec suggestions', 'Filtres et tris', 'Franchises regroupées']
+      'Un catalogue unique pour tous vos formats, avec une fiche complète pour chaque œuvre. Masquez les formats et les langues qui ne vous intéressent pas.',
+    items: ['Filtres par genre, langue, statut, note', 'Œuvres déjà listées masquables']
   },
   {
     icon: 'lucide:bookmark-check',
     title: 'Suivre',
     description:
       'Reprenez exactement là où vous vous êtes arrêté, que ce soit un épisode, un chapitre ou une saison.',
-    items: ['Épisode, chapitre, saison', 'Notes de 0 à 10']
+    items: ['Épisode, chapitre, saison', 'Date de visionnage et revisionnages', 'Notes de 0 à 10']
   },
   {
     icon: 'lucide:list-checks',
@@ -41,18 +41,25 @@ export const homeFeatures: HomeFeature[] = [
     items: ['Favoris, À voir, Vu', 'Listes personnalisées']
   },
   {
+    icon: 'lucide:bell-ring',
+    title: 'Être alerté',
+    description:
+      'Ne ratez plus aucune sortie : Fandex vous prévient quand une œuvre de vos listes ou une nouvelle saison sort.',
+    items: ['Notifications des sorties', 'Alerte par email pour une œuvre à venir']
+  },
+  {
+    icon: 'lucide:chart-pie',
+    title: 'Analyser',
+    description:
+      'Découvrez combien de temps vous avez passé devant vos écrans et dans vos lectures, format par format.',
+    items: ['Temps de visionnage et de lecture', 'Répartition par genre et par langue']
+  },
+  {
     icon: 'lucide:message-circle',
     title: 'Partager',
     description:
       'Donnez votre avis à la communauté ou gardez vos impressions pour vous : chaque commentaire est public ou privé.',
-    items: ['Commentaires publics', 'Notes privées']
-  },
-  {
-    icon: 'lucide:sliders-horizontal',
-    title: 'Personnaliser',
-    description:
-      'Choisissez les formats et les langues qui vous intéressent : le catalogue n’affiche que ce que vous voulez voir.',
-    items: ['Avatar et profil', 'Formats et langues préférés']
+    items: ['Commentaires publics ou privés', 'Spoilers masqués']
   }
 ];
 
@@ -113,7 +120,17 @@ export const homeFaq: HomeFaqItem[] = [
   {
     question: 'Mes commentaires sont-ils visibles par les autres ?',
     answer:
-      'C’est vous qui choisissez : chaque commentaire peut être public, pour le partager avec la communauté, ou privé, pour garder une note personnelle.'
+      'C’est vous qui choisissez : chaque commentaire peut être public, pour le partager avec la communauté, ou privé, pour garder une note personnelle. Dans un commentaire public, les spoilers restent masqués jusqu’à ce que le lecteur choisisse de les afficher.'
+  },
+  {
+    question: 'Comment être prévenu de la sortie d’une œuvre ?',
+    answer:
+      'Fandex vous notifie de la sortie des œuvres de vos listes, y compris des nouvelles saisons. Pour une œuvre à venir, activez l’« Alerte de sortie » depuis sa fiche : vous recevrez un email dès sa sortie. Les emails de sorties se règlent dans « Mes préférences ».'
+  },
+  {
+    question: 'Puis-je voir mes statistiques ?',
+    answer:
+      'Oui. Depuis votre profil, « Mes statistiques » indique le temps passé à regarder et à lire, revisionnages compris, avec le détail par format, par genre et par langue d’origine.'
   },
   {
     question: 'Puis-je masquer les formats qui ne m’intéressent pas ?',
