@@ -57,6 +57,7 @@ async function handleCommentSubmit() {
       body: { content: comment.value, visibility: visibility.value, spoiler: spoiler.value }
     });
 
+    trackEvent('comment-posted', { visibility: visibility.value, spoiler: spoiler.value });
     emit('comment-added', savedComment);
     comment.value = '';
     visibility.value = 'private';

@@ -36,6 +36,7 @@ async function handleRatingChange(score: number) {
       body: { score }
     });
 
+    trackEvent('work-rated', { workType: props.work.work_type });
     emit('rating-changed');
   } catch {
     toast.error('Impossible d’enregistrer la note');

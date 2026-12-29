@@ -27,6 +27,7 @@ const email = pendingEmail.value ?? '';
 async function handleConfirmed(user: User) {
   pendingEmail.value = null;
   useAuthStore().setCurrentUser(user);
+  trackEvent('signup-completed');
   toast.success('Succès', { description: 'Votre adresse email est confirmée.' });
   await navigateTo(ROUTES.registerContent);
 }

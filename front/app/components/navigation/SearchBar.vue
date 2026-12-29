@@ -218,6 +218,8 @@ function goToAllResults() {
   if (!search) return;
 
   addRecentSearch(search);
+  // The search text is never sent: it is free text typed by the user
+  trackEvent('search', { target: 'results', workType: workType.value ?? 'all' });
 
   // The results match the scope of the suggestions: « Tout » explicitly removes a work type already in the URL
   const typeQuery = { work_type: workType.value ?? undefined };
@@ -236,12 +238,14 @@ function goToAllResults() {
 
 function goToWork(work: WorkSuggestion) {
   addRecentSearch(trimmedTerm.value);
+  trackEvent('search', { target: 'work', workType: workType.value ?? 'all' });
   router.push(`${ROUTES.catalogue}/${work.slug}`);
   reset();
 }
 
 // No work matches: the user can ask for its addition through the contact form
 function goToMediaRequest() {
+  trackEvent('work-requested');
   router.push(mediaRequestLink(trimmedTerm.value));
   reset();
 }

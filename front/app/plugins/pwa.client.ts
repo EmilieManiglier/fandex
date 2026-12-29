@@ -18,6 +18,7 @@ export default defineNuxtPlugin(() => {
   window.addEventListener('appinstalled', () => {
     markPwaInstalled();
     installedCookie.value = true;
+    trackEvent('pwa-installed');
   });
 
   // Kept out of development, where caching would get in the way of hot reloading

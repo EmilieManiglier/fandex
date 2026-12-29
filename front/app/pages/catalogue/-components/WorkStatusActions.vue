@@ -74,6 +74,9 @@ async function handleStatusClick(slug: StatusSlug, label: string) {
     }
 
     listStatus.value = removing ? null : slug;
+    if (!removing) {
+      trackEvent('work-added-to-list', { list: slug, workType: mainWork.value.work_type });
+    }
     toast.success(`${mainWork.value.title} ${removing ? 'retiré de' : 'ajouté à'} « ${label} »`, {
       image: mainWork.value.poster ?? undefined
     });

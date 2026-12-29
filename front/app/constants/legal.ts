@@ -15,5 +15,5 @@ export const LEGAL_INFO = {
     }
   ],
   lastUpdate: '20 décembre 2026',
-  privacyPolicyLastUpdate: '27 décembre 2026'
+  privacyPolicyLastUpdate: '29 décembre 2026'
 } as const;

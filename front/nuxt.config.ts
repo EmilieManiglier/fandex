@@ -86,6 +86,12 @@ export default defineNuxtConfig({
         dsn: '', // NUXT_PUBLIC_SENTRY_DSN
         env: '', // NUXT_PUBLIC_SENTRY_ENV
         tracesSampleRate: 0 // NUXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE
+      },
+      // The tracking is disabled while the website id is empty
+      umami: {
+        scriptUrl: 'https://cloud.umami.is/script.js', // NUXT_PUBLIC_UMAMI_SCRIPT_URL
+        websiteId: '', // NUXT_PUBLIC_UMAMI_WEBSITE_ID
+        domains: 'fandex.fr' // NUXT_PUBLIC_UMAMI_DOMAINS
       }
     }
   },
