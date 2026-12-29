@@ -5,6 +5,8 @@
 Rails.application.config.x.works_suggestions_throttle_limit = 120
 # The catalogue filters request the facets on each change: each request runs several counting queries.
 Rails.application.config.x.works_facets_throttle_limit = 120
+# The keywords filter requests its options while typing: each request groups the keywords of the catalogue.
+Rails.application.config.x.works_keywords_throttle_limit = 120
 # A person found by the slug of their name loads the cast of the works holding it.
 Rails.application.config.x.people_throttle_limit = 60
 
@@ -77,6 +79,13 @@ module Rack
     throttle('works_facets/ip', limit: ->(_req) { Rails.application.config.x.works_facets_throttle_limit },
                                 period: 1.minute) do |req|
       req.ip if (req.get? || req.head?) && req.path.match?(works_facets_path)
+    end
+
+    # Same request forms as the suggestions: GET and HEAD, with or without a format suffix
+    works_keywords_path = %r{\A/api/v1/works/keywords(?:\.[^/]+)?\z}
+    throttle('works_keywords/ip', limit: ->(_req) { Rails.application.config.x.works_keywords_throttle_limit },
+                                  period: 1.minute) do |req|
+      req.ip if (req.get? || req.head?) && req.path.match?(works_keywords_path)
     end
 
     # Same request forms as the suggestions: GET and HEAD, with or without a format suffix

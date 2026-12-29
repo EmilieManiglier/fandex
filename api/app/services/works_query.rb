@@ -10,11 +10,14 @@ class WorksQuery
     work_type: [:work_type],
     genres: [:genres],
     countries: [:countries],
+    keywords: [:keywords],
     status: [:status],
     min_rating: [:min_rating],
     release_year: [:year_from, :year_to],
     hide_listed: [:hide_listed]
   }.freeze
+
+  MAX_KEYWORDS = 20
 
   SORTABLE_COLUMNS = ['title', 'work_type', 'status', 'global_rating', 'release_date', 'updated_at'].freeze
   # The database collation may compare bytes (C.UTF-8 in production): every uppercase letter would come before
@@ -66,6 +69,12 @@ class WorksQuery
     FILTER_PARAMS.keys.select { |key| active?(key) }
   end
 
+  # Selected keywords, capped: each one is compared in every query of the catalogue and its facets
+  def keywords
+    @keywords ||= Array.wrap(params[:keywords]).map { |name| name.to_s.strip.downcase }
+                       .compact_blank.uniq.first(MAX_KEYWORDS)
+  end
+
   private
 
   attr_reader :params, :user, :list
@@ -74,6 +83,7 @@ class WorksQuery
     return hide_listed? if key == :hide_listed
     return search_query.present? if key == :search
     return min_rating.present? if key == :min_rating
+    return keywords.any? if key == :keywords
 
     FILTER_PARAMS[key].any? { |param| params[param].present? }
   end
@@ -116,6 +126,10 @@ class WorksQuery
 
   def filter_countries(works)
     active?(:countries) ? works.by_countries(params[:countries]) : works
+  end
+
+  def filter_keywords(works)
+    active?(:keywords) ? works.by_keywords(keywords) : works
   end
 
   def filter_status(works)

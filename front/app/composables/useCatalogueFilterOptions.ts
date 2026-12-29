@@ -32,8 +32,11 @@ export const useCatalogueFilterOptions = () => {
     return filter.options ?? dynamicOptions.value[filter.key] ?? [];
   }
 
+  // Remote options are not loaded: their value (e.g. a lowercased keyword) is displayed with a leading capital
   function optionLabel(filter: CatalogueFilter, value: string): string {
-    return optionsOf(filter).find((option) => option.value === value)?.label ?? value;
+    const label = optionsOf(filter).find((option) => option.value === value)?.label;
+    if (label) return label;
+    return filter.remoteOptions ? value.charAt(0).toUpperCase() + value.slice(1) : value;
   }
 
   // Number of works per option, null while unknown

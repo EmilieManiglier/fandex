@@ -20,7 +20,7 @@ module Api
 
       before_action :require_admin, only: [:create, :update, :destroy]
       before_action :set_work, only: [:show, :update, :destroy]
-      before_action :set_list, only: [:index, :facets]
+      before_action :set_list, only: [:index, :facets, :keywords]
 
       def index
         works = works_query.results
@@ -69,6 +69,12 @@ module Api
       # Counts used by the catalogue filters: per option, total, and the filter to remove when nothing matches
       def facets
         render json: WorkFacets.new(works_query).call, status: :ok
+      end
+
+      # Keywords offered by the keywords filter: the most used ones matching the term, among the works matching
+      # the other filters, along with the selected ones
+      def keywords
+        render json: WorkKeywordOptions.new(works_query, term: params[:term]).call, status: :ok
       end
 
       # Original languages of the catalogue works, offered by the languages filter
@@ -267,14 +273,12 @@ module Api
           :year_to,
           :hide_listed,
           :all_content,
-          work_type: [],
-          genres: [],
-          countries: []
+          work_type: [], genres: [], countries: [], keywords: []
         )
       end
 
       def normalize_array_params!
-        [:work_type, :genres, :countries].each do |key|
+        [:work_type, :genres, :countries, :keywords].each do |key|
           params[key] = Array.wrap(params[key]) if params[key].present?
         end
       end

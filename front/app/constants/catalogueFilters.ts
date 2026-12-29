@@ -20,6 +20,15 @@ export const CATALOGUE_FILTERS: CatalogueFilter[] = [
     facet: 'genres'
   },
   {
+    key: 'keywords',
+    label: 'Mots-clés',
+    selection: 'multiple',
+    pinned: false,
+    params: ['keywords'],
+    remoteOptions: '/works/keywords',
+    description: 'Thèmes des œuvres, en anglais (ex. music, time travel)'
+  },
+  {
     key: 'status',
     label: 'Statut',
     selection: 'single',

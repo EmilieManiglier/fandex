@@ -247,6 +247,66 @@ RSpec.describe Api::V1::WorksController do
     end
   end
 
+  describe '#GET /api/v1/works/keywords' do
+    let(:path) { '/api/v1/works/keywords' }
+
+    before do
+      create(:work, work_type: 'movie', keywords: ['music', 'band'])
+      create(:work, work_type: 'movie', keywords: ['musical', 'band'])
+      create(:work, work_type: 'anime', keywords: ['Music', 'School'])
+    end
+
+    context 'without term' do
+      before { get path }
+
+      it_behaves_like 'successful status'
+
+      it 'returns the keywords, the most used first, whatever their case' do
+        expect(json_response.pluck('value')).to eq(['band', 'music', 'musical', 'school'])
+      end
+    end
+
+    context 'with a term' do
+      before { get path, params: { term: 'MUS' } }
+
+      it 'returns the keywords containing the term with their counts' do
+        expect(json_response.pluck('value', 'count')).to eq([['music', 2], ['musical', 1]])
+      end
+    end
+
+    context 'with a term matching the label of a capitalized keyword' do
+      before { get path, params: { term: 'school' } }
+
+      it 'returns the label with a leading capital' do
+        expect(json_response.first['label']).to eq('School')
+      end
+    end
+
+    context 'with selected keywords not matching the term' do
+      before { get path, params: { term: 'mus', keywords: ['school'] } }
+
+      it 'returns the selected keywords first' do
+        expect(json_response.pluck('value')).to eq(['school', 'music', 'musical'])
+      end
+    end
+
+    context 'with other filters' do
+      before { get path, params: { work_type: 'anime' } }
+
+      it 'counts the works matching the other filters only' do
+        expect(json_response.pluck('value', 'count')).to eq([['music', 1], ['school', 1]])
+      end
+    end
+
+    context 'when the term holds a LIKE wildcard' do
+      before { get path, params: { term: '%' } }
+
+      it 'matches the wildcard literally' do
+        expect(json_response).to eq([])
+      end
+    end
+  end
+
   describe '#GET /api/v1/works/languages' do
     before do
       create(:work, original_language: 'ja')
@@ -1050,6 +1110,30 @@ RSpec.describe Api::V1::WorksController do
           get '/api/v1/works', params: { countries: ['FR', 'JP'] }
 
           expect(json_response['works'].pluck('slug')).to include(french_work.slug, japanese_work.slug)
+        end
+      end
+
+      describe 'keywords' do
+        let!(:music_work) { create(:work, keywords: ['music'], global_rating: 4.0) }
+        let!(:capitalized_music_work) { create(:work, keywords: ['Music'], global_rating: 4.0) }
+        let!(:school_work) { create(:work, keywords: ['school'], global_rating: 4.0) }
+
+        before { get '/api/v1/works', params: { keywords: 'Music' } }
+
+        it 'returns the works having the keyword whatever its case' do
+          expect(json_response['works'].pluck('slug')).to contain_exactly(music_work.slug, capitalized_music_work.slug)
+        end
+
+        it 'accepts multiple keywords' do
+          get '/api/v1/works', params: { keywords: ['music', 'school'] }
+
+          expect(json_response['works'].pluck('slug')).to include(music_work.slug, school_work.slug)
+        end
+
+        it 'does not match a part of a keyword' do
+          get '/api/v1/works', params: { keywords: ['musi'] }
+
+          expect(json_response['works']).to be_empty
         end
       end
 
