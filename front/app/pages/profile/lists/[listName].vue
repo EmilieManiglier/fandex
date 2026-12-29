@@ -307,5 +307,7 @@ async function handleDeleteList() {
         class="mb-6"
       />
     </template>
+
+    <ScrollToTopButton />
   </div>
 </template>

@@ -21,8 +21,9 @@ const {
   setFilter
 } = useCatalogueFilters();
 const { optionsOf, optionCounts, optionLabel } = useCatalogueFilterOptions();
-// On mobile, the header hides while scrolling down: the bar then sticks to the top of the screen
-const { isHeaderHidden } = useHeaderVisibility();
+// The header hides while scrolling down once the bar is stuck: the bar then sticks to the top of the screen
+const { isHeaderHidden, trackStickyBar } = useHeaderVisibility();
+trackStickyBar(useTemplateRef('toolbar'));
 const { $viewport } = useNuxtApp();
 
 const { currentUser } = storeToRefs(useAuthStore());
@@ -111,12 +112,15 @@ const activeLabel = computed(() => (activeCount.value ? ` (${activeCount.value})
 
 <template>
   <div
-    class="bg-surface border-border sticky top-[calc(4.0625rem+env(safe-area-inset-top))] z-40 flex flex-col gap-3 border-b py-3 transition-[top] duration-300"
+    ref="toolbar"
+    class="bg-surface border-border sticky z-40 flex flex-col gap-3 border-b py-3 transition-[top] duration-300"
     :class="[
       scope
         ? 'max-lg:mx-[calc(var(--app-container-padding)*-1)] max-lg:px-(--app-container-padding)'
         : 'mx-[calc(var(--app-container-padding)*-1)] px-(--app-container-padding)',
-      { 'max-lg:top-[env(safe-area-inset-top)]': isHeaderHidden }
+      isHeaderHidden
+        ? 'top-[env(safe-area-inset-top)]'
+        : 'top-[calc(4.0625rem+env(safe-area-inset-top))]'
     ]"
   >
     <div class="mb-2 flex items-center gap-3">

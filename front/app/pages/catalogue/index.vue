@@ -76,6 +76,8 @@ await ready;
       :total="worksData.meta.count"
       class="mb-6"
     />
+
+    <ScrollToTopButton />
   </section>
 </template>
 

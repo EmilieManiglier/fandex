@@ -4,8 +4,16 @@ const HEADER_HEIGHT = 65;
 const DIRECTION_TOLERANCE = 8;
 const MOBILE_MEDIA_QUERY = '(max-width: 1023.98px)';
 
-// On mobile, the header hides while scrolling down to leave room for sticky content (e.g. the catalogue
-// filters), and comes back when scrolling up
+// Sticky bars registered by the pages (e.g. the catalogue filters). Only filled on the client
+const stickyBars = new Set<HTMLElement>();
+
+// A sticky bar is stuck once it reached its `top` offset
+function isStuck(bar: HTMLElement): boolean {
+  return bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 1;
+}
+
+// The header hides while scrolling down to leave room for sticky content, and comes back when scrolling up.
+// On mobile it always does, on desktop only once a sticky bar (e.g. the catalogue filters) is stuck below it
 export const useHeaderVisibility = () => {
   const isHeaderHidden = useState('headerHidden', () => false);
 
@@ -20,7 +28,8 @@ export const useHeaderVisibility = () => {
       frame = null;
       const scrollY = window.scrollY;
 
-      if (!mobileQuery?.matches || scrollY <= HEADER_HEIGHT) {
+      const canHide = mobileQuery?.matches || [...stickyBars].some(isStuck);
+      if (!canHide || scrollY <= HEADER_HEIGHT) {
         isHeaderHidden.value = false;
         lastScrollY = scrollY;
         return;
@@ -29,8 +38,9 @@ export const useHeaderVisibility = () => {
       const delta = scrollY - lastScrollY;
       if (Math.abs(delta) < DIRECTION_TOLERANCE) return;
 
-      // A header holding the keyboard focus stays visible, so that the focused control is not off-screen
-      isHeaderHidden.value = delta > 0 && !header.value?.contains(document.activeElement);
+      // A header holding the keyboard focus stays visible, so that the focused control is not off-screen. A link
+      // clicked with the mouse keeps the focus without `:focus-visible`: it must not keep the header visible
+      isHeaderHidden.value = delta > 0 && !header.value?.querySelector(':focus-visible');
       lastScrollY = scrollY;
     }
 
@@ -56,10 +66,21 @@ export const useHeaderVisibility = () => {
     );
   }
 
+  // Registers a sticky bar: on desktop, the header hides once it is stuck
+  function trackStickyBar(bar: Readonly<Ref<HTMLElement | null>>) {
+    onMounted(() => {
+      if (bar.value) stickyBars.add(bar.value);
+    });
+
+    onBeforeUnmount(() => {
+      if (bar.value) stickyBars.delete(bar.value);
+    });
+  }
+
   // A control of the header received the keyboard focus: it must be visible
   function revealHeader() {
     isHeaderHidden.value = false;
   }
 
-  return { isHeaderHidden, trackScroll, revealHeader };
+  return { isHeaderHidden, trackScroll, trackStickyBar, revealHeader };
 };

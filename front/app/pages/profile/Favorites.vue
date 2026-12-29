@@ -74,5 +74,7 @@ watch(
         Voir le catalogue
       </UButton>
     </div>
+
+    <ScrollToTopButton />
   </div>
 </template>
