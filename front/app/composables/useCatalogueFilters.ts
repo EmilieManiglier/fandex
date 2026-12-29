@@ -87,9 +87,11 @@ export const useCatalogueFilters = (scope: CatalogueScope = useCatalogueScope())
     );
   }
 
-  // Every change of the filters brings back to the first page
-  function updateQuery(patch: LocationQueryRaw) {
-    router.replace({ query: { ...route.query, ...patch, page: undefined } });
+  // Every change of the filters brings back to the first page, at the top of the list since Nuxt keeps the
+  // scroll position when only the query changes
+  async function updateQuery(patch: LocationQueryRaw) {
+    await router.replace({ query: { ...route.query, ...patch, page: undefined } });
+    window.scrollTo({ top: 0 });
   }
 
   function applyFilters(state: FilterState) {
