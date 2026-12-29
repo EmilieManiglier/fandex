@@ -35,6 +35,7 @@ async function toggleAlert() {
       method: enabled ? 'PUT' : 'DELETE'
     });
     isAlerted.value = enabled;
+    if (enabled) trackEvent('release-alert-enabled', { workType: props.work.work_type });
     toast.success(enabled ? 'Alerte de sortie activée' : 'Alerte de sortie désactivée', {
       description: enabled
         ? `Vous recevrez un email dès la sortie de ${props.work.title}.`

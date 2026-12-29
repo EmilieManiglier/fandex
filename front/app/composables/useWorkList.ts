@@ -1,8 +1,15 @@
 import { toast } from '@yusufceng1z/ding-vue';
-import type { List } from '~/types/list';
+import { FAVORITES_SLUG, type List } from '~/types/list';
 
 // A move removes the work from its list, a copy keeps it there
 export type WorkTransferMode = 'move' | 'copy';
+
+// The slug of a custom list is named by the user, and may even reuse the slug of a deleted default list:
+// only its kind is sent
+function trackAddedToList(list: List) {
+  if (list.is_auto_list && list.slug === FAVORITES_SLUG) trackEvent('favorite-added');
+  else trackEvent('work-added-to-list', { list: list.is_auto_list ? list.slug : 'custom' });
+}
 
 export function useWorkList() {
   const apiFetch = useApiFetchRaw();
@@ -14,6 +21,7 @@ export function useWorkList() {
         body: { work_slug: workSlug }
       });
 
+      trackAddedToList(list);
       toast.success(`L'œuvre a été ajoutée à la liste "${list.name}"`);
     } catch {
       toast.error(`Impossible d'ajouter l'œuvre à la liste "${list.name}". Veuillez réessayer.`);
@@ -55,6 +63,7 @@ export function useWorkList() {
         body: { list_slugs: targetLists.map((target) => target.slug) }
       });
 
+      trackEvent('work-transferred', { mode, lists: targetLists.length });
       toast.success(`L'œuvre a été ${isMove ? 'déplacée' : 'copiée'} vers ${destination}`);
       return true;
     } catch {

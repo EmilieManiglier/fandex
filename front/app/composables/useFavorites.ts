@@ -43,6 +43,7 @@ export const useFavorites = () => {
       if (!data) return false;
 
       favoritesList.value = data;
+      trackEvent('favorite-added');
       return true;
     } catch {
       return false;

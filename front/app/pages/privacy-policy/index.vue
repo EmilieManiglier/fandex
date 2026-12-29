@@ -94,6 +94,22 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
         </li>
       </ul>
 
+      <h3>Mesure d’audience</h3>
+      <p>
+        Pour savoir comment le site est utilisé et l’améliorer, des statistiques de fréquentation
+        anonymes sont collectées sans cookie : pages consultées, site d’où vous venez, type
+        d’appareil, taille d’écran, navigateur, système d’exploitation, langue, ainsi que pays,
+        région et ville déduits de votre adresse IP, qui n’est pas conservée. Pour compter les
+        visiteurs sans cookie, un identifiant anonyme est calculé à partir de votre adresse IP et de
+        votre navigateur : il n’est pas réversible et change chaque mois. Certaines actions sont
+        aussi comptées, sans leur contenu : inscription, ajout, copie ou déplacement vers une liste,
+        ajout aux favoris, note, publication d’un commentaire (visibilité et présence de spoilers
+        uniquement), activation d’une alerte de sortie, recherche (sans le texte saisi) et
+        installation de l’application. Aucune donnée de votre compte (identifiant, pseudo, e-mail)
+        n’est transmise et ces statistiques ne permettent pas de vous identifier ni de vous suivre
+        sur d’autres sites.
+      </p>
+
       <h3>Formulaire de contact et échanges par e-mail</h3>
       <p>
         Si vous nous contactez, votre nom, votre adresse e-mail, le sujet et le contenu de votre
@@ -137,6 +153,11 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
           l’éditeur.
         </li>
         <li>
+          <strong>Mesurer l’audience du site</strong>, de façon anonyme et à des fins exclusivement
+          statistiques : intérêt légitime de l’éditeur. Vous pouvez vous y opposer à tout moment
+          (voir « <a href="#mesure-audience">Mesure d’audience</a> » ci-dessous).
+        </li>
+        <li>
           <strong>Répondre à vos demandes de contact</strong> : intérêt légitime de l’éditeur.
         </li>
       </ul>
@@ -178,7 +199,8 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
           adressées à l’éditeur (motif, précisions, commentaire signalé et pseudos concernés) ;
         </li>
         <li>OVH SAS (France) : messagerie de l’adresse de contact ;</li>
-        <li>Functional Software, Inc. (Sentry) : détection des erreurs techniques.</li>
+        <li>Functional Software, Inc. (Sentry) : détection des erreurs techniques ;</li>
+        <li>Umami Software, Inc. : mesure d’audience.</li>
       </ul>
       <p>
         Certains de ces prestataires sont établis aux États-Unis. Les éventuels transferts de
@@ -217,6 +239,7 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
           au plus 30 jours après la date de sortie de l’œuvre ;
         </li>
         <li>rapports d’erreurs techniques : 90 jours au maximum ;</li>
+        <li>statistiques de mesure d’audience : 6 mois ;</li>
         <li>code de confirmation de l’adresse e-mail : valable trente minutes ;</li>
         <li>lien de réinitialisation du mot de passe : valable six heures ;</li>
         <li>
@@ -245,11 +268,31 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
           confirmation (une heure au maximum) ;
         </li>
         <li>
-          stockage local de votre navigateur : thème d’affichage (clair ou sombre) et dernières
-          recherches, qui ne quittent pas votre appareil.
+          stockage local de votre navigateur : thème d’affichage (clair ou sombre), dernières
+          recherches et, si vous vous y êtes opposé, refus de la mesure d’audience, qui ne quittent
+          pas votre appareil.
         </li>
       </ul>
       <p>Aucun cookie publicitaire ou de mesure d’audience n’est déposé.</p>
+    </section>
+
+    <section id="mesure-audience">
+      <h2>Mesure d’audience</h2>
+      <p>
+        La mesure d’audience décrite plus haut n’utilise aucun cookie et respecte les conditions
+        fixées par la CNIL pour être dispensée de consentement : elle sert uniquement à produire des
+        statistiques anonymes, n’est pas recoupée avec d’autres données et n’est pas transmise à des
+        tiers. Elle est désactivée si votre navigateur envoie le signal « Ne pas me suivre » (Do Not
+        Track).
+      </p>
+      <p>
+        Vous pouvez aussi vous y opposer ici. Votre choix est enregistré dans le stockage local de
+        ce navigateur : il est à refaire sur chacun de vos appareils et après l’effacement des
+        données de navigation.
+      </p>
+      <div class="mt-4">
+        <LegalAnalyticsOptOut />
+      </div>
     </section>
 
     <section>
@@ -284,7 +327,8 @@ const { contactEmail, privacyPolicyLastUpdate } = LEGAL_INFO;
           et vos notifications de sortie) ;
         </li>
         <li>
-          opposition aux traitements fondés sur l’intérêt légitime et limitation du traitement ;
+          opposition aux traitements fondés sur l’intérêt légitime, dont la
+          <a href="#mesure-audience">mesure d’audience</a>, et limitation du traitement ;
         </li>
         <li>définition de directives sur le sort de vos données après votre décès.</li>
       </ul>
