@@ -587,14 +587,7 @@ function highlightParts(text: string): HighlightPart[] {
                   height="60"
                   loading="lazy"
                   class="h-full w-full object-cover"
-                >
-                  <template #fallback>
-                    <UIcon
-                      name="streamline-freehand:movies-reel-rating"
-                      class="m-auto block h-full w-5 text-gray-400"
-                    />
-                  </template>
-                </WorkPoster>
+                />
               </div>
 
               <div class="min-w-0 grow">

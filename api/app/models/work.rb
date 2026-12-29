@@ -118,6 +118,10 @@ class Work < ApplicationRecord
   scope :by_status, ->(status) { where(status: status) }
   scope :by_genres, ->(slugs) { joins(:genres).where(genres: { slug: slugs }) }
   scope :by_countries, ->(codes) { where(original_language: codes) }
+  # Works having any of the keywords, whatever their case: TMDB keywords are lowercase, AniList tags capitalized
+  scope :by_keywords, lambda { |names|
+    where("EXISTS (SELECT 1 FROM unnest(works.keywords) AS keyword WHERE #{keywords_condition('keyword', names)})")
+  }
   scope :min_global_rating, ->(rating) { where(global_rating: rating.to_f..) }
   scope :released_from, ->(year) { where("#{RELEASE_YEAR_SQL} >= ?", year.to_i) }
   scope :released_until, ->(year) { where("#{RELEASE_YEAR_SQL} <= ?", year.to_i) }
@@ -247,6 +251,11 @@ class Work < ApplicationRecord
     when 'episode' then episode_count
     when 'chapter' then chapter_count
     end
+  end
+
+  # Lowercased by PostgreSQL on both sides, so that every caller compares the keywords the same way
+  def self.keywords_condition(column, names)
+    sanitize_sql(["lower(#{column}) IN (SELECT lower(name) FROM unnest(ARRAY[?]::text[]) AS name)", names])
   end
 
   def self.ransackable_attributes(_auth_object = nil)

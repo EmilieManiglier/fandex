@@ -53,6 +53,7 @@ Rails.application.routes.draw do
         get :stats, on: :collection
         get :facets, on: :collection
         get :languages, on: :collection
+        get :keywords, on: :collection
         # No format suffix: only /works/suggestions reaches the action (it is rate limited, see rack_attack.rb)
         get :suggestions, on: :collection, format: false
         resource :rating, only: [:create, :update, :destroy], controller: :work_ratings

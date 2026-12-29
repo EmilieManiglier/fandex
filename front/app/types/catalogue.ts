@@ -9,6 +9,9 @@ export type FilterValue = string[] | string | YearRange | boolean | null;
 
 export type FilterOption = { value: string; label: string };
 
+// Option searched through the API, with the number of works it matches
+export type RemoteFilterOption = FilterOption & { count: number };
+
 // Counts returned by GET /works/facets: each facet ignores its own filter
 export type WorkFacets = {
   total: number;
@@ -38,6 +41,8 @@ export type CatalogueFilter = {
   options?: FilterOption[];
   // Adds a search field above the options when there are many of them
   searchable?: boolean;
+  // API path searching the options as the user types, when they are too many to be all loaded (e.g. keywords)
+  remoteOptions?: string;
   // Facet holding the number of works per option
   facet?: Exclude<keyof WorkFacets, 'total' | 'work_types' | 'blocking_filter'>;
   // Short sentence displayed under the label in the filters panel

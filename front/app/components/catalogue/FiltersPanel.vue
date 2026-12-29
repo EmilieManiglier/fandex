@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CatalogueFilter, FilterState, WorkFacets } from '~/types/catalogue';
 import FilterControl from './FilterControl.vue';
+import RemoteFilterControl from './RemoteFilterControl.vue';
 
 const {
   filters,
@@ -41,6 +42,8 @@ const expandedSections = ref<string[]>([]);
 let facetsTimeout: ReturnType<typeof setTimeout> | null = null;
 let facetsController: AbortController | null = null;
 
+// API params of the draft, for the options searched through the API
+const draftQuery = computed(() => apiQuery(draft.value));
 const draftCount = computed(() => draftFacets.value?.total ?? null);
 // Without counts, every option would be offered for a moment (within a list, the empty ones are hidden)
 const optionsFacets = computed(() => draftFacets.value ?? facets);
@@ -181,7 +184,16 @@ const panelUi = computed(() =>
             >
               {{ filter.description }}
             </p>
+            <RemoteFilterControl
+              v-if="filter.remoteOptions"
+              v-model="draft[filter.key]!"
+              :filter="filter"
+              :query="draftQuery"
+              :active="open && (!!singleFilter || expandedSections.includes(filter.key))"
+              :class="{ 'max-h-80 overflow-y-auto': !bottomSheet }"
+            />
             <FilterControl
+              v-else
               v-model="draft[filter.key]!"
               :filter="filter"
               :options="optionsOf(filter)"

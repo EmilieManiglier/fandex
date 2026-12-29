@@ -6,7 +6,7 @@ RSpec.describe 'api/v1/works', type: :request do
   let(:signed_in_user) { nil }
 
   before do
-    create(:work, work_type: 'movie', original_language: 'ja', global_rating: 7.5)
+    create(:work, work_type: 'movie', original_language: 'ja', global_rating: 7.5, keywords: ['music'])
     sign_in(signed_in_user) if signed_in_user
   end
 
@@ -77,6 +77,48 @@ RSpec.describe 'api/v1/works', type: :request do
     end
   end
 
+  path '/api/v1/works/keywords' do
+    get('keywords offered by the catalogue keywords filter') do
+      tags 'Works'
+      description 'The most used keywords containing the term, among the works matching the other filters ' \
+                  '(the keywords filter is ignored), with the selected keywords first.'
+      produces 'application/json'
+      parameter name: :term, in: :query, type: :string, required: false
+      parameter name: 'keywords[]', in: :query, type: :array, items: { type: :string }, required: false,
+                description: 'Selected keywords, returned even when they do not contain the term'
+      parameter name: :search, in: :query, type: :string, required: false
+      parameter name: 'work_type[]', in: :query, type: :array, required: false,
+                items: { type: :string, enum: ['movie', 'serie', 'anime', 'manga', 'manhwa'] }
+      parameter name: :list, in: :query, type: :string, required: false,
+                description: 'Slug of a list of the signed in user: keywords of the works of that list only'
+
+      response(200, 'successful') do
+        let(:term) { 'mus' }
+
+        schema type: :array,
+               items: {
+                 type: :object,
+                 properties: {
+                   value: { type: :string, description: 'Lowercased keyword, sent back in keywords[]' },
+                   label: { type: :string },
+                   count: { type: :integer }
+                 },
+                 required: ['value', 'label', 'count']
+               }
+
+        run_test! do
+          expect(json_response.pluck('value')).to eq(['music'])
+        end
+      end
+
+      response(401, 'list requested while signed out') do
+        let(:list) { 'to-watch' }
+
+        run_test!
+      end
+    end
+  end
+
   path '/api/v1/works/facets' do
     get('works counts for the catalogue filters') do
       tags 'Works'
@@ -89,6 +131,8 @@ RSpec.describe 'api/v1/works', type: :request do
                 description: 'Works of any of these types'
       parameter name: 'genres[]', in: :query, type: :array, items: { type: :string }, required: false
       parameter name: 'countries[]', in: :query, type: :array, items: { type: :string }, required: false
+      parameter name: 'keywords[]', in: :query, type: :array, items: { type: :string }, required: false,
+                description: 'Works having any of these keywords, whatever their case'
       parameter name: :status, in: :query, type: :string, required: false,
                 enum: ['finished', 'ongoing', 'cancelled', 'upcoming']
       parameter name: :min_rating, in: :query, type: :number, required: false

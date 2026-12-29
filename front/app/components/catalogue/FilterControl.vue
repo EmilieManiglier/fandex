@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CatalogueFilter, FilterOption, FilterValue, YearRange } from '~/types/catalogue';
+import FilterCheckboxOption from './FilterCheckboxOption.vue';
 
 const {
   filter,
@@ -118,26 +119,13 @@ function setYear(bound: keyof YearRange, input: string | number) {
           :key="option.value"
           :class="{ 'opacity-40': isDisabled(option.value, selectedValues.includes(option.value)) }"
         >
-          <UCheckbox
+          <FilterCheckboxOption
             :model-value="selectedValues.includes(option.value)"
+            :label="option.label"
+            :count="countOf(option.value)"
             :disabled="isDisabled(option.value, selectedValues.includes(option.value))"
-            :ui="{
-              root: 'min-h-11 items-center rounded-lg px-2 hover:bg-gray-100/5 lg:min-h-9',
-              wrapper: 'w-full',
-              label: 'flex w-full items-center justify-between gap-2 text-sm'
-            }"
-            @update:model-value="toggleOption(option.value, !!$event)"
-          >
-            <template #label>
-              <span>{{ option.label }}</span>
-              <span
-                v-if="countOf(option.value) !== null"
-                class="text-xs text-gray-400 tabular-nums"
-              >
-                {{ countOf(option.value) }}
-              </span>
-            </template>
-          </UCheckbox>
+            @update:model-value="toggleOption(option.value, $event)"
+          />
         </li>
         <li v-if="!visibleOptions.length" class="px-2 py-3 text-sm text-gray-300">
           Aucune option ne correspond.
