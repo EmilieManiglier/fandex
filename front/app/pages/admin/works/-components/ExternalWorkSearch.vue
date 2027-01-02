@@ -8,7 +8,7 @@ import {
   type WorkType
 } from '~/types/work';
 
-const props = defineProps<{ workType: WorkType }>();
+const props = defineProps<{ workType: WorkType; initialQuery?: string }>();
 
 const emit = defineEmits<{ select: [work: ExternalWork] }>();
 
@@ -71,6 +71,18 @@ watch([trimmedQuery, () => props.workType], ([term, workType]) => {
 
   isLoading.value = true;
   debounceTimeout = setTimeout(() => search(term, workType), DEBOUNCE_DELAY);
+});
+
+// Set on the client only so that the search is not requested during the server-side rendering, and updated
+// when the page is reused from a link to itself (e.g. from the search bar)
+onMounted(() => {
+  watch(
+    () => props.initialQuery,
+    (value) => {
+      if (value) query.value = value;
+    },
+    { immediate: true }
+  );
 });
 
 onBeforeUnmount(() => {

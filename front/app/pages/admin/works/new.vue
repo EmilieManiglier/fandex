@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Genre, PaginatedWorks } from '~/types/work';
+import { isWorkType, type Genre, type PaginatedWorks } from '~/types/work';
 import type { Franchise, PaginatedFranchises } from '~/types/franchise';
 import WorkForm from './-components/WorkForm.vue';
 import { ROUTES } from '~/constants/routeNames';
@@ -17,6 +17,15 @@ const [{ data: genresData }, { data: franchisesData }, { data: worksData }] = aw
   useApiFetch<PaginatedFranchises>('/franchises', { query: { limit: 1000 } }),
   useApiFetch<PaginatedWorks>('/works', { query: { limit: 1000, all_content: true } })
 ]);
+
+const route = useRoute();
+// Prefilled from a search without result
+const initialSearch = computed(() =>
+  typeof route.query.search === 'string' ? route.query.search.trim() : ''
+);
+const initialWorkType = computed(() =>
+  isWorkType(route.query.work_type) ? route.query.work_type : undefined
+);
 
 const genres = computed(() => genresData.value ?? []);
 const franchises = computed<Franchise[]>(() => franchisesData.value?.franchises ?? []);
@@ -44,6 +53,13 @@ async function handleSuccess() {
       <h1 class="text-3xl font-bold">Nouvelle œuvre</h1>
     </div>
 
-    <WorkForm :genres="genres" :franchises="franchises" :works="works" @success="handleSuccess" />
+    <WorkForm
+      :genres="genres"
+      :franchises="franchises"
+      :works="works"
+      :initial-search="initialSearch"
+      :initial-work-type="initialWorkType"
+      @success="handleSuccess"
+    />
   </section>
 </template>

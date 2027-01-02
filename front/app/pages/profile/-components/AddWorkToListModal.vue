@@ -14,6 +14,7 @@ const emit = defineEmits<{
 
 const apiFetch = useApiFetchRaw();
 const { addWorkToList } = useWorkList();
+const { isAdmin, missingWorkLink } = useMissingWorkLink();
 
 const addWorkModalOpen = ref(false);
 const searchTerm = ref('');
@@ -123,11 +124,11 @@ async function handleAddWork(work: Work) {
           >
             Aucun résultat trouvé.
             <NuxtLink
-              :to="mediaRequestLink(searchTerm)"
+              :to="missingWorkLink(searchTerm)"
               @click="addWorkModalOpen = false"
               class="text-secondary underline underline-offset-2 hover:opacity-80"
             >
-              Demander l'ajout de cette œuvre
+              {{ isAdmin ? 'Ajouter cette œuvre' : "Demander l'ajout de cette œuvre" }}
             </NuxtLink>
           </p>
 

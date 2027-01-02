@@ -261,6 +261,9 @@ export const workTypes = {
   MANHWA: 'manhwa'
 } as const satisfies Record<string, WorkType>;
 
+export const isWorkType = (value: unknown): value is WorkType =>
+  Object.values(workTypes).includes(value as WorkType);
+
 export const workTypeLabels: Record<WorkType, string> = {
   movie: 'Film',
   serie: 'Série',

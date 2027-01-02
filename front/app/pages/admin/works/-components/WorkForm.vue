@@ -18,6 +18,9 @@ type GenreWithId = Genre & { id: number };
 
 const props = defineProps<{
   work?: Work | null;
+  // Prefills the external search of a new work, e.g. from a search without result
+  initialSearch?: string;
+  initialWorkType?: WorkType;
   genres: GenreWithId[];
   franchises: Franchise[];
   works: Work[];
@@ -156,7 +159,7 @@ const selectedReleaseYear = computed({
 
 const form = reactive<FormState>({
   title: '',
-  work_type: 'movie',
+  work_type: props.initialWorkType ?? 'movie',
   status: 'ongoing',
   synopsis: '',
   release_date: '',
@@ -277,6 +280,14 @@ function unlinkExternalWork() {
   clearExternalIds();
   prefilledFrom.value = null;
 }
+
+// The page is reused when a link to it is followed from itself (e.g. from the search bar)
+watch(
+  () => props.initialWorkType,
+  (workType) => {
+    if (workType) form.work_type = workType;
+  }
+);
 
 // Initialize form with work data if editing
 watch(
@@ -498,6 +509,7 @@ async function onDeleteWork() {
           <UFormField label="Recherche">
             <ExternalWorkSearch
               :work-type="form.work_type as WorkType"
+              :initial-query="initialSearch"
               @select="prefillFromExternal"
             />
           </UFormField>

@@ -34,6 +34,7 @@ const route = useRoute();
 const router = useRouter();
 const apiFetch = useApiFetchRaw();
 const { currentUser } = storeToRefs(useAuthStore());
+const { isAdmin, missingWorkLink } = useMissingWorkLink();
 const hiddenContentKey = computed(() => JSON.stringify(currentUser.value?.hidden_content ?? {}));
 const listboxId = useId();
 // The search bar is mounted twice (header and mobile full screen search): ids must be unique
@@ -243,10 +244,10 @@ function goToWork(work: WorkSuggestion) {
   reset();
 }
 
-// No work matches: the user can ask for its addition through the contact form
-function goToMediaRequest() {
-  trackEvent('work-requested');
-  router.push(mediaRequestLink(trimmedTerm.value));
+// No work matches: admins create it, other users ask for its addition through the contact form
+function goToMissingWork() {
+  if (!isAdmin.value) trackEvent('work-requested');
+  router.push(missingWorkLink(trimmedTerm.value, workType.value));
   reset();
 }
 
@@ -544,11 +545,11 @@ function highlightParts(text: string): HighlightPart[] {
       <div v-else-if="!results.length" class="px-4 py-3 text-sm text-gray-300">
         <p role="status">Aucun résultat pour « {{ trimmedTerm }} »</p>
         <NuxtLink
-          :to="mediaRequestLink(trimmedTerm)"
+          :to="missingWorkLink(trimmedTerm, workType)"
           class="text-secondary mt-1 inline-block underline underline-offset-2 hover:opacity-80"
-          @click.prevent="goToMediaRequest"
+          @click.prevent="goToMissingWork"
         >
-          Demander l'ajout de cette œuvre
+          {{ isAdmin ? 'Ajouter cette œuvre' : "Demander l'ajout de cette œuvre" }}
         </NuxtLink>
       </div>
 

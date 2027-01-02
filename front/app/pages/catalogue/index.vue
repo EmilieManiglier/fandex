@@ -21,7 +21,12 @@ const { currentPage, worksData, facets, blockingFilter, ready } = useCatalogueWo
   limit: WORKS_PER_PAGE,
   refreshOnListSave: true
 });
-const { search } = useCatalogueFilters();
+const { search, selectedWorkTypes } = useCatalogueFilters();
+const { isAdmin, missingWorkLink } = useMissingWorkLink();
+// The work form only takes one type: none is given when several are selected
+const missingWorkType = computed(() =>
+  selectedWorkTypes.value.length === 1 ? selectedWorkTypes.value[0] : null
+);
 await ready;
 </script>
 
@@ -52,10 +57,10 @@ await ready;
       <p v-if="search" class="text-sm text-gray-300">
         Vous ne trouvez pas « {{ search }} » ?
         <NuxtLink
-          :to="mediaRequestLink(search)"
+          :to="missingWorkLink(search, missingWorkType)"
           class="text-secondary underline underline-offset-2 hover:opacity-80"
         >
-          Demandez son ajout
+          {{ isAdmin ? 'Ajouter cette œuvre' : 'Demandez son ajout' }}
         </NuxtLink>
       </p>
     </NoMatchingWorks>
