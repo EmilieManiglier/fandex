@@ -112,9 +112,7 @@ useSeoMeta({
     @progress-changed="(updated) => (data = updated)"
   />
 
-  <div
-    class="app-container work-page-container relative flex flex-col gap-9 pt-9! pb-16! md:gap-11 md:pt-14!"
-  >
+  <div class="app-container relative flex flex-col gap-9 pt-9! pb-16! md:gap-11 md:pt-14!">
     <DetailSection id="work-synopsis" eyebrow="L’histoire" title="Synopsis">
       <SanitizedHtml
         v-if="work.synopsis"

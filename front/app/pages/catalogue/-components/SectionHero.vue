@@ -97,7 +97,7 @@ const secondaryBadgeUi = {
       :style="{ background: `url(${work.banner}) no-repeat center 42% / cover` }"
     />
 
-    <div class="app-container work-page-container relative z-1 pt-20! pb-0! lg:pt-24!">
+    <div class="app-container relative z-1 pt-20! pb-0! lg:pt-24!">
       <nav aria-label="Fil d’Ariane">
         <NuxtLink
           :to="backLink.to"
