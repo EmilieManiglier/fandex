@@ -9,7 +9,10 @@ const hidePosters = computed(() => route.meta.hidePosters === true);
 </script>
 
 <template>
-  <section v-if="hidePosters" class="flex min-h-screen flex-col p-4 lg:px-16">
+  <section
+    v-if="hidePosters"
+    class="flex min-h-screen flex-col p-4 pt-[calc(1rem+env(safe-area-inset-top))] lg:px-16"
+  >
     <div class="flex items-center justify-between gap-4">
       <NavigationLogo class="h-6" />
       <ThemeToggle />
@@ -24,7 +27,7 @@ const hidePosters = computed(() => route.meta.hidePosters === true);
     </span>
   </section>
 
-  <section v-else class="flex min-h-screen flex-col lg:flex-row">
+  <section v-else class="flex min-h-screen flex-col pt-[env(safe-area-inset-top)] lg:flex-row">
     <div
       class="lg:bg-surface-elevated order-0 w-full p-4 max-lg:mb-12 lg:order-1 lg:overflow-hidden lg:p-8 2xl:p-16"
     >

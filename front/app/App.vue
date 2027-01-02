@@ -32,7 +32,7 @@ watch(currentUser, (user) => {
     />
     <NavigationHeader v-if="!isAuthRoute" />
 
-    <main class="min-h-screen">
+    <main class="min-h-screen" :class="{ 'pt-[env(safe-area-inset-top)]': !isAuthRoute }">
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>
