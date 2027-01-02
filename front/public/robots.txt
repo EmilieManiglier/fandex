@@ -1,2 +1,27 @@
-User-Agent: *
-Disallow:
+# AI training crawlers
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: PerplexityBot
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+Disallow: /
+
+# Work pages and the catalogue pagination stay indexable, the endless filter combinations do not
+User-agent: *
+Allow: /catalogue?page=
+Disallow: /catalogue?
+Disallow: /admin
+Disallow: /profil
+Disallow: /connexion
+Disallow: /inscription
+Disallow: /mot-de-passe-oublie
+Disallow: /nouveau-mot-de-passe
+Disallow: /pwa-shell
+Disallow: /avatars/
