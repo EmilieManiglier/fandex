@@ -4,6 +4,8 @@ module Api
   module V1
     # WorksController
     class WorksController < ApiController
+      include PublicCaching
+
       SUGGESTIONS_DEFAULT_LIMIT = 10
       SUGGESTIONS_MAX_LIMIT = 15
       SUGGESTIONS_MIN_SEARCH_LENGTH = 2
@@ -19,28 +21,29 @@ module Api
       ].freeze
 
       before_action :require_admin, only: [:create, :update, :destroy]
-      before_action :set_work, only: [:show, :update, :destroy]
+      before_action :set_work, only: [:update, :destroy]
       before_action :set_list, only: [:index, :facets, :keywords]
 
       def index
-        works = works_query.results
+        render_public_json(catalogue_cache_key, index_limit, page_number, cache: !free_text_search?) do
+          pagy, works = pagy(works_query.results, limit: index_limit, page: page_number)
 
-        pagy, works = pagy(works, limit: index_limit, page: params[:page] || 1)
-
-        render json: {
-          works: WorkSerializer.render_as_json(
-            works,
-            next_seasons: WorkProgress.next_seasons_for(user: current_user, works: works),
-            status_work_ids: List.status_work_ids_for(user: current_user, works: works)
-          ),
-          meta: pagy_meta(pagy)
-        }, status: :ok
+          {
+            works: WorkSerializer.render_as_json(
+              works,
+              next_seasons: WorkProgress.next_seasons_for(user: current_user, works: works),
+              status_work_ids: List.status_work_ids_for(user: current_user, works: works)
+            ),
+            meta: pagy_meta(pagy)
+          }
+        end
       end
 
       def show
-        return render404 unless @work
-
-        render json: WorkSerializer.render_show(@work, current_user: current_user), status: :ok
+        render_public_json(params[:id]) do
+          work = find_work
+          WorkSerializer.render_show(work, current_user: current_user) if work
+        end
       end
 
       # Lightweight search used by the header search bar: ranked by relevance, minimal payload
@@ -68,24 +71,26 @@ module Api
 
       # Counts used by the catalogue filters: per option, total, and the filter to remove when nothing matches
       def facets
-        render json: WorkFacets.new(works_query).call, status: :ok
+        render_public_json(catalogue_cache_key, cache: !free_text_search?) { WorkFacets.new(works_query).call }
       end
 
       # Keywords offered by the keywords filter: the most used ones matching the term, among the works matching
       # the other filters, along with the selected ones
       def keywords
-        render json: WorkKeywordOptions.new(works_query, term: params[:term]).call, status: :ok
+        render_public_json(catalogue_cache_key, params[:term], cache: !free_text_search?) do
+          WorkKeywordOptions.new(works_query, term: params[:term]).call
+        end
       end
 
       # Original languages of the catalogue works, offered by the languages filter
       def languages
-        codes = Work.where(parent_work_id: nil)
-                    .where.not(original_language: [nil, ''])
-                    .distinct
-                    .order(:original_language)
-                    .pluck(:original_language)
-
-        render json: codes, status: :ok
+        render_public_json do
+          Work.where(parent_work_id: nil)
+              .where.not(original_language: [nil, ''])
+              .distinct
+              .order(:original_language)
+              .pluck(:original_language)
+        end
       end
 
       def stats
@@ -164,6 +169,20 @@ module Api
         @list = current_user.lists.find_by!(slug: params.expect(:list))
       end
 
+      # Filters of the catalogue, without the pagination given apart once normalized
+      def catalogue_cache_key
+        work_params.to_h.except('page', 'limit')
+      end
+
+      # A free text search is hardly ever sent twice: its responses are not cached
+      def free_text_search?
+        params[:search].present?
+      end
+
+      def page_number
+        [params[:page].to_i, 1].max
+      end
+
       def index_limit
         params.fetch(:limit, INDEX_DEFAULT_LIMIT).to_i.clamp(1, INDEX_MAX_LIMIT)
       end
@@ -173,7 +192,11 @@ module Api
       end
 
       def set_work
-        @work = Work.includes(:genres, :franchise, parent_work: :franchise).find_by(slug: params[:id])
+        @work = find_work
+      end
+
+      def find_work
+        Work.includes(:genres, :franchise, parent_work: :franchise).find_by(slug: params[:id])
       end
 
       def require_admin

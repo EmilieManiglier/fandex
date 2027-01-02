@@ -31,6 +31,8 @@ Rails.application.configure do
   # Show full error reports.
   config.consider_all_requests_local = true
   config.cache_store = :memory_store
+  # Responses are not cached between examples: the caching specs swap in a memory store (see PublicCache)
+  config.x.public_cache_store = ActiveSupport::Cache::NullStore.new
 
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable

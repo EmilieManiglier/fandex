@@ -54,6 +54,9 @@ module Fandex
     # Set it explicitly in production (e.g. ".fandex.fr"): `:all` fails on public suffixes such as onrender.com
     config.x.cookie_domain = ENV['COOKIE_DOMAIN'].presence || :all
 
+    # Responses of the signed out visitors (see PublicCache), created at boot so that the Puma threads share it
+    config.x.public_cache_store = ActiveSupport::Cache::MemoryStore.new(size: 32.megabytes)
+
     config.middleware.use ActionDispatch::Session::CookieStore,
                           key: "_#{ENV.fetch('APP_SESSION_KEY', '')}_session",
                           expire_after: 1.day,

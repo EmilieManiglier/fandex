@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -419,6 +419,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
     t.index ["slug"], name: "index_works_on_slug", unique: true
     t.index ["tmdb_id"], name: "index_works_on_movie_tmdb_id", unique: true, where: "((work_type)::text = 'movie'::text)"
     t.index ["tmdb_id"], name: "index_works_on_tv_tmdb_id", unique: true, where: "((work_type)::text <> 'movie'::text)"
+    t.index ["updated_at"], name: "index_works_on_updated_at"
     t.index ["work_type"], name: "index_works_on_work_type"
   end
 

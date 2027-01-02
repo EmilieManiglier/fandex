@@ -5,6 +5,8 @@ module Api
     # Actors and voice actors, known only through the cast of the works (TMDB person id): no people table.
     # Found by the slug of their name ("keanu-reeves"), or by TMDB id for a name without slug ("平野宏樹").
     class PeopleController < ApiController
+      include PublicCaching
+
       DEFAULT_LIMIT = 48
       MAX_LIMIT = 100
       # Matched among all the cast members of the works holding the name: a shorter slug would load them all
@@ -13,20 +15,27 @@ module Api
       MAX_SLUG_CANDIDATES = 500
 
       def show
+        render_public_json(params[:id], limit, page_number) { person }
+      end
+
+      private
+
+      # The person with a page of their works, nil when they play in no work of the catalogue
+      def person
         person_id = Integer(params[:id], exception: false) || person_id_by_slug(params[:id].to_s)
         works = person_id ? Work.where(parent_work_id: nil).with_cast_member(person_id) : Work.none
         # The latest credit gives the current name and photo, whatever the content the user hides
         credit = latest_credit(works, person_id)
-        return render404 unless credit
+        return unless credit
 
-        page, page_works = pagy(visible_works(works), limit: limit, page: [params[:page].to_i, 1].max)
-        render json: {
-          id: person_id, slug: PersonSlug.for(credit['name']), name: credit['name'], photo: credit['photo'],
-          works: with_roles(page_works, person_id), meta: pagy_meta(page)
-        }, status: :ok
+        page, page_works = pagy(visible_works(works), limit: limit, page: page_number)
+        { id: person_id, slug: PersonSlug.for(credit['name']), name: credit['name'], photo: credit['photo'],
+          works: with_roles(page_works, person_id), meta: pagy_meta(page) }
       end
 
-      private
+      def page_number
+        [params[:page].to_i, 1].max
+      end
 
       # Homonyms share a slug: the one with the most works in the catalogue is chosen
       def person_id_by_slug(slug)
