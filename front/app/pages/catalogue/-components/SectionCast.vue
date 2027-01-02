@@ -1,72 +1,118 @@
 <script setup lang="ts">
 import { ROUTES } from '~/constants/routeNames';
 import type { CastMember, WorkType } from '~/types/work';
+import DetailSection from './DetailSection.vue';
+import RailToggle from './RailToggle.vue';
 
 const props = defineProps<{ cast: CastMember[]; workType: WorkType }>();
 
 // Animes are voiced by seiyuu, the other works played by actors
 const title = computed(() => (props.workType === 'anime' ? 'Seiyuu' : 'Distribution'));
 
-const { fadeStyle } = useScrollFade(useTemplateRef('castList'), '6rem');
+// The cast scrolls in a single row, or is shown whole on several rows
+const showAll = ref(false);
+const rail = useTemplateRef<HTMLElement>('rail');
 
-// A photo that fails to load (e.g. TMDB down) is replaced by the placeholder, like a missing one
+function scrollRail(direction: 1 | -1) {
+  if (!rail.value) return;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  rail.value.scrollBy({
+    left: direction * rail.value.clientWidth * 0.8,
+    behavior: reduceMotion ? 'auto' : 'smooth'
+  });
+}
+
+// A photo that fails to load (e.g. TMDB down) is replaced by the initials, like a missing one
 const failedPhotos = ref(new Set<string>());
 
 const NuxtLink = resolveComponent('NuxtLink');
 // The page of a person is reached by the slug of their name, or by TMDB id when the name is not romanized
 const personLink = (member: CastMember) =>
   member.id ? { is: NuxtLink, to: `${ROUTES.people}/${member.slug ?? member.id}` } : { is: 'div' };
+
+const railButtonClass =
+  'border-border-strong bg-surface-elevated hover:bg-surface-light flex-center-center size-11 cursor-pointer rounded-full border text-gray-100 transition-colors';
 </script>
 
 <template>
-  <section aria-labelledby="work-cast-title" class="app-container pt-0! pb-12">
-    <p class="subtext border-border mb-1 border-t pt-12">Casting</p>
-    <h2 id="work-cast-title" class="heading-2 mb-6 font-bold">{{ title }}</h2>
+  <DetailSection id="work-cast" eyebrow="Casting" :title="title">
+    <template #rail>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div v-if="!showAll" class="flex gap-2 max-md:hidden">
+          <button
+            type="button"
+            :class="railButtonClass"
+            aria-label="Précédents"
+            @click="scrollRail(-1)"
+          >
+            <UIcon name="lucide:chevron-left" class="size-5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            :class="railButtonClass"
+            aria-label="Suivants"
+            @click="scrollRail(1)"
+          >
+            <UIcon name="lucide:chevron-right" class="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        <RailToggle v-model="showAll" controls="work-cast-list" desktop />
+      </div>
+    </template>
 
     <ul
-      ref="castList"
-      class="no-scrollbar scroll-fade flex gap-4 overflow-x-auto pb-2"
-      :style="fadeStyle"
+      id="work-cast-list"
+      ref="rail"
+      class="no-scrollbar flex gap-x-3.25 gap-y-5 overflow-x-auto py-1 max-md:-mx-4 max-md:px-4 md:-m-1 md:gap-x-4.5 md:p-1"
+      :class="showAll ? 'flex-wrap' : 'flex-nowrap'"
     >
       <li
         v-for="(member, index) in props.cast"
         :key="member.id ?? `${member.name}-${index}`"
-        class="shrink-0"
+        class="min-w-0 shrink-0"
+        :class="showAll ? 'w-27 md:w-33.5' : 'w-30 md:w-35.5'"
       >
         <component
           :is="personLink(member).is"
           :to="personLink(member).to"
-          class="group flex w-28 flex-col items-center gap-2 text-center"
+          class="group block rounded-xl"
         >
-          <NuxtImg
-            v-if="member.photo && !failedPhotos.has(member.photo)"
-            :src="member.photo"
-            alt=""
-            width="112"
-            height="112"
-            loading="lazy"
-            class="border-border size-24 rounded-full border object-cover transition"
-            :class="{ 'group-hover:opacity-80': member.id }"
-            @error="failedPhotos.add(member.photo)"
-          />
-          <div
-            v-else
-            class="border-border bg-surface-elevated flex-center-center size-24 rounded-full border"
-          >
-            <UIcon name="lucide:user-round" class="size-10 text-gray-400" aria-hidden="true" />
+          <div class="bg-surface-light relative aspect-4/5 w-full overflow-hidden rounded-xl">
+            <NuxtImg
+              v-if="member.photo && !failedPhotos.has(member.photo)"
+              :src="member.photo"
+              alt=""
+              width="284"
+              height="355"
+              loading="lazy"
+              class="h-full w-full object-cover transition"
+              :class="{ 'group-hover:opacity-80': member.id }"
+              @error="failedPhotos.add(member.photo)"
+            />
+            <span
+              v-else
+              class="flex-center-center h-full w-full text-2xl font-semibold text-gray-300 uppercase"
+              aria-hidden="true"
+            >
+              {{ nameInitials(member.name) }}
+            </span>
           </div>
 
           <span
-            class="line-clamp-2 text-sm font-semibold underline-offset-2"
+            class="mt-2.5 line-clamp-2 block leading-tight font-semibold underline-offset-2"
             :class="{ 'group-hover:underline': member.id }"
           >
             {{ member.name }}
           </span>
-          <span v-if="member.character" class="line-clamp-2 text-xs text-gray-300">
+          <span
+            v-if="member.character"
+            class="mt-0.5 line-clamp-2 block text-sm leading-snug text-gray-400"
+          >
             {{ member.character }}
           </span>
         </component>
       </li>
     </ul>
-  </section>
+  </DetailSection>
 </template>

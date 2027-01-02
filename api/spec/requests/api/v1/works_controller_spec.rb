@@ -1680,6 +1680,59 @@ RSpec.describe Api::V1::WorksController do
       end
     end
 
+    context 'when the current user rated the other works of the franchise' do
+      include_context 'with authenticated user'
+
+      let(:franchise) { create(:franchise) }
+      let!(:work) { create(:work, franchise: franchise) }
+      let!(:rated_work) { create(:work, franchise: franchise) }
+      let!(:unrated_work) { create(:work, franchise: franchise) }
+
+      before do
+        create(:work_rating, user: user, work: rated_work, score: 8)
+        create(:work_rating, user: user, work: work, score: 6)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the user rating of each other work of the franchise' do
+        expect(json_response['franchise']['works'].to_h { |other| other.values_at('slug', 'user_rating') })
+          .to eq(rated_work.slug => 8.0, unrated_work.slug => nil)
+      end
+
+      it 'still returns the user rating of the work itself' do
+        expect(json_response['user_rating']).to eq(6.0)
+      end
+    end
+
+    context 'when the current user rated a season of the work' do
+      include_context 'with authenticated user'
+
+      let!(:work) { create(:work, work_type: 'serie') }
+      let!(:rated_season) { create(:work, work_type: 'serie', parent_work: work, season_number: 1) }
+
+      before do
+        create(:work, work_type: 'serie', parent_work: work, season_number: 2)
+        create(:work_rating, user: user, work: rated_season, score: 7)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the user rating of each season' do
+        expect(json_response['seasons'].to_h { |season| season.values_at('season_number', 'user_rating') })
+          .to eq(1 => 7.0, 2 => nil)
+      end
+    end
+
+    context 'when the seasons of the work are shown without user' do
+      before do
+        create(:work, work_type: 'serie', parent_work: work, season_number: 1)
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns null user ratings for the seasons' do
+        expect(json_response['seasons'].first['user_rating']).to be_nil
+      end
+    end
+
     context 'when the current user tracks their progression in the work' do
       include_context 'with authenticated user'
 

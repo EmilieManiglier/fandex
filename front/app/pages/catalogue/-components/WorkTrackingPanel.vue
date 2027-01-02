@@ -10,7 +10,7 @@ import WatchCount from './WatchCount.vue';
 import WatchDate from './WatchDate.vue';
 import WorkStatusActions from './WorkStatusActions.vue';
 
-const props = defineProps<{ work: Work }>();
+const props = defineProps<{ work: Work; inline?: boolean }>();
 
 const emit = defineEmits<{
   (e: 'progress-changed', work: Work): void;
@@ -55,11 +55,16 @@ function openListModal() {
 </script>
 
 <template>
-  <aside
-    class="bg-surface-elevated border-border flex w-full flex-col gap-5 rounded-2xl border p-3"
-    aria-labelledby="work-tracking-title"
+  <component
+    :is="inline ? 'div' : 'aside'"
+    :class="
+      inline
+        ? 'grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] items-start gap-x-8 gap-y-5'
+        : 'bg-surface-elevated border-border flex w-full flex-col gap-5 rounded-2xl border p-3'
+    "
+    :aria-labelledby="inline ? undefined : 'work-tracking-title'"
   >
-    <h2 id="work-tracking-title" class="text-lg font-bold">Mon suivi</h2>
+    <h2 v-if="!inline" id="work-tracking-title" class="text-lg font-bold">Mon suivi</h2>
 
     <div class="flex flex-col gap-2">
       <WorkStatusActions :work="work" />
@@ -71,6 +76,8 @@ function openListModal() {
         </NuxtLink>
       </p>
     </div>
+
+    <slot name="rating" />
 
     <template v-if="hasProgress">
       <SeasonsProgress
@@ -85,7 +92,10 @@ function openListModal() {
       <WatchCount v-if="showWatchCount" :work="work" />
     </ClientOnly>
 
-    <div class="border-border flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-4">
+    <div
+      class="flex flex-wrap items-center gap-x-2 gap-y-1"
+      :class="inline ? 'self-end' : 'border-border border-t pt-4'"
+    >
       <ReleaseAlertButton v-if="work.upcoming_release" :work="work" />
 
       <UTooltip
@@ -118,5 +128,5 @@ function openListModal() {
         Administrer
       </UButton>
     </div>
-  </aside>
+  </component>
 </template>

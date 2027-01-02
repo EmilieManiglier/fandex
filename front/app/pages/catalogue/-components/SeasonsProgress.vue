@@ -48,7 +48,7 @@ async function completeSeasons() {
   <div v-if="unit && unitLabels" class="flex w-full flex-col items-start gap-2">
     <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Ma progression</span>
 
-    <p v-if="!currentUser" class="text-sm">Connectez-vous pour suivre votre progression</p>
+    <p v-if="!currentUser" class="text-sm"><LoginLink /> pour suivre votre progression</p>
 
     <p v-else-if="!progress" class="text-sm text-gray-300">
       Suivez votre progression saison par saison, depuis la page de chaque saison.

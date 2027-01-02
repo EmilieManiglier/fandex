@@ -17,6 +17,10 @@
   }
 }
 
+@utility work-page-container {
+  --app-container-max-width: calc(1240px + 2 * var(--app-container-padding));
+}
+
 /* BACKGROUNDS */
 @utility bg-brand-gradient {
   background: linear-gradient(

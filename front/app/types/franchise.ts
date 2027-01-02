@@ -14,6 +14,7 @@ export type FranchiseWork = {
   title: string;
   to_watch?: boolean | null;
   watched?: boolean | null;
+  user_rating?: number | null;
   work_type: WorkType;
 };
 

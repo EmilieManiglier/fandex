@@ -2,7 +2,8 @@
 import { toast } from '@yusufceng1z/ding-vue';
 import type { CommentVisibility, WorkComment } from '~/types/work';
 import CommentCard from './CommentCard.vue';
-import CommentVisibilityFields from './CommentVisibilityFields.vue';
+import CommentForm from './CommentForm.vue';
+import DetailSection from './DetailSection.vue';
 import ReportCommentModal from './ReportCommentModal.vue';
 
 const props = defineProps<{
@@ -11,6 +12,7 @@ const props = defineProps<{
   count: number;
   hasMore: boolean;
   workSlug: string;
+  workTitle: string;
   loading: boolean;
   loadingMore: boolean;
 }>();
@@ -25,19 +27,16 @@ const authStore = useAuthStore();
 const { currentUser } = storeToRefs(authStore);
 const apiFetch = useApiFetchRaw();
 
-// A new comment stays a private note unless its author publishes it
 const comment = ref('');
 const visibility = ref<CommentVisibility>('private');
 const spoiler = ref(false);
 const isCommentSaving = ref(false);
+const isFormOpen = ref(false);
 
 const editingComment = ref<WorkComment | null>(null);
 const editedContent = ref('');
 const editedVisibility = ref<CommentVisibility>('private');
 const editedSpoiler = ref(false);
-
-const commentToDelete = ref<WorkComment | null>(null);
-const isDeleteModalOpen = ref(false);
 
 const reportedComment = ref<WorkComment | null>(null);
 const isReportModalOpen = ref(false);
@@ -59,14 +58,19 @@ async function handleCommentSubmit() {
 
     trackEvent('comment-posted', { visibility: visibility.value, spoiler: spoiler.value });
     emit('comment-added', savedComment);
-    comment.value = '';
-    visibility.value = 'private';
-    spoiler.value = false;
+    resetCommentForm();
   } catch {
     toast.error('Impossible d’enregistrer le commentaire');
   } finally {
     isCommentSaving.value = false;
   }
+}
+
+function resetCommentForm() {
+  comment.value = '';
+  visibility.value = 'private';
+  spoiler.value = false;
+  isFormOpen.value = false;
 }
 
 function startEditComment(comment: WorkComment) {
@@ -123,14 +127,25 @@ async function handleDeleteComment(comment: WorkComment) {
   }
 }
 
-// Deleting cannot be undone: a published comment may already have been read and answered
-function askDeleteComment(comment: WorkComment) {
-  commentToDelete.value = comment;
-  isDeleteModalOpen.value = true;
-}
+// A private comment becomes public without its spoiler warning, which is for the public ones only
+async function handleToggleVisibility(comment: WorkComment) {
+  if (!isAuthenticated.value || isCommentSaving.value) return;
 
-function confirmDeleteComment() {
-  if (commentToDelete.value) handleDeleteComment(commentToDelete.value);
+  const visibility: CommentVisibility = comment.visibility === 'public' ? 'private' : 'public';
+
+  isCommentSaving.value = true;
+  try {
+    const updatedComment = await apiFetch<WorkComment>(
+      `/works/${props.workSlug}/comments/${comment.id}`,
+      { method: 'PATCH', body: { visibility, spoiler: visibility === 'public' && comment.spoiler } }
+    );
+
+    emit('comment-updated', updatedComment);
+  } catch {
+    toast.error('Impossible de modifier le commentaire');
+  } finally {
+    isCommentSaving.value = false;
+  }
 }
 
 function openReportModal(comment: WorkComment) {
@@ -144,87 +159,81 @@ function markAsReported(comment: WorkComment) {
 </script>
 
 <template>
-  <section class="app-container mb-8 pt-2">
-    <div class="border-border mb-6 gap-6 border-t pt-12">
-      <p class="subtext mb-1">Espace membres</p>
-
-      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 class="heading-2 font-bold">Commentaires</h2>
-        <span v-if="!loading && count" class="shrink-0 text-sm whitespace-nowrap text-gray-400">
-          {{ count }} commentaire{{ count > 1 ? 's' : '' }}
-        </span>
-      </div>
-    </div>
-
-    <p v-if="!currentUser" class="mb-6 text-sm text-gray-300">
-      Connectez-vous pour ajouter un commentaire
+  <DetailSection
+    id="work-comments"
+    eyebrow="Espace membres"
+    title="Commentaires"
+    :meta="!loading && count ? `${count} commentaire${count > 1 ? 's' : ''}` : null"
+  >
+    <p
+      v-if="!currentUser"
+      class="border-border bg-surface-elevated rounded-[14px] border px-4.5 py-4"
+    >
+      <LoginLink /> pour donner votre avis.
     </p>
 
-    <form v-else class="mb-6" @submit.prevent="handleCommentSubmit">
-      <LazyFormTextEditor v-model="comment" spoiler />
+    <CommentForm
+      v-else-if="isFormOpen"
+      v-model:content="comment"
+      v-model:visibility="visibility"
+      v-model:spoiler="spoiler"
+      :saving="isCommentSaving"
+      @submit="handleCommentSubmit"
+      @cancel="isFormOpen = false"
+    />
 
-      <CommentVisibilityFields
-        v-model:visibility="visibility"
-        v-model:spoiler="spoiler"
-        class="mt-4"
-      />
-
-      <UButton type="submit" class="mt-4" :loading="isCommentSaving" :disabled="isCommentSaving">
-        {{ visibility === 'public' ? 'Publier' : 'Enregistrer' }}
-      </UButton>
-    </form>
-
-    <div v-if="loading" class="text-sm text-gray-300">Chargement des commentaires...</div>
-
-    <div
-      v-else-if="!comments.length"
-      class="flex-center-center border-border flex-col rounded-lg border border-dashed p-4"
+    <button
+      v-else
+      type="button"
+      class="border-border-strong bg-surface-elevated hover:border-primary flex min-h-16 w-full cursor-pointer items-center gap-3.5 rounded-[14px] border py-2.75 ps-3 pe-4 text-left text-sm! text-gray-300 transition-colors"
+      @click="isFormOpen = true"
     >
-      <UIcon name="lucide:messages-square" class="mb-8 h-9 w-9" />
+      <UserAvatar :user="currentUser" small aria-hidden="true" />
+      <span class="min-w-0 flex-1">Qu’avez-vous pensé de {{ workTitle }} ?</span>
+      <span class="text-primary font-semibold">Écrire</span>
+    </button>
 
-      <p class="mb-2 text-lg font-bold text-gray-300">Aucun commentaire pour le moment</p>
-      <p class="mb-8 text-sm text-gray-400">
-        {{
-          isAuthenticated
-            ? 'Ajoutez votre premier commentaire pour commencer la discussion.'
-            : 'Les commentaires publiés par les membres apparaîtront ici.'
-        }}
-      </p>
-    </div>
+    <p v-if="loading" class="mt-5 text-gray-400">Chargement des commentaires...</p>
 
-    <div v-else class="space-y-4">
-      <CommentCard
-        v-for="comment in comments"
-        :key="comment.id"
-        :comment="comment"
-        :is-own="comment.own"
-        :editing="editingComment?.id === comment.id"
-        :can-report="isAuthenticated && !comment.own"
-        :reported="reportedCommentIds.has(comment.id)"
-        @edit="startEditComment(comment)"
-        @delete="askDeleteComment(comment)"
-        @report="openReportModal(comment)"
-      >
-        <template #edit>
-          <form @submit.prevent="handleEditSubmit(comment)">
-            <LazyFormTextEditor v-model="editedContent" spoiler />
+    <p v-else-if="!comments.length" class="mt-5 text-gray-400">
+      {{
+        isAuthenticated
+          ? 'Aucun commentaire pour le moment. Le vôtre sera le premier.'
+          : 'Les commentaires publiés par les membres apparaîtront ici.'
+      }}
+    </p>
 
-            <CommentVisibilityFields
+    <template v-else>
+      <ul class="mt-1.5">
+        <CommentCard
+          v-for="comment in comments"
+          :key="comment.id"
+          :comment="comment"
+          :is-own="comment.own"
+          :editing="editingComment?.id === comment.id"
+          :can-report="isAuthenticated && !comment.own"
+          :reported="reportedCommentIds.has(comment.id)"
+          @edit="startEditComment(comment)"
+          @delete="handleDeleteComment(comment)"
+          @report="openReportModal(comment)"
+          @toggle-visibility="handleToggleVisibility(comment)"
+        >
+          <template #edit>
+            <CommentForm
+              v-model:content="editedContent"
               v-model:visibility="editedVisibility"
               v-model:spoiler="editedSpoiler"
               :moderated="comment.moderated"
-              class="mt-4"
+              :saving="isCommentSaving"
+              submit-label="Enregistrer"
+              @submit="handleEditSubmit(comment)"
+              @cancel="cancelEditComment"
             />
+          </template>
+        </CommentCard>
+      </ul>
 
-            <div class="mt-4 flex items-center gap-2">
-              <UButton type="submit" :loading="isCommentSaving">Enregistrer</UButton>
-              <UButton variant="ghost" @click="cancelEditComment">Annuler</UButton>
-            </div>
-          </form>
-        </template>
-      </CommentCard>
-
-      <div v-if="hasMore" class="flex justify-center pt-2">
+      <div v-if="hasMore" class="flex justify-center pt-6">
         <UButton
           variant="outline"
           color="neutral"
@@ -235,15 +244,7 @@ function markAsReported(comment: WorkComment) {
           Afficher plus de commentaires ({{ count - comments.length }})
         </UButton>
       </div>
-    </div>
-
-    <ConfirmModal
-      v-model:open="isDeleteModalOpen"
-      title="Supprimer ce commentaire ?"
-      description="Le commentaire sera définitivement supprimé. Cette action est irréversible."
-      confirm-label="Supprimer"
-      @confirm="confirmDeleteComment"
-    />
+    </template>
 
     <ReportCommentModal
       v-model:open="isReportModalOpen"
@@ -251,5 +252,5 @@ function markAsReported(comment: WorkComment) {
       :work-slug="workSlug"
       @reported="markAsReported"
     />
-  </section>
+  </DetailSection>
 </template>

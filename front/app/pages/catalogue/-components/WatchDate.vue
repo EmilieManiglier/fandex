@@ -133,7 +133,7 @@ function clear() {
     <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">{{ label }}</span>
 
     <p v-if="!currentUser" class="text-sm">
-      Connectez-vous pour indiquer quand vous avez {{ isReadable ? 'lu' : 'vu' }} ce contenu
+      <LoginLink /> pour indiquer quand vous avez {{ isReadable ? 'lu' : 'vu' }} ce contenu
     </p>
 
     <ClientOnly v-else>

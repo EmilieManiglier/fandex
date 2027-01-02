@@ -3,9 +3,13 @@ import { type Work } from '~/types/work';
 import type { ListableWork } from '~/composables/useAddToListModal';
 import { useAuthStore } from '~/stores/auth';
 import { ROUTES } from '~/constants/routeNames';
+import type { FranchiseWork } from '~/types/franchise';
+import DetailSection from './-components/DetailSection.vue';
 import SectionCast from './-components/SectionCast.vue';
 import SectionComments from './-components/SectionComments.vue';
+import SectionFranchise from './-components/SectionFranchise.vue';
 import SectionHero from './-components/SectionHero.vue';
+import SectionSeasons from './-components/SectionSeasons.vue';
 
 const route = useRoute();
 const authStore = useAuthStore();
@@ -28,6 +32,9 @@ if (work.value.parent_work && work.value.seasons?.length === 1) {
 
 // A single season has nothing more to show than its main work page, where it is rated and tracked
 const showSeasons = computed(() => work.value.seasons?.length > 1);
+
+// The franchise of a season is the one of its main work, which stands for the page among the franchise works
+const franchiseCurrentWork = computed<FranchiseWork>(() => work.value.parent_work ?? work.value);
 const {
   comments,
   count: commentsCount,
@@ -49,7 +56,13 @@ watch(isAuthenticated, loadComments);
 
 // Whether a work changed elsewhere (a card, the lists modal, a component of the page) is shown on this page
 function isShownOnPage(changedWork: ListableWork | null) {
-  const pageSlugs = [work.value.slug, work.value.parent_work?.slug];
+  // The seasons and franchise works are tracked from the page too, their cards show the result
+  const pageSlugs = [
+    work.value.slug,
+    work.value.parent_work?.slug,
+    ...(work.value.seasons ?? []).map((season) => season.slug),
+    ...(work.value.franchise?.works ?? []).map((franchiseWork) => franchiseWork.slug)
+  ];
   const changedSlugs = [changedWork?.slug, changedWork?.parent_work?.slug];
 
   // A season card only knows the id of its main work, which default lists hold instead of the season
@@ -97,73 +110,53 @@ useSeoMeta({
     :work="work"
     @rating-changed="refreshWork()"
     @progress-changed="(updated) => (data = updated)"
-  >
-    <section aria-labelledby="work-synopsis-title">
-      <p class="subtext mb-1">L'histoire</p>
-      <h2 id="work-synopsis-title" class="heading-2 mb-6 font-bold">Synopsis</h2>
+  />
 
+  <div
+    class="app-container work-page-container relative flex flex-col gap-9 pt-9! pb-16! md:gap-11 md:pt-14!"
+  >
+    <DetailSection id="work-synopsis" eyebrow="L’histoire" title="Synopsis">
       <SanitizedHtml
         v-if="work.synopsis"
         :content="work.synopsis"
-        class="mb-4 max-w-5xl leading-relaxed text-gray-300"
+        class="max-w-[68ch] text-pretty text-gray-200"
       />
-      <p v-else class="mb-4 max-w-3xl leading-relaxed text-gray-300">
-        Aucun synopsis disponible pour ce contenu
-      </p>
-    </section>
-  </SectionHero>
+      <p v-else class="text-gray-300">Aucun synopsis disponible pour ce contenu</p>
+    </DetailSection>
 
-  <SectionCast
-    v-if="work.cast_members?.length"
-    :cast="work.cast_members"
-    :work-type="work.work_type"
-  />
+    <SectionCast
+      v-if="work.cast_members?.length"
+      :cast="work.cast_members"
+      :work-type="work.work_type"
+    />
 
-  <section v-if="showSeasons" class="app-container pt-0! pb-12">
-    <p class="subtext border-border mb-1 border-t pt-12">Continuité de l’œuvre</p>
-    <h2 class="heading-2 mb-2 font-bold">
-      Saisons{{ work.parent_work ? ` de ${work.parent_work.title}` : '' }}
-    </h2>
-    <span class="text-sm text-gray-300">
-      {{ work.seasons.length }} saison{{ work.seasons.length > 1 ? 's' : '' }}
-    </span>
+    <SectionSeasons
+      v-if="showSeasons"
+      :seasons="work.seasons"
+      :main-title="work.parent_work?.title"
+      :current-slug="work.slug"
+      @changed="refreshWork()"
+    />
 
-    <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5">
-      <WorkCard v-for="season in work.seasons" :key="season.slug" :work="season" />
-    </div>
-  </section>
+    <SectionFranchise
+      v-if="work.franchise?.slug && work.franchise?.works?.length"
+      :franchise="work.franchise"
+      :current-work="franchiseCurrentWork"
+      @changed="refreshWork()"
+    />
 
-  <section
-    v-if="work.franchise?.slug && work.franchise?.works?.length"
-    class="app-container pt-0! pb-12"
-  >
-    <p class="subtext border-border mb-1 border-t pt-12">Univers partagé</p>
-    <h2 class="heading-2 mb-2 font-bold">Franchise {{ work.franchise.name }}</h2>
-    <span class="text-sm text-gray-300">
-      {{ work.franchise.works.length }} œuvre{{ work.franchise.works.length > 1 ? 's' : '' }} dans
-      cet univers
-    </span>
-
-    <div class="mt-6 flex flex-wrap gap-6">
-      <WorkCard
-        v-for="franchiseWork in work.franchise.works"
-        :key="franchiseWork.slug"
-        :work="franchiseWork"
-        fixed-size
-      />
-    </div>
-  </section>
-
-  <SectionComments
-    :comments="comments"
-    :count="commentsCount"
-    :has-more="hasMoreComments"
-    :loading="commentsLoading"
-    :loading-more="commentsLoadingMore"
-    :work-slug="work.slug"
-    @comment-added="addComment"
-    @comment-deleted="removeComment"
-    @comment-updated="updateComment"
-    @load-more="loadMoreComments"
-  />
+    <SectionComments
+      :comments="comments"
+      :count="commentsCount"
+      :has-more="hasMoreComments"
+      :loading="commentsLoading"
+      :loading-more="commentsLoadingMore"
+      :work-slug="work.slug"
+      :work-title="work.title"
+      @comment-added="addComment"
+      @comment-deleted="removeComment"
+      @comment-updated="updateComment"
+      @load-more="loadMoreComments"
+    />
+  </div>
 </template>

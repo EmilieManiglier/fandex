@@ -21,7 +21,30 @@ const spoilerToolbarItem: EditorToolbarItem<typeof spoilerEditorHandlers> = {
 };
 
 // spoiler: lets the author hide passages of the text, for the comments only
-const props = defineProps<{ modelValue: string; spoiler?: boolean }>();
+const props = defineProps<{ modelValue: string; spoiler?: boolean; embedded?: boolean }>();
+
+const editorUi = computed(() =>
+  props.embedded
+    ? {
+        base: 'w-full',
+        content: 'w-full [&>div]:min-h-45 [&>div]:px-4.5 [&>div]:py-4',
+        root: 'flex! flex-col!'
+      }
+    : {
+        base: 'w-full',
+        content:
+          'rounded-xl w-full border border-border bg-surface-elevated focus-within:border-primary [&>div]:min-h-35 [&>div]:p-3',
+        root: 'flex! flex-col!'
+      }
+);
+
+const toolbarUi = computed(() => ({
+  root: props.embedded
+    ? 'min-w-0 max-w-full border-b border-border px-2 py-1'
+    : 'min-w-0 max-w-full',
+  base: 'flex-wrap',
+  group: 'flex-wrap'
+}));
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void;
@@ -41,17 +64,8 @@ const toolbarItems = computed(() =>
     :extensions="extensions"
     :handlers="spoilerEditorHandlers"
     @update:model-value="emit('update:modelValue', $event)"
-    :ui="{
-      base: 'w-full',
-      content:
-        'rounded-xl w-full border border-border bg-surface-elevated focus-within:border-primary [&>div]:min-h-35 [&>div]:p-3',
-      root: 'flex! flex-col!'
-    }"
+    :ui="editorUi"
   >
-    <UEditorToolbar
-      :editor="editor"
-      :items="toolbarItems"
-      :ui="{ root: 'min-w-0 max-w-full', base: 'flex-wrap', group: 'flex-wrap' }"
-    />
+    <UEditorToolbar :editor="editor" :items="toolbarItems" :ui="toolbarUi" />
   </UEditor>
 </template>

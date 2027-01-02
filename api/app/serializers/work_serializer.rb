@@ -39,6 +39,11 @@ class WorkSerializer < ApplicationSerializer
     WorkSerializer.in_status_list?(work, options, List::TO_WATCH_SLUG)
   end
 
+  field :user_rating, default: nil,
+                      if: ->(_field_name, _work, options) { options.key?(:user_ratings) } do |work, options|
+    options[:user_ratings][work.id]
+  end
+
   field :genres do |work|
     work.genres.map do |genre|
       {
@@ -143,7 +148,15 @@ class WorkSerializer < ApplicationSerializer
   # Other works of the franchise, with the "Vu" / "À voir" status of each one for the user
   def self.franchise_works_of(work, franchise, user)
     works = franchise.works.where.not(id: work.season_group.id).with_serialized_associations.order(:release_date).to_a
-    render_as_json(works, status_work_ids: List.status_work_ids_for(user: user, works: works))
+    render_as_json(works, status_work_ids: List.status_work_ids_for(user: user, works: works),
+                          user_ratings: user_ratings_for(user, works))
+  end
+
+  # Score of the user for each work, with the rules of Work#user_score (a main work averages its seasons)
+  def self.user_ratings_for(user, works)
+    return {} unless user
+
+    works.to_h { |work| [work.id, work.user_score(user)] }
   end
 
   def self.render_show(work, current_user:)
@@ -164,7 +177,8 @@ class WorkSerializer < ApplicationSerializer
     seasons = main_work.seasons.with_serialized_associations.order(:season_number).to_a
     render_as_json(seasons,
                    status_work_ids: WorkProgress.season_status_ids_for(user: user, main_work: main_work,
-                                                                       seasons: seasons))
+                                                                       seasons: seasons),
+                   user_ratings: user_ratings_for(user, seasons))
   end
 
   # Cast members get the slug of their page, computed here so that the front links match the API lookup

@@ -2,7 +2,7 @@
 import { toast } from '@yusufceng1z/ding-vue';
 import type { Work } from '~/types/work';
 
-const props = defineProps<{ work: Work }>();
+const props = defineProps<{ work: Work; personal?: boolean }>();
 
 const emit = defineEmits<{
   (e: 'rating-changed'): void;
@@ -13,6 +13,7 @@ const { currentUser } = storeToRefs(authStore);
 const apiFetch = useApiFetchRaw();
 
 const isRatingLoading = ref(false);
+const isPickerOpen = ref(false);
 
 // A main work with several seasons is rated season by season: its user rating averages the season ratings
 const isRatedBySeasons = computed(() => !props.work.parent_work && props.work.seasons?.length > 1);
@@ -24,6 +25,11 @@ const ratedSlug = computed(() => {
 
   return hasSingleSeason ? season.slug : props.work.slug;
 });
+
+const formatScore = (score: number | null | undefined) =>
+  score
+    ? Number(score).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : null;
 
 async function handleRatingChange(score: number) {
   if (!currentUser.value || isRatedBySeasons.value || isRatingLoading.value) return;
@@ -38,6 +44,7 @@ async function handleRatingChange(score: number) {
 
     trackEvent('work-rated', { workType: props.work.work_type });
     emit('rating-changed');
+    isPickerOpen.value = false;
   } catch {
     toast.error('Impossible d’enregistrer la note');
   } finally {
@@ -47,49 +54,97 @@ async function handleRatingChange(score: number) {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-start gap-x-10 gap-y-4">
-    <div class="flex flex-col gap-1">
-      <span class="text-xs font-bold tracking-wider whitespace-nowrap text-gray-300 uppercase">
-        Note globale
+  <div v-if="personal">
+    <p class="flex justify-between gap-3 text-sm font-semibold">
+      <span>Ma note</span>
+      <span class="text-warning">
+        {{ work.user_rating ? `${formatScore(work.user_rating)} / 10` : 'Pas encore noté' }}
       </span>
+    </p>
+    <p v-if="isRatedBySeasons" class="mt-1.5 text-sm text-gray-300">
+      {{
+        work.user_rating ? 'Moyenne de vos notes de saisons' : 'Notez chaque saison depuis sa page'
+      }}
+    </p>
+    <ClientOnly v-else>
+      <StarRating
+        class="mt-1.5"
+        label="Ma note"
+        :length="10"
+        :step="0.5"
+        :disabled="isRatingLoading"
+        :model-value="Number(work.user_rating ?? 0)"
+        @update:model-value="handleRatingChange"
+      />
+    </ClientOnly>
+  </div>
 
-      <div class="text-warning flex items-center gap-1.5">
-        <UIcon name="i-ph-star-fill" class="size-5 shrink-0" aria-hidden="true" />
-        <span class="text-xl font-bold">
-          {{ work.global_rating ? Number(work.global_rating).toFixed(1) : '? / 10' }}
+  <div v-else class="flex items-stretch gap-6">
+    <div class="shrink-0">
+      <span class="text-sm whitespace-nowrap text-gray-300">Note globale</span>
+      <p class="flex h-9 items-baseline gap-1">
+        <span class="text-warning text-3xl leading-9 font-bold">
+          {{ formatScore(work.global_rating) ?? '?' }}
         </span>
-      </div>
+        <span class="text-sm text-gray-300">/10</span>
+      </p>
     </div>
 
-    <div class="flex w-full flex-col gap-1 md:w-fit">
-      <span class="text-xs font-bold tracking-wider text-gray-300 uppercase">Ma note</span>
+    <div class="min-w-0">
+      <span class="text-sm text-gray-300">Ma note</span>
 
-      <div class="flex min-h-7 flex-wrap items-center gap-2">
-        <span v-if="currentUser && work.user_rating" class="text-warning text-xl font-bold">
-          {{ Number(work.user_rating).toFixed(1) }}
+      <p v-if="!currentUser" class="min-h-9 py-2 text-sm">
+        <LoginLink /> pour ajouter ou voir votre note
+      </p>
+
+      <div v-else-if="isRatedBySeasons" class="flex min-h-9 flex-wrap items-center gap-x-3">
+        <span v-if="work.user_rating" class="text-warning text-3xl leading-9 font-bold">
+          {{ formatScore(work.user_rating) }}
         </span>
-        <p v-else-if="!currentUser" class="text-sm">
-          Connectez-vous pour ajouter ou voir votre note
-        </p>
-        <p v-if="currentUser && isRatedBySeasons" class="text-sm text-gray-300">
+        <span class="text-sm text-gray-300">
           {{
             work.user_rating
               ? 'Moyenne de vos notes de saisons'
               : 'Notez chaque saison depuis sa page'
           }}
-        </p>
-        <ClientOnly v-else>
-          <StarRating
-            v-if="currentUser"
-            label="Ma note"
-            :length="10"
-            :step="0.5"
-            :disabled="isRatingLoading"
-            :model-value="Number(work.user_rating ?? 0)"
-            @update:model-value="handleRatingChange"
-          />
-        </ClientOnly>
+        </span>
       </div>
+
+      <UPopover v-else v-model:open="isPickerOpen" :content="{ align: 'start', sideOffset: 8 }">
+        <button
+          type="button"
+          class="text-warning flex h-9 cursor-pointer items-center gap-2 rounded-md"
+          :aria-label="
+            work.user_rating
+              ? `Modifier ma note (${formatScore(work.user_rating)} sur 10)`
+              : 'Noter cette œuvre'
+          "
+        >
+          <span
+            class="leading-9 font-bold"
+            :class="work.user_rating ? 'text-3xl' : 'text-base'"
+            aria-hidden="true"
+          >
+            {{ formatScore(work.user_rating) ?? 'Noter' }}
+          </span>
+          <UIcon name="lucide:pencil" class="size-4 shrink-0" aria-hidden="true" />
+        </button>
+
+        <template #content>
+          <div class="p-3">
+            <ClientOnly>
+              <StarRating
+                label="Ma note"
+                :length="10"
+                :step="0.5"
+                :disabled="isRatingLoading"
+                :model-value="Number(work.user_rating ?? 0)"
+                @update:model-value="handleRatingChange"
+              />
+            </ClientOnly>
+          </div>
+        </template>
+      </UPopover>
     </div>
   </div>
 </template>

@@ -108,7 +108,7 @@ function markAsCompleted() {
 
 <template>
   <div v-if="unit && unitLabels" class="flex w-full flex-col items-start gap-2">
-    <p v-if="!currentUser" class="text-sm">Connectez-vous pour suivre votre progression</p>
+    <p v-if="!currentUser" class="text-sm"><LoginLink /> pour suivre votre progression</p>
 
     <ClientOnly v-else>
       <div class="flex flex-wrap items-center gap-3">
