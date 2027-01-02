@@ -19,7 +19,7 @@ const {
   // The panel is displayed below the input instead of floating over the page (full screen search)
   inline?: boolean;
 }>();
-const emit = defineEmits<{ navigate: [] }>();
+const emit = defineEmits<{ navigate: []; cancel: [] }>();
 const searchTerm = defineModel<string>('term', { default: '' });
 const workType = defineModel<WorkType | null>('workType', { default: null });
 
@@ -340,7 +340,8 @@ function clearSearch() {
 
 function handleEscape() {
   if (inline) {
-    searchTerm.value = '';
+    if (searchTerm.value) searchTerm.value = '';
+    else emit('cancel');
     return;
   }
 

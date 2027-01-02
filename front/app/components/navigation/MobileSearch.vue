@@ -25,7 +25,7 @@ function close() {
   >
     <template #content>
       <div class="flex h-full flex-col pt-[env(safe-area-inset-top)]">
-        <NavigationSearchBar ref="searchBar" inline @navigate="close">
+        <NavigationSearchBar ref="searchBar" inline @navigate="close" @cancel="close">
           <template #actions>
             <UButton color="neutral" variant="ghost" class="shrink-0" @click="close">
               Annuler
