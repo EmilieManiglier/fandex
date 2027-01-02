@@ -1788,6 +1788,8 @@ paths:
       summary: show an actor and the works of the catalogue they played in
       tags:
       - People
+      description: Signed out visitors get a response cached until a work changes
+        (1 hour at most).
       responses:
         '200':
           description: successful
@@ -3093,7 +3095,8 @@ paths:
       description: For a signed in user, next_season gives the next season to follow
         of the main works they started (a season in progress, or the first one not
         watched), and to_watch / watched tell whether the work (or the main work of
-        a season) is in their "À voir" / "Vu" list.
+        a season) is in their "À voir" / "Vu" list. Signed out visitors get a response
+        cached until a work changes (1 hour at most), except for a free text search.
       parameters:
       - name: list
         in: query
@@ -3157,7 +3160,8 @@ paths:
       tags:
       - Works
       description: Codes of the original languages of the main works, offered by the
-        languages filter of the catalogue.
+        languages filter of the catalogue. Signed out visitors get a response cached
+        until a work changes (1 hour at most).
       responses:
         '200':
           description: successful
@@ -3174,7 +3178,8 @@ paths:
       - Works
       description: The most used keywords containing the term, among the works matching
         the other filters (the keywords filter is ignored), with the selected keywords
-        first.
+        first. Signed out visitors get a response cached until a work changes (1 hour
+        at most), except for a free text search.
       parameters:
       - name: term
         in: query
@@ -3245,7 +3250,8 @@ paths:
       - Works
       description: Counts the works matching the filters, and for each filter option
         the works it would match (each facet ignores its own filter). When nothing
-        matches, suggests the filter to remove.
+        matches, suggests the filter to remove. Signed out visitors get a response
+        cached until a work changes (1 hour at most), except for a free text search.
       parameters:
       - name: search
         in: query

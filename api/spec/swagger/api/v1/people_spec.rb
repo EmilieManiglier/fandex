@@ -15,6 +15,7 @@ RSpec.describe 'api/v1/people', type: :request do
 
     get('show an actor and the works of the catalogue they played in') do
       tags 'People'
+      description 'Signed out visitors get a response cached until a work changes (1 hour at most).'
       produces 'application/json'
 
       response(200, 'successful') do

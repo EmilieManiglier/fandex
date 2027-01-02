@@ -109,5 +109,32 @@ RSpec.describe 'Api::V1::People' do
         expect(response).to have_http_status(:not_found)
       end
     end
+
+    context 'when signed out and the person was cached' do
+      include_context 'with public cache'
+
+      before do
+        get '/api/v1/people/6384'
+        matrix.update_column(:title, 'Changed without saving') # rubocop:disable Rails/SkipsModelValidations
+        get '/api/v1/people/6384'
+      end
+
+      it 'returns the cached works' do
+        expect(json_response['works'].pluck('title')).to eq(['John Wick', 'Matrix'])
+      end
+    end
+
+    context 'when signed out and another page was cached' do
+      include_context 'with public cache'
+
+      before do
+        get '/api/v1/people/6384', params: { limit: 1 }
+        get '/api/v1/people/6384', params: { limit: 1, page: 2 }
+      end
+
+      it 'returns the requested page' do
+        expect(json_response['works'].pluck('title')).to eq(['Matrix'])
+      end
+    end
   end
 end

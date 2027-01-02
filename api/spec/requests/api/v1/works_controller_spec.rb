@@ -245,6 +245,20 @@ RSpec.describe Api::V1::WorksController do
         expect(json_response['blocking_filter']).to be_nil
       end
     end
+
+    context 'when signed out and the counts were cached' do
+      include_context 'with public cache'
+
+      before do
+        get path
+        Work.update_all(work_type: 'anime') # rubocop:disable Rails/SkipsModelValidations
+        get path
+      end
+
+      it 'returns the cached counts until a work is saved' do
+        expect(json_response['work_types']).to eq({ 'movie' => 2, 'serie' => 1 })
+      end
+    end
   end
 
   describe '#GET /api/v1/works/keywords' do
@@ -305,6 +319,20 @@ RSpec.describe Api::V1::WorksController do
         expect(json_response).to eq([])
       end
     end
+
+    context 'when signed out and the keywords were cached' do
+      include_context 'with public cache'
+
+      before do
+        get path, params: { term: 'school' }
+        Work.update_all(keywords: []) # rubocop:disable Rails/SkipsModelValidations
+        get path, params: { term: 'school' }
+      end
+
+      it 'returns the cached keywords until a work is saved' do
+        expect(json_response.pluck('value')).to eq(['school'])
+      end
+    end
   end
 
   describe '#GET /api/v1/works/languages' do
@@ -321,6 +349,20 @@ RSpec.describe Api::V1::WorksController do
 
     it 'returns each original language of the main works once, sorted' do
       expect(json_response).to eq(['en', 'ja'])
+    end
+
+    context 'when signed out and the languages were cached' do
+      include_context 'with public cache'
+
+      before do
+        get '/api/v1/works/languages'
+        Work.update_all(original_language: 'fr') # rubocop:disable Rails/SkipsModelValidations
+        get '/api/v1/works/languages'
+      end
+
+      it 'returns the cached languages until a work is saved' do
+        expect(json_response).to eq(['en', 'ja'])
+      end
     end
   end
 
@@ -1439,6 +1481,87 @@ RSpec.describe Api::V1::WorksController do
     end
   end
 
+  describe '#GET /api/v1/works caching' do
+    include_context 'with public cache'
+
+    let!(:work) { create(:work, title: 'Original') }
+
+    before { get '/api/v1/works' }
+
+    context 'when signed out' do
+      before do
+        work.update_column(:title, 'Changed without saving') # rubocop:disable Rails/SkipsModelValidations
+        get '/api/v1/works'
+      end
+
+      it 'returns the cached works' do
+        expect(json_response['works'].pluck('title')).to eq(['Original'])
+      end
+    end
+
+    context 'when signed out and a work was saved since' do
+      before do
+        work.update!(title: 'Renamed')
+        travel(PublicCache::VERSION_EXPIRES_IN + 1.second)
+        get '/api/v1/works'
+      end
+
+      it 'returns the saved works' do
+        expect(json_response['works'].pluck('title')).to eq(['Renamed'])
+      end
+    end
+
+    context 'when signed in' do
+      include_context 'with authenticated user'
+
+      before do
+        work.update_column(:title, 'Changed without saving') # rubocop:disable Rails/SkipsModelValidations
+        get '/api/v1/works'
+      end
+
+      it 'returns fresh works' do
+        expect(json_response['works'].pluck('title')).to eq(['Changed without saving'])
+      end
+    end
+
+    context 'when signed out with other filters' do
+      before { get '/api/v1/works', params: { work_type: 'manga' } }
+
+      it 'does not return the works cached for other filters' do
+        expect(json_response['works']).to eq([])
+      end
+    end
+
+    context 'when signed out after a signed in user hiding content' do
+      let(:hiding_user) { create(:user, hidden_content: { serie: ['other'] }) }
+
+      before do
+        create(:work, title: 'Hidden serie', work_type: 'serie', original_language: 'it')
+        travel(PublicCache::VERSION_EXPIRES_IN + 1.second)
+        sign_in(hiding_user)
+        get '/api/v1/works'
+        reset! # a new visitor, without the session cookie of the signed in user
+        get '/api/v1/works'
+      end
+
+      it 'does not return the response of the signed in user' do
+        expect(json_response['works'].pluck('title')).to contain_exactly('Original', 'Hidden serie')
+      end
+    end
+
+    context 'when signed out with a free text search' do
+      before do
+        get '/api/v1/works', params: { search: 'original' }
+        work.update_column(:title, 'Original changed') # rubocop:disable Rails/SkipsModelValidations
+        get '/api/v1/works', params: { search: 'original' }
+      end
+
+      it 'returns fresh works' do
+        expect(json_response['works'].pluck('title')).to eq(['Original changed'])
+      end
+    end
+  end
+
   describe '#GET /api/v1/works/:id' do
     let!(:work) { create(:work) }
 
@@ -1783,6 +1906,36 @@ RSpec.describe Api::V1::WorksController do
 
       it 'returns a not found error' do
         expect(json_response['errors']).to eq(['not found'])
+      end
+    end
+
+    context 'when signed out and the work was cached' do
+      include_context 'with public cache'
+
+      let!(:work) { create(:work, title: 'Original') }
+
+      before do
+        get "/api/v1/works/#{work.slug}"
+        work.update_column(:title, 'Changed without saving') # rubocop:disable Rails/SkipsModelValidations
+        get "/api/v1/works/#{work.slug}"
+      end
+
+      it 'returns the cached work' do
+        expect(json_response['title']).to eq('Original')
+      end
+    end
+
+    context 'when signed out and the work did not exist yet' do
+      include_context 'with public cache'
+
+      before do
+        get '/api/v1/works/created-later'
+        create(:work, slug: 'created-later')
+        get '/api/v1/works/created-later'
+      end
+
+      it 'returns the created work' do
+        expect(response).to have_http_status(:ok)
       end
     end
   end

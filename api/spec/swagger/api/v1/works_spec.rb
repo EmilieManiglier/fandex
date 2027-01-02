@@ -15,7 +15,9 @@ RSpec.describe 'api/v1/works', type: :request do
       tags 'Works'
       description 'For a signed in user, next_season gives the next season to follow of the main works ' \
                   'they started (a season in progress, or the first one not watched), and to_watch / watched ' \
-                  'tell whether the work (or the main work of a season) is in their "À voir" / "Vu" list.'
+                  'tell whether the work (or the main work of a season) is in their "À voir" / "Vu" list. ' \
+                  'Signed out visitors get a response cached until a work changes (1 hour at most), except for a ' \
+                  'free text search.'
       produces 'application/json'
       parameter name: :list, in: :query, type: :string, required: false, description: 'Slug of a list'
 
@@ -66,7 +68,8 @@ RSpec.describe 'api/v1/works', type: :request do
   path '/api/v1/works/languages' do
     get('original languages of the catalogue works') do
       tags 'Works'
-      description 'Codes of the original languages of the main works, offered by the languages filter of the catalogue.'
+      description 'Codes of the original languages of the main works, offered by the languages filter of the ' \
+                  'catalogue. Signed out visitors get a response cached until a work changes (1 hour at most).'
       produces 'application/json'
 
       response(200, 'successful') do
@@ -81,7 +84,9 @@ RSpec.describe 'api/v1/works', type: :request do
     get('keywords offered by the catalogue keywords filter') do
       tags 'Works'
       description 'The most used keywords containing the term, among the works matching the other filters ' \
-                  '(the keywords filter is ignored), with the selected keywords first.'
+                  '(the keywords filter is ignored), with the selected keywords first. ' \
+                  'Signed out visitors get a response cached until a work changes (1 hour at most), except for a ' \
+                  'free text search.'
       produces 'application/json'
       parameter name: :term, in: :query, type: :string, required: false
       parameter name: 'keywords[]', in: :query, type: :array, items: { type: :string }, required: false,
@@ -123,7 +128,9 @@ RSpec.describe 'api/v1/works', type: :request do
     get('works counts for the catalogue filters') do
       tags 'Works'
       description 'Counts the works matching the filters, and for each filter option the works it would match ' \
-                  '(each facet ignores its own filter). When nothing matches, suggests the filter to remove.'
+                  '(each facet ignores its own filter). When nothing matches, suggests the filter to remove. ' \
+                  'Signed out visitors get a response cached until a work changes (1 hour at most), except for a ' \
+                  'free text search.'
       produces 'application/json'
       parameter name: :search, in: :query, type: :string, required: false
       parameter name: 'work_type[]', in: :query, type: :array, required: false,
