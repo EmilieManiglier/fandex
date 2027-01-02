@@ -60,7 +60,7 @@ const crewFacts = computed<Fact[]>(() =>
 
 const facts = computed<Fact[]>(() => {
   const { work } = props;
-  const countDate = work.unit_count_updated_on;
+  const countDate = work.status === 'finished' ? null : work.unit_count_updated_on;
   const language = upperFirst(getLanguageName(work.original_language ?? ''));
 
   return [
@@ -207,6 +207,7 @@ const breadcrumbUi = {
                 day="numeric"
               />
               <template v-else>{{ fact.value }}</template>
+              &nbsp;
               <UnitCountDate v-if="fact.countDate" :date="fact.countDate" />
             </dd>
           </div>
